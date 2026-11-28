@@ -134,18 +134,22 @@ section{padding:88px 0}
 .chips span{background:var(--voile);border-radius:99px;padding:4px 11px;font-size:.8rem;color:var(--doux)}
 .t-blanc .chips span{background:var(--creme)}
 /* Où se sert CoproFirst : le badge d'Apple, intact (charte : 40 px de haut, de l'air
-   autour), puis Android, en pointillés tant qu'il n'est qu'annoncé — comme le manuel. */
-.magasins{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px 14px;margin-top:18px}
+   autour), puis Android, en pointillés tant qu'il n'est qu'annoncé — comme le manuel :
+   deux colonnes de même largeur, Apple face à Android ; sur téléphone, une seule, et
+   Android se centre sous les appareils, sur le même axe que le badge. */
+.magasins{--col-magasin:204px;display:grid;grid-template-columns:repeat(auto-fit,var(--col-magasin));justify-items:center;align-items:start;gap:12px 14px;margin-top:18px}
 .badge-magasin{display:inline-block;line-height:0;border-radius:8px;transition:transform 160ms var(--ease-out)}
 .badge-magasin img{display:block;width:126px;height:40px}
 .badge-magasin:active{transform:scale(0.97)}
-/* Sous le badge, les appareils de l'app iOS : pictogramme puis nom, sur une rangée
-   (deux par ligne sous 360 px, où quatre ne tiennent plus) — rangés avec Apple, Android à côté. */
-.magasin-apple{display:grid;gap:14px}
-.appareils{display:grid;grid-template-columns:repeat(4,minmax(0,auto));justify-content:start;gap:10px 18px;margin:0;padding:0;list-style:none}
-.appareils li{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:.8rem;line-height:1.25;color:var(--doux);white-space:nowrap}
+/* Sous le badge, centré au-dessus d'eux, les appareils de l'app iOS : pictogramme puis nom,
+   trois par ligne en colonnes égales, la dernière ligne centrée — comme le manuel. Pas de
+   70 px entre centres (3 × 64 + 2 × 6 = --col-magasin) : une Apple TV rejoindrait la
+   2e ligne sans en ouvrir une 3e ; un nom plus large que sa colonne déborde des deux
+   côtés, sur la gouttière. */
+.magasin-apple{justify-self:stretch;display:grid;justify-items:center;gap:14px}
+.appareils{display:flex;flex-wrap:wrap;justify-content:center;gap:9px 6px;max-width:var(--col-magasin);margin:0;padding:0;list-style:none}
+.appareils li{flex:0 0 64px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:.8rem;line-height:1.25;color:var(--doux);white-space:nowrap}
 .appareils svg{width:26px;height:26px;color:var(--titre)}
-@media (max-width:359px){.appareils{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .a-venir{display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:8px;border:1px dashed var(--doux);font-size:.86rem;font-weight:500;color:var(--doux)}
 /* Une installation, une ou plusieurs copropriétés */
 .multi{display:grid;grid-template-columns:1.3fr 1fr;gap:24px;align-items:center}
