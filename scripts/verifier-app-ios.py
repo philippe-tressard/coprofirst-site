@@ -31,7 +31,14 @@
 #      tvOS) est nommée par la section (« Apple Watch », « Apple TV ») ; et la
 #      liaison iPhone ↔ Apple Watch : tant que `LiaisonMontre.active` (MessageLiaison.swift)
 #      est éteint, le bloc « Apple Watch » dit « pas encore en service » ; allumé, il ne le
-#      dit plus — comme Wear OS côté Android (coprofirst-site#124).
+#      dit plus — comme Wear OS côté Android (coprofirst-site#124) ;
+#   5. les appareils que montre l'accueil (site/index.html, la liste `.appareils` de la
+#      tuile « telephone ») : « iPhone » toujours, « iPad » si une TARGETED_DEVICE_FAMILY
+#      de project.yml contient 2, « Apple Watch » si l'app a une cible watchOS ;
+#      « iPhone Duo », un iPhone, est admis sans plus. Tout autre nom est un écart tant
+#      qu'il n'est pas déclaré dans APPAREILS_ACCUEIL. L'Apple TV n'y est pas : project.yml
+#      la construit, mais la 1.2 est sortie sans elle (coprofirst-ios#427), et ce qui est
+#      publié ne se lit que dans App Store Connect — la nommer se décide ici, à la main.
 #
 # Ce qu'il ne couvre pas (standards/04 §12) : les notifications push, qui ont leur
 # section #t-notifications, décrite par la spécification de CoproFirst
@@ -51,14 +58,15 @@
 # d'avoir pu lire.
 #
 # Usage : python3 scripts/verifier-app-ios.py
-#         python3 scripts/verifier-app-ios.py --dependances X --projet Y --page Z --lecture W --liaison V
+#         python3 scripts/verifier-app-ios.py --dependances X --projet Y --page Z --lecture W --liaison V --accueil A
 #         python3 scripts/verifier-app-ios.py --selftest
 import argparse
+import html
 import re
 import sys
 
 from lecture_distante import Illisible, lire
-from section_apps import (ECART, INCONNU, OK, PAGE, conclure, ecarts_de_liaison, ecarts_des_permissions,
+from section_apps import (ECART, INCONNU, OK, PAGE, RACINE, conclure, ecarts_de_liaison, ecarts_des_permissions,
                           ecarts_des_tiers, nomme, rejouer, section_application)
 
 DEPOT = "https://raw.githubusercontent.com/philippe-tressard/coprofirst-ios/main/"
@@ -80,6 +88,10 @@ TIERS_ADMIS = {
 
 # Chaque plateforme de project.yml autre que l'iPhone, et le mot du <h3> qui la décrit.
 APPAREILS = {"watchOS": "Apple Watch", "tvOS": "Apple TV"}
+
+# Les noms admis dans la liste des appareils de l'accueil (point 5 de l'en-tête).
+ACCUEIL = RACINE / "site" / "index.html"
+APPAREILS_ACCUEIL = {"iPhone", "iPhone Duo", "iPad", "Apple Watch"}
 
 
 def licences(cellule: str) -> set[str]:
@@ -129,6 +141,28 @@ def plateformes(texte: str) -> set[str]:
     return set(re.findall(r"^\s*platform:\s*(\w+)\s*$", texte, re.M))
 
 
+def appareils_accueil(texte: str) -> list[str]:
+    """Les noms de la liste `.appareils` de l'accueil, dans l'ordre."""
+    bloc = re.search(r'<ul class="appareils"[^>]*>(.*?)</ul>', texte, re.S)
+    if not bloc:
+        raise Illisible("index.html : liste des appareils (ul.appareils) introuvable")
+    noms = [html.unescape(re.sub(r"<[^>]+>", "", li)).replace("\xa0", " ").strip()
+            for li in re.findall(r"<li>(.*?)</li>", bloc.group(1), re.S)]
+    if not noms:
+        raise Illisible("index.html : liste des appareils vide (forme changée ?)")
+    return noms
+
+
+def ecarts_de_l_accueil(noms: list[str], projet: str, cibles: set[str]) -> list[str]:
+    familles = re.findall(r"TARGETED_DEVICE_FAMILY:\s*\"?([\d,]+)", projet)
+    exiges = {"iPhone"} | ({"iPad"} if any("2" in f.split(",") for f in familles) else set()) \
+        | ({"Apple Watch"} if "watchOS" in cibles else set())
+    ecarts = [f"project.yml construit pour {n} : l'accueil (ul.appareils) ne le montre pas" for n in sorted(exiges - set(noms))]
+    ecarts += [f"l'accueil montre « {n} », que project.yml ne construit pas" for n in sorted({"iPad", "Apple Watch"} & set(noms) - exiges)]
+    ecarts += [f"l'accueil montre « {n} », absent de APPAREILS_ACCUEIL (verifier-app-ios.py)" for n in noms if n not in APPAREILS_ACCUEIL]
+    return ecarts
+
+
 def liaison_active(texte: str) -> bool:
     trouve = re.findall(r"^\s*static let active = (true|false)\s*$", texte, re.M)
     if len(trouve) != 1:
@@ -136,7 +170,8 @@ def liaison_active(texte: str) -> bool:
     return trouve[0] == "true"
 
 
-def verifier(dependances: str, projet: str, page: str, lecture: str, liaison: str) -> tuple[int, list[str]]:
+def verifier(dependances: str, projet: str, page: str, lecture: str, liaison: str,
+             accueil: str = str(ACCUEIL)) -> tuple[int, list[str]]:
     try:
         paquets = paquets_embarques(lire(dependances))
         texte_projet = lire(projet)
@@ -144,6 +179,7 @@ def verifier(dependances: str, projet: str, page: str, lecture: str, liaison: st
         jours = jours_max(lire(lecture))
         active = liaison_active(lire(liaison))
         section = section_application(lire(page))
+        noms = appareils_accueil(lire(accueil))
     except Illisible as e:
         return INCONNU, [str(e)]
     cibles = plateformes(texte_projet)
@@ -158,6 +194,7 @@ def verifier(dependances: str, projet: str, page: str, lecture: str, liaison: st
         ecarts += ecarts_de_liaison(section, "Apple Watch", active, "LiaisonMontre.active")
     ecarts += [f"plateforme {p} de project.yml, absente de APPAREILS (verifier-app-ios.py) et de la page"
                for p in sorted(cibles - APPAREILS.keys() - {"iOS"})]
+    ecarts += ecarts_de_l_accueil(noms, texte_projet, cibles)
     return (ECART if ecarts else OK), ecarts
 
 
@@ -166,9 +203,11 @@ def selftest() -> int:
     deps = ("# Dépendances\n\n## Embarquées dans l'application\n\n| Paquet | Version | Licence |\n|---|---|---|\n"
             "| apple/swift-openapi-runtime | 1 | Apache-2.0 |\n| apple/swift-http-types | t | Apache-2.0 |\n"
             + lucide + "\n## Outils\n\n| Outil |\n|---|\n| mattpolzin/OpenAPIKit |\n")
-    projet = ("    platform: iOS\n    info:\n      properties:\n        NSCameraUsageDescription: \"x\"\n"
+    projet = ("    platform: iOS\n    TARGETED_DEVICE_FAMILY: \"1,2\"\n    info:\n      properties:\n        NSCameraUsageDescription: \"x\"\n"
               "        NSFaceIDUsageDescription: \"y\"\n    platform: watchOS\n    platform: tvOS\n")
     eteinte = "enum LiaisonMontre {\n    static let active = false\n}\n"
+    accueil = ('<ul class="appareils" aria-label="x"><li><svg aria-hidden="true"><rect/></svg>iPhone</li>'
+               '<li>iPhone Duo</li><li>iPad</li><li>Apple&nbsp;Watch</li></ul>')
     lecture = "enum LectureGardee {\n    static let joursMax = 7\n    static var dureeMax: TimeInterval { 1 }\n}\n"
     page = ('<section aria-labelledby="t-application"><li>La caméra</li><li>Face&nbsp;ID</li>'
             '<li>les pictogrammes de Lucide (licences ISC et MIT)</li><li>effacée au bout de 7&nbsp;jours</li>'
@@ -208,10 +247,24 @@ def selftest() -> int:
         ("Apple TV construite, page qui ne la nomme pas", deps, projet, page.replace("Apple&nbsp;TV", "télé"), ECART),
         ("plateforme inconnue (visionOS)", deps, projet + "    platform: visionOS\n", page, ECART),
         ("sans cible watchOS, le drapeau ne juge rien", deps, projet.replace("    platform: watchOS\n", ""),
-         page.replace("pas encore en service", "reliée"), OK),
+         page.replace("pas encore en service", "reliée"), OK, lecture, eteinte,
+         accueil.replace("<li>Apple&nbsp;Watch</li>", "")),
+        ("accueil avec l'Apple Watch, sans cible watchOS", deps, projet.replace("    platform: watchOS\n", ""),
+         page.replace("pas encore en service", "reliée"), ECART),
         ("drapeau introuvable", deps, projet, page, INCONNU, lecture, "enum LiaisonMontre {}"),
+        # Les appareils de l'accueil : 8e champ, index.html.
+        ("accueil sans l'iPad, que l'app vise", deps, projet, page, ECART, lecture, eteinte,
+         accueil.replace("<li>iPad</li>", "")),
+        ("accueil avec l'iPad, que l'app ne vise plus", deps, projet.replace('"1,2"', '"1"'), page, ECART),
+        ("app sans iPad, accueil sans iPad", deps, projet.replace('"1,2"', '"1"'), page, OK, lecture, eteinte,
+         accueil.replace("<li>iPad</li>", "")),
+        ("accueil sans l'Apple Watch, cible watchOS", deps, projet, page, ECART, lecture, eteinte,
+         accueil.replace("<li>Apple&nbsp;Watch</li>", "")),
+        ("accueil qui montre l'Apple TV, non déclarée", deps, projet, page, ECART, lecture, eteinte,
+         accueil.replace("</ul>", "<li>Apple TV</li></ul>")),
+        ("accueil sans la liste", deps, projet, page, INCONNU, lecture, eteinte, "<ul></ul>"),
     ]
-    return rejouer("verifier-app-ios", [(nom, attendu, d, p, h, *(list(sources) + [lecture, eteinte][len(sources):]))
+    return rejouer("verifier-app-ios", [(nom, attendu, d, p, h, *(list(sources) + [lecture, eteinte, accueil][len(sources):]))
                                         for nom, d, p, h, attendu, *sources in cas], verifier)
 
 
@@ -222,11 +275,12 @@ def main() -> int:
     parser.add_argument("--lecture", default=DEPOT + "CoproFirst/Session/LectureGardee/HorsLigne.swift")
     parser.add_argument("--liaison", default=DEPOT + "CoproFirst/Fonctions/Notifications/Montre/MessageLiaison.swift")
     parser.add_argument("--page", default=str(PAGE))
+    parser.add_argument("--accueil", default=str(ACCUEIL))
     parser.add_argument("--selftest", action="store_true")
     args = parser.parse_args()
     if args.selftest:
         return selftest()
-    return conclure("verifier-app-ios", *verifier(args.dependances, args.projet, args.page, args.lecture, args.liaison))
+    return conclure("verifier-app-ios", *verifier(args.dependances, args.projet, args.page, args.lecture, args.liaison, args.accueil))
 
 if __name__ == "__main__":
     sys.exit(main())
