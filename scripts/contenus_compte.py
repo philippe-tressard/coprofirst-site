@@ -76,6 +76,7 @@ EFFACES = Liste("CONTENUS_PERSONNELS", "t-efface", {
     ("notification", "destinataire_id"): "vos notifications",
     ("appareil", "utilisateur_id"): "les téléphones",
     ("jeton_montre", "utilisateur_id"): "montres enregistrés pour vous avertir",
+    ("television", "utilisateur_id"): "les TV appairées depuis votre profil",
     ("commande_acces", "user_id"): "vos demandes (de badge",
     ("demande_modification_profil", "utilisateur_id"): "de modification de votre profil",
     ("demande_suppression_compte", "utilisateur_id"): "votre demande de suppression elle-même",
