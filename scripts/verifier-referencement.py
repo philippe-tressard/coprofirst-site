@@ -248,6 +248,16 @@ def derniers_commits(site: Path, lastmods: dict):
 
 
 MAJ = re.compile(r'<span class="maj">[^<]*</span>')
+MOIS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre",
+        "octobre", "novembre", "décembre")
+
+
+def jour_visible(span: str):
+    """« Mise à jour le 1er mai 2026 » → « 2026-05-01 » ; None si la date ne se lit pas."""
+    lu = re.search(r"(1er|\d{1,2})(?:\s|&nbsp;)+(\w+)(?:\s|&nbsp;)+(\d{4})", span)
+    if not lu or lu.group(2) not in MOIS:
+        return None
+    return f"{lu.group(3)}-{MOIS.index(lu.group(2)) + 1:02d}-{int(lu.group(1).replace('er', '')):02d}"
 
 
 def texte_du_main(html: str):
@@ -256,23 +266,27 @@ def texte_du_main(html: str):
     return re.sub(r"\s+", " ", MAJ.sub("", bloc.group(0))) if bloc else None
 
 
-def ecart_de_date_visible(nom: str, avant: str, apres: str):
+def ecart_de_date_visible(nom: str, avant: str, apres: str, jour: str | None = None):
     """Un changement du <main> d'une page qui affiche « Mise à jour le … » change aussi
     cette date (coprofirst-site#130 : un mois de retard aux mentions légales). Un
-    changement hors du <main> — une empreinte de CSS — ne la demande pas."""
+    changement hors du <main> — une empreinte de CSS — ne la demande pas. Une date qui
+    dit déjà `jour`, celui du changement (dates_pages.py : aujourd'hui, ou la date du
+    commit, squash résolu), est juste : un second changement du même jour ne peut pas
+    l'avancer (coprofirst-site#189, 30/11/2026)."""
     date_apres = MAJ.search(apres)
     if not date_apres or texte_du_main(avant) == texte_du_main(apres):
         return None
     date_avant = MAJ.search(avant)
-    if date_avant and date_avant.group(0) == date_apres.group(0):
+    if date_avant and date_avant.group(0) == date_apres.group(0) \
+            and not (jour and jour_visible(date_apres.group(0)) == jour):
         return f"MAJ      {nom} : le texte de la page a changé, pas sa date visible ({date_apres.group(0)})"
     return None
 
 
-def dates_visibles(site: Path):
+def dates_visibles(site: Path, jours: dict):
     """Les écarts de date visible : la page du disque contre son dernier commit si elle
     est modifiée, sinon son dernier commit contre la version d'avant. None si git ne
-    répond pas."""
+    répond pas. jours : {adresse canonique: date du dernier changement} (derniers_commits)."""
     env = dates_pages.env_git()
     if env is None:
         return None
@@ -290,7 +304,7 @@ def dates_visibles(site: Path):
             if len(shas) < 2:
                 continue
             avant = git("show", f"{shas[1]}:./{page.name}").stdout
-        ecart = ecart_de_date_visible(page.name, avant, actuel)
+        ecart = ecart_de_date_visible(page.name, avant, actuel, jours.get(adresse_canonique(page)))
         if ecart:
             ecarts.append(ecart)
     return ecarts
@@ -307,6 +321,17 @@ def selftest() -> int:
         ("page sans date visible", "<main><p>a</p></main>", "<main><p>b</p></main>", False),
     ]:
         obtenu = ecart_de_date_visible("p.html", avant, apres) is not None
+        print(f"  {'ok    ' if obtenu == attendu else 'ÉCHEC '}  {libelle} → écart {obtenu}")
+        echecs += obtenu != attendu
+    # Un second changement le jour même : la date dit déjà ce jour (coprofirst-site#189).
+    for libelle, d, jour, attendu in [
+        ("même jour, date déjà à jour", "1er mai 2026", "2026-05-01", False),
+        ("même jour, date d'hier", "30 avril 2026", "2026-05-01", True),
+        ("date illisible", "bientôt", "2026-05-01", True),
+        ("jour inconnu", "1er mai 2026", None, True),
+    ]:
+        obtenu = ecart_de_date_visible("p.html", page.format(v=1, d=d, t="a"), page.format(v=1, d=d, t="b"),
+                                       jour) is not None
         print(f"  {'ok    ' if obtenu == attendu else 'ÉCHEC '}  {libelle} → écart {obtenu}")
         echecs += obtenu != attendu
     for libelle, lastmods, commits, attendu in [
@@ -410,7 +435,7 @@ def main() -> int:
         return 2
     commits, inconnus = lus
     ecarts += juger_lastmod(lastmods, commits)
-    visibles = dates_visibles(site)
+    visibles = dates_visibles(site, commits)
     if visibles is None:
         print("INCONNU : git ne répond pas — les dates visibles n'ont pas été vérifiées")
         return 2
