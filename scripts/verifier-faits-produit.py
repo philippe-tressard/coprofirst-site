@@ -79,6 +79,8 @@ ANDROID_CHAINES = "app/src/main/res/values/strings_profil.xml"
 REGLES = "api/app/utils/purge_comptes/regles.py"
 ACCUEIL, LLMS = "index.html", "llms.txt"
 CONSERVATION = "api/app/utils/conservation_affaires.py"
+APPAIRAGE_TV = "api/app/auth/appairage_ecran.py"
+IOS_TV = "CoproFirst/Fonctions/Profil/Televisions/TextesTelevisions.swift"
 # Les trois durées de conservation d'une affaire close, dites partout ensemble.
 DUREES_AFFAIRES = (("brèves", "BREVES", "{}, 5 ou 10 exercices"),
                    ("pannes et entretien", "ENTRETIEN", "2, {} ou 10 exercices"),
@@ -132,6 +134,18 @@ FAITS = (
     Fait("jeton de montre : durée", SERVEUR, "api/app/auth/jetons_appareil.py",
          r'"montre": Portee\((?:(?!Portee\()[\s\S])*?duree=timedelta\(days=(\d+)\)', CONFID,
          "t-application", "expire au bout de {} jours"),
+    # L'Apple TV, la TV d'un compte (coprofirst-site#189) : l'appairage et ses libellés.
+    Fait("TV : longueur du code d'appairage", SERVEUR, APPAIRAGE_TV, r"^LONGUEUR_CODE = (\d+)$", CONFID,
+         "t-application", "un code de {} lettres", (("8", "huit"),)),
+    Fait("TV : validité du code d'appairage", SERVEUR, APPAIRAGE_TV,
+         r"^VALIDITE = timedelta\(minutes=(\d+)\)$", CONFID, "t-application", "valable {} minutes",
+         (("10", "dix"),)),
+    Fait("iOS : rubrique des TV du profil", IOS, IOS_TV, r'static let titre = "([^"]+)"', CONFID,
+         "t-application", "rubrique « {} »"),
+    Fait("iOS : retirer une TV", IOS, IOS_TV, r'static let retirer = "([^"]+)"', CONFID,
+         "t-application", "« {} », dans Mes TV"),
+    Fait("TV : désappairer", IOS, "CoproFirstTV/EcranDeHall/EcranDeHall.swift",
+         r'static let desappairer = "([^"]+)"', CONFID, "t-application", "« {} », sur la TV"),
     # La vitrine et llms.txt (coprofirst-site#122, coprofirst-site#126)
     Fait("mode limité : plafond de comptes actifs", SERVEUR, "api/app/inscription/regime.py",
          r"^PLAFOND_COMPTES_ACTIFS = (\d+)$", ACCUEIL, "contenu:installation", "{} comptes actifs au plus"),

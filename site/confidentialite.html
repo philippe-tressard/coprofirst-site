@@ -13,7 +13,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 <link rel="stylesheet" href="commun.css?v=3c1adb99">
 <link rel="preload" href="polices/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="document.css?v=55160a2b">
-<meta name="description" content="Ce que le site coprofirst.fr et les applications CoproFirst pour iPhone et Android font — et ne font pas — de vos données.">
+<meta name="description" content="Ce que le site coprofirst.fr et les applications CoproFirst pour iPhone, Android et Apple TV font — et ne font pas — de vos données.">
 <link rel="canonical" href="https://coprofirst.fr/confidentialite.html">
 <link rel="icon" href="apple-touch-icon.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -22,7 +22,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 <meta property="og:locale" content="fr_FR">
 <meta property="og:url" content="https://coprofirst.fr/confidentialite.html">
 <meta property="og:title" content="Confidentialité — CoproFirst">
-<meta property="og:description" content="Ce que le site coprofirst.fr et les applications CoproFirst pour iPhone et Android font — et ne font pas — de vos données.">
+<meta property="og:description" content="Ce que le site coprofirst.fr et les applications CoproFirst pour iPhone, Android et Apple TV font — et ne font pas — de vos données.">
 <meta property="og:image" content="https://coprofirst.fr/partage.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
@@ -64,8 +64,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 <main id="contenu" class="document">
   <h1>Confidentialité</h1>
-  <p class="chapo">Ce site présente CoproFirst. Il ne vous demande rien et ne cherche pas à savoir qui vous êtes. Les applications pour iPhone et Android ont <a href="#t-application">leur section</a>, plus bas.</p>
-  <span class="maj">Mise à jour le 27 novembre 2026</span>
+  <p class="chapo">Ce site présente CoproFirst. Il ne vous demande rien et ne cherche pas à savoir qui vous êtes. Les applications pour iPhone, Android et Apple&nbsp;TV ont <a href="#t-application">leur section</a>, plus bas.</p>
+  <span class="maj">Mise à jour le 30 novembre 2026</span>
 
   <section aria-labelledby="t-rien">
     <h2 id="t-rien">Ce que ce site ne fait pas</h2>
@@ -110,7 +110,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   </section>
 
   <section aria-labelledby="t-application">
-    <h2 id="t-application">Les applications CoproFirst pour iPhone et Android</h2>
+    <h2 id="t-application">Les applications CoproFirst pour iPhone, Android et Apple&nbsp;TV</h2>
     <p>Les deux applications ouvrent l'espace de <strong>votre résidence</strong>&nbsp;: elles se connectent directement au site de la résidence, dont vous saisissez l'adresse ou scannez le QR code (il n'y a pas d'annuaire des résidences). Ce que vous y lisez et y écrivez est conservé par la résidence, pas par l'application ni par l'éditeur. Son responsable de traitement, ses règles et le refus de ses statistiques de navigation sont dans sa propre politique de confidentialité, que l'application ouvre depuis votre profil (Vos droits). Sur iPhone comme sur Android, ces statistiques comptent les écrans vus et la seule classe de l'appareil (téléphone, tablette, ordinateur, montre…), jamais son modèle ni un identifiant, et rien ne part si vous les avez refusées.</p>
     <p>Leur accueil lit aussi le texte de présentation de coprofirst.fr (le fichier <code>contenu.json</code>), une fois par lancement, sans cookie ni identifiant&nbsp;: c'est une visite de ce site, et ce qu'en dit <a href="#t-technique">«&nbsp;Ce qui passe malgré tout par le réseau&nbsp;»</a> vaut aussi pour les applications. La dernière lecture de ce texte est gardée sur le téléphone, pour l'afficher hors ligne.</p>
     <h3>Ce que les applications ne font pas</h3>
@@ -118,6 +118,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
       <li>Aucune mesure d'audience pour l'éditeur, aucune publicité, aucune bibliothèque de mesure ni de rapport de plantage.</li>
       <li>Aucun compte chez l'éditeur&nbsp;: vous vous connectez avec le compte que la résidence vous a ouvert.</li>
     </ul>
+    <p>L'application de l'Apple&nbsp;TV a sa propre liste, avec <a href="#t-apple-tv">son bloc</a>.</p>
     <h3>Le code qu'elles embarquent</h3>
     <p><strong>Sur iPhone</strong>, aucun code d'un tiers autre qu'Apple. Les pictogrammes du fil d'activité viennent de Lucide, une collection libre (licences ISC et MIT)&nbsp;: ce sont des dessins embarqués dans l'application, qui n'exécutent rien et ne se connectent à rien.</p>
     <p><strong>Sur Android</strong>, des bibliothèques libres, qui ne se connectent d'elles-mêmes à aucun service&nbsp;: Android Jetpack, Kotlin, kotlinx.coroutines, kotlinx.serialization, OkHttp, Okio, Guava ListenableFuture, JSpecify, ZXing (qui lit le QR code sur le téléphone), AutoValue, javax.inject et Error Prone, toutes sous licence Apache-2.0 (OkHttp aussi sous MPL-2.0)&nbsp;; les mêmes pictogrammes Lucide (ISC et MIT) et le logo WhatsApp de Simple Icons (CC0-1.0), des dessins eux aussi. Deux bibliothèques seulement parlent à <strong>Google</strong>&nbsp;: <span lang="en">Firebase Cloud Messaging</span> (Apache-2.0), pour les <a href="#t-notifications">notifications</a>, et Google Play services (propriétaire, sous la licence du SDK Android), pour les notifications et le lien avec une montre. Aucune autre bibliothèque de Google&nbsp;: ni Firebase Analytics, ni Crashlytics, ni publicité.</p>
@@ -154,11 +155,21 @@ SPDX-License-Identifier: AGPL-3.0-or-later
       <li>La montre garde la résidence et son jeton dans son Trousseau, jamais synchronisé avec iCloud, et les efface quand l'iPhone ferme la résidence ou que la résidence refuse le jeton. Elle garde aussi la dernière lecture de la cloche, pour l'afficher hors ligne&nbsp;: chiffrée, hors des sauvegardes, effacée au bout de 7&nbsp;jours et dès que la montre n'est plus reliée. Son widget ne montre que le nombre d'alertes non lues et urgentes, sans titre ni nom de résidence.</li>
       <li>«&nbsp;Continuer sur l'iPhone&nbsp;», sur la montre, ne fait passer à l'iPhone que l'adresse de la cloche de la résidence, sans rien de son contenu.</li>
     </ul>
-    <p>Une application pour l'Apple&nbsp;TV, l'écran de hall d'une résidence, est en préparation&nbsp;: elle n'est pas publiée, et cette page la décrira avant qu'elle le soit.</p>
+    <h3 id="t-apple-tv">L'Apple&nbsp;TV, la TV d'un compte</h3>
+    <p>Une application pour l'Apple&nbsp;TV montre, en lecture seule, ce que voit le compte d'un résident dans sa résidence&nbsp;: ses alertes non lues, le Fil et la Communauté. Elle parle directement au site de la résidence choisie (son adresse saisie, ou la démonstration)&nbsp;; il n'y a pas d'annuaire des résidences, et rien ne part vers l'éditeur.</p>
+    <ul>
+      <li><strong>L'appairage.</strong> La TV affiche un code de huit lettres, valable dix minutes, que vous confirmez depuis votre profil sur l'iPhone, rubrique «&nbsp;Mes TV&nbsp;». La résidence remet alors à la TV un <strong>jeton de TV</strong> (sa portée est «&nbsp;tv&nbsp;»), qui ne fait que lire les alertes non lues, le Fil et la Communauté de ce compte&nbsp;: rien ne se publie ni ne se modifie depuis la TV, et aucun compte ne s'y crée.</li>
+      <li><strong>Y mettre fin.</strong> «&nbsp;Retirer&nbsp;», dans Mes TV, coupe l'accès de la TV&nbsp;: son jeton ne lit plus rien. «&nbsp;Désappairer&nbsp;», sur la TV, lui fait oublier l'adresse de la résidence et son jeton, puis afficher un nouveau code&nbsp;; pour couper l'accès lui-même, c'est «&nbsp;Retirer&nbsp;».</li>
+      <li><strong>Ce que la TV garde.</strong> L'adresse de la résidence et son jeton, dans le Trousseau de l'Apple&nbsp;TV, sans synchronisation iCloud. Ce qu'elle affiche est lu en mémoire seulement et n'est pas conservé.</li>
+      <li><strong>Les statistiques de visite.</strong> Comme pour l'iPhone, la résidence compte les écrans vus sur la TV, pour ses propres statistiques&nbsp;: le Fil, et la seule classe d'appareil «&nbsp;Apple&nbsp;TV&nbsp;», jamais un identifiant de l'appareil. Ces pages vues sont rattachées au compte appairé. Si vous avez refusé ces statistiques (votre profil, puis Vos droits), la TV ne le sait pas&nbsp;: c'est la résidence qui applique ce refus, et elle n'en tient pas compte pour la TV non plus.</li>
+      <li><strong>Les QR codes</strong> affichés sont dessinés sur l'appareil&nbsp;: ils ne contiennent que l'adresse d'une page de la résidence, qui demande une connexion.</li>
+    </ul>
+    <p>Ce que la TV ne fait pas&nbsp;: aucun suivi, aucune publicité, aucune mesure d'audience pour l'éditeur, aucun achat intégré, aucune notification, aucune bibliothèque de mesure ni de rapport de plantage.</p>
+    <p>La même application peut aussi servir d'écran de hall, appairé par le conseil syndical de la résidence et non par un compte&nbsp;: cet écran n'envoie aucune page vue.</p>
     <p>Les notifications qui peuvent faire sonner le téléphone ont <a href="#t-notifications">leur section</a>, juste après celle-ci.</p>
     <p>Pour supprimer votre compte de résident, depuis l'application ou sans elle&nbsp;: <a href="supprimer-compte.html">Supprimer votre compte</a>.</p>
     <h3>Ce qu'Apple et Google savent par ailleurs</h3>
-    <p>Sur iPhone, le téléchargement par l'App Store et, si vous l'avez accepté dans les réglages d'iOS, le partage de rapports de plantage avec les développeurs relèvent d'Apple et de sa <a href="https://www.apple.com/fr/legal/privacy/">politique de confidentialité</a>.</p>
+    <p>Sur iPhone et sur l'Apple&nbsp;TV, le téléchargement par l'App Store et, si vous l'avez accepté dans les réglages de l'appareil, le partage de rapports de plantage avec les développeurs relèvent d'Apple et de sa <a href="https://www.apple.com/fr/legal/privacy/">politique de confidentialité</a>.</p>
     <p>Sur Android, le téléchargement par Google&nbsp;Play, Google Play services, <span lang="en">Firebase Cloud Messaging</span> et, si vous l'avez accepté dans les réglages d'Android, le partage de données d'utilisation et de diagnostic relèvent de Google et de sa <a href="https://policies.google.com/privacy?hl=fr">politique de confidentialité</a>.</p>
   </section>
 
