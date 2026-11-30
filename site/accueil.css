@@ -143,12 +143,13 @@ section{padding:88px 0}
 .badge-magasin:active{transform:scale(0.97)}
 /* Sous le badge, centré au-dessus d'eux, les appareils de l'app iOS : pictogramme puis nom,
    trois par ligne en colonnes égales, la dernière ligne centrée — comme le manuel. Pas de
-   70 px entre centres (3 × 64 + 2 × 6 = --col-magasin) : une Apple TV rejoindrait la
-   2e ligne sans en ouvrir une 3e ; un nom plus large que sa colonne déborde des deux
-   côtés, sur la gouttière. */
+   78 px entre centres (3 × 48 + 2 × 30 = --col-magasin) : la 2e ligne, Apple Watch et
+   Apple TV, garde 13 px entre ses deux noms (5 px au pas de 70, où ils se lisaient d'un
+   seul tenant) ; un nom plus large que sa colonne déborde des deux côtés, sur la
+   gouttière. */
 .magasin-apple{justify-self:stretch;display:grid;justify-items:center;gap:14px}
-.appareils{display:flex;flex-wrap:wrap;justify-content:center;gap:9px 6px;max-width:var(--col-magasin);margin:0;padding:0;list-style:none}
-.appareils li{flex:0 0 64px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:.8rem;line-height:1.25;color:var(--doux);white-space:nowrap}
+.appareils{display:flex;flex-wrap:wrap;justify-content:center;gap:9px 30px;max-width:var(--col-magasin);margin:0;padding:0;list-style:none}
+.appareils li{flex:0 0 48px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:.8rem;line-height:1.25;color:var(--doux);white-space:nowrap}
 .appareils svg{width:26px;height:26px;color:var(--titre)}
 .a-venir{display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:8px;border:1px dashed var(--doux);font-size:.86rem;font-weight:500;color:var(--doux)}
 /* Une installation, une ou plusieurs copropriétés */

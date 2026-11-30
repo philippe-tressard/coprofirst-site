@@ -126,13 +126,14 @@
      "id": "telephone",
      "titre": "Sur le web, sur iPhone, bientôt sur Android",
      "textes": [
-      "Dans le navigateur, sur l'ordinateur comme sur le téléphone, où CoproFirst s'installe au nom et au logo de votre résidence. Sur iPhone, iPad et Apple Watch, l'application se télécharge aussi sur l'App Store ; celle pour Android est en préparation."
+      "Dans le navigateur, sur l'ordinateur comme sur le téléphone, où CoproFirst s'installe au nom et au logo de votre résidence. Sur iPhone, iPad, Apple Watch et Apple TV, l'application se télécharge aussi sur l'App Store ; celle pour Android est en préparation."
      ],
      "points": [
       "iPhone",
       "iPhone Duo",
       "iPad",
-      "Apple Watch"
+      "Apple Watch",
+      "Apple TV"
      ]
     },
     {
