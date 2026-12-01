@@ -40,6 +40,8 @@ SELFTESTS_SEULS=(
   # Le robot le rejoue avant chaque passage, mais une PR qui le change doit le
   # prouver avant la fusion, pas au passage suivant (coprofirst-site#63).
   "bash scripts/proposer-version.sh --selftest"
+  # Le rapport de session ne recopie pas ce que le hook global affiche (coprofirst-site#192).
+  "bash .claude/env-report.sh --selftest"
 )
 
 code=0
