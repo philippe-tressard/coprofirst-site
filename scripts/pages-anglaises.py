@@ -29,7 +29,8 @@ BALISE (une traduction n'a pas les balises de sa source : le catalogue ne peut a
 ni lien ni script — seulement <span lang="fr">…</span> autour d'un mot français cité dans
 un texte, pour qu'un lecteur d'écran le prononce juste, coprofirst-site#201), LANGUE (un
 mot accentué hors de ce span : un mot français cité sans sa langue ; un mot sans accent,
-« syndic », échappe à ce contrôle et se marque à la relecture), MENTION (la page ne dit plus que l'application est en français),
+« syndic », échappe à ce contrôle et se marque à la relecture ; un nom propre accentué
+n'a pas d'exception : en déclarer une ici le jour où il s'en présente un), MENTION (la page ne dit plus que l'application est en français),
 DIVERGE ou ABSENTE (le fichier servi n'est pas celui que donne la génération).
 INCONNU (2) : page française ou catalogue illisible — jamais OK faute d'avoir lu.
 
@@ -67,6 +68,8 @@ NOM_DE_LA_SOURCE = "Français"  # le texte du lien de langue, dans une page trad
 MENTION = {"en": "in French"}
 # Le seul balisage qu'une traduction peut ajouter : la langue d'un mot cité (WCAG 3.1.2).
 MOT_CITE = re.compile(rf'<span lang="{LANGUE_SOURCE}">([^<]*)</span>')
+# Et le seul qu'elle peut retirer : la marque d'un mot de SA langue, cité dans la source.
+MOT_DE_LA_LANGUE = '<span lang="{}">([^<]*)</span>'
 BALISE = re.compile(r"<[^>]+>")
 
 
@@ -137,9 +140,11 @@ class Traduction:
         if nombres(cle) != nombres(rendu):
             self.ecarts.append(f"NOMBRE   {self.nom} : {nombres(cle)} devient {nombres(rendu)} dans « {rendu[:70]} »")
         nu = rendu if genre == "attribut" else MOT_CITE.sub(r"\1", rendu)
-        if genre != "attribut" and any(c.isalpha() and ord(c) > 127 for c in sans_balises(MOT_CITE.sub("", rendu))):
-            self.ecarts.append(f"LANGUE   {self.nom} : mot accentué hors de <span lang=\"{LANGUE_SOURCE}\"> — « {rendu[:70]} »")
-        if (balises(cle) != balises(nu)) if genre == "fragment" else ("<" in nu or '"' in nu):
+        accentues = re.findall(r"\w*[^\W\d_\x00-\x7f]\w*", sans_balises(MOT_CITE.sub("", rendu))) if genre != "attribut" else []
+        if accentues:
+            self.ecarts.append(f"LANGUE   {self.nom} : {', '.join(accentues)} hors de <span lang=\"{LANGUE_SOURCE}\"> — « {rendu[:70]} »")
+        source = re.sub(MOT_DE_LA_LANGUE.format(self.langue), r"\1", cle)
+        if (balises(source) != balises(nu)) if genre == "fragment" else ("<" in nu or '"' in nu):
             self.ecarts.append(f"BALISE   {self.nom} : la traduction n'a pas les balises de sa source — « {rendu[:70]} »")
         return rendu
 
@@ -365,6 +370,8 @@ def selftest() -> int:
         {"Un <b>deux</b>": 'One <b>two</b> (<span lang="fr">deux</span>)'})
     cas("span d'une autre sorte, ou qui enveloppe une balise → BALISE", "<p>Un</p><p>Deux</p>", "",
         {"Un": 'One <span lang="fr" onclick="x()">un</span>', "Deux": '<span lang="fr"><a href="https://x.example/">two</a></span>'}, codes=["BALISE"])
+    cas("mot anglais marqué dans la source : la traduction lève la marque", '<p>Le <span lang="en">Data Layer</span> de <b>x</b></p>',
+        "<p>The Data Layer of <b>x</b></p>", {'Le <span lang="en">Data Layer</span> de <b>x</b>': "The Data Layer of <b>x</b>"})
     cas("mot français cité sans sa langue → LANGUE", "<p>Un</p>", "", {"Un": "One (résidence) ✨ “x”"}, codes=["LANGUE"])
     cas("mot cité marqué dans un attribut → BALISE", '<img alt="Un">', "", {"Un": 'One (<span lang="fr">un</span>)'}, codes=["BALISE"])
     cas("guillemet dans un attribut traduit → BALISE", '<img alt="Un">', "", {"Un": 'One" onload="x'}, codes=["BALISE"])
