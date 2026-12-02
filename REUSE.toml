@@ -13,9 +13,11 @@ SPDX-FileCopyrightText = "2026 Philippe TRESSARD"
 SPDX-License-Identifier = "LicenseRef-CoproFirst-Logo"
 
 # Le badge « Télécharger dans l'App Store » : œuvre d'Apple, sans modification,
-# hors de l'AGPL (LICENSES/LicenseRef-Apple-App-Store-Badge.txt). Recopié de coprofirst.
+# hors de l'AGPL (LICENSES/LicenseRef-Apple-App-Store-Badge.txt). Le français : recopié de
+# coprofirst ; l'anglais (« Download on the App Store », pages de site/en/) : pris à
+# l'outil marketing d'Apple le 02/12/2026 (coprofirst-site#203).
 [[annotations]]
-path = "site/badge-app-store-fr.svg"
+path = ["site/badge-app-store-fr.svg", "site/badge-app-store-en.svg"]
 precedence = "override"
 SPDX-FileCopyrightText = "Apple Inc."
 SPDX-License-Identifier = "LicenseRef-Apple-App-Store-Badge"

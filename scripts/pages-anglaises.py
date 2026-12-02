@@ -16,6 +16,12 @@ Une UNITÉ de traduction est, telle qu'elle est écrite dans la source :
   - une chaîne du JSON-LD (JSONLD).
 Le catalogue : {"identiques": [unités gardées telles quelles], "textes": {français: traduction}}.
 
+Une image nommée pour le français (« badge-app-store-fr.svg ») cède la place à celle de
+la langue (« …-en.svg »), aux dimensions de son fichier ; si elle manque, écart IMAGE :
+une page traduite ne montre pas l'image d'une autre langue (coprofirst-site#203). Une
+adresse signée ?v= (les .jpg : empreintes.py) rend IMAGE aussi : ce cas n'est pas géré,
+il ne passe pas en silence. Un SVG sans width ni height garde les dimensions du français.
+
 Marques posées dans la page française :
   data-fr              l'élément n'existe qu'en français (les avis : leur mention légale
                        renvoie à une page qui n'est pas traduite) ;
@@ -121,8 +127,8 @@ def lien(valeur: str) -> str:
 class Traduction:
     """Une page rendue dans une langue ; relève les unités employées, manquantes et fautives."""
 
-    def __init__(self, nom: str, langue: str, catalogue: dict):
-        self.nom, self.langue = nom, langue
+    def __init__(self, nom: str, langue: str, catalogue: dict, site: Path | None = None):
+        self.nom, self.langue, self.site = nom, langue, site
         self.textes, self.identiques = catalogue["textes"], set(catalogue["identiques"])
         self.employees, self.manquantes, self.ecarts = set(), [], []
 
@@ -155,8 +161,29 @@ class Traduction:
         debut = source[:len(source) - len(source.lstrip())]
         return debut + self.traduire(coeur, "fragment" if fragment else "texte") + source[len(source.rstrip()):]
 
+    def image(self, o: str, src: str) -> str:
+        """« x-fr.svg » → « x-<langue>.svg », largeur et hauteur lues dans le fichier."""
+        m = re.fullmatch(rf"(.*)-{LANGUE_SOURCE}(\.\w+)(\?.*)?", src)
+        if not m or self.site is None or "://" in src or src.startswith("//"):
+            return o
+        jumelle = f"{m[1]}-{self.langue}{m[2]}"
+        fichier = self.site / jumelle.lstrip("/")  # « /x.svg » se cherche sous site/, pas à la racine du disque
+        if not fichier.is_file() or m[3]:
+            self.ecarts.append(f"IMAGE    {self.nom} : {src} est l'image du français, "
+                               + (f"site/{jumelle.lstrip('/')} manque" if not fichier.is_file() else "et une adresse signée ?v= ne se remplace pas"))
+            return o
+        o = poser(o, "src", jumelle)
+        racine = re.search(r"<svg\b[^>]*>", fichier.read_text(encoding="utf-8")) if m[2] == ".svg" else None
+        for cote in ("width", "height"):
+            taille = re.search(rf'\s{cote}="([\d.]+)"', racine[0]) if racine else None
+            if taille:
+                o = poser(o, cote, str(round(float(taille[1]))))
+        return o
+
     def ouvrante(self, e: Element) -> str:
         o, a = e.ouvrante, e.attrs
+        if e.balise == "img":
+            o = self.image(o, a.get("src", ""))
         for attribut in ATTRIBUTS:
             if lettres(a.get(attribut, "")):
                 o = poser(o, attribut, self.traduire(a[attribut]))
@@ -255,7 +282,7 @@ def generer(site: Path, traductions: Path):
                 source = (site / nom).read_text(encoding="utf-8")
             except OSError as e:
                 raise Illisible(f"site/{nom} illisible ({e})")
-            t = Traduction(nom, langue, catalogue)
+            t = Traduction(nom, langue, catalogue, site)
             try:
                 pages[site / langue / nom] = t.page(source)
             except Illisible as e:
@@ -404,6 +431,24 @@ def selftest() -> int:
         echecs += not ok
         print(f"  {'ok    ' if ok else 'ÉCHEC '}  les pages sont écrites, leur lastmod avancé")
         bout("puis le contrôle passe", OK)
+        # Une image nommée pour le français cède la place à celle de la langue (coprofirst-site#203).
+        (site / "b-fr.svg").write_text('<svg width="126.5" height="40"></svg>', encoding="utf-8")
+        (site / "b-en.svg").write_text('<svg id="x" xmlns="http://www.w3.org/2000/svg" width="119.66" height="40" viewBox="0 0 1 1"></svg>', encoding="utf-8")
+        image = tete.format(tete="", corps='<p>Bonjour</p><img src="b-fr.svg" width="126" height="40" alt="Titre"><img src="autre.svg">'
+                            '<img src="/b-fr.svg"><img src="https://x.example/b-fr.svg">')
+        (site / "demo.html").write_text(image, encoding="utf-8")
+        bout("image de la langue : --ecrire", OK, ecrire=True)
+        ok = ('<img src="/b-en.svg" width="120" height="40" alt="Title"><img src="/autre.svg"><img src="/b-en.svg"><img src="https://x.example/b-fr.svg">'
+              in (site / "en" / "demo.html").read_text(encoding="utf-8"))
+        echecs += not ok
+        print(f"  {'ok    ' if ok else 'ÉCHEC '}  l'image anglaise, à ses dimensions, adresse absolue comprise ; sans langue ou d'un autre site : gardée")
+        (site / "demo.html").write_text(tete.format(tete="", corps='<p>Bonjour</p><img src="b-fr.svg?v=1">'), encoding="utf-8")
+        bout("image du français à adresse signée → écart (IMAGE), pas un silence", ECART)
+        (site / "demo.html").write_text(image, encoding="utf-8")
+        (site / "b-en.svg").unlink()
+        bout("image de la langue absente → écart (IMAGE)", ECART)
+        (site / "demo.html").write_text(tete.format(tete="", corps="<p>Bonjour</p>"), encoding="utf-8")
+        bout("retour à la page sans image", OK, ecrire=True)
         (site / "en" / "demo.html").write_text("retouchée à la main", encoding="utf-8")
         bout("page anglaise retouchée à la main → écart", ECART)
         bout("--ecrire la rétablit", OK, ecrire=True)
