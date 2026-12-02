@@ -26,7 +26,11 @@ Marques posées dans la page française :
 française retouchée), ORPHELINE (traduction que plus aucune page n'emploie), NOMBRE
 (les nombres diffèrent entre les deux langues : un fait du produit mal recopié),
 BALISE (une traduction n'a pas les balises de sa source : le catalogue ne peut ajouter
-ni lien ni script), MENTION (la page ne dit plus que l'application est en français),
+ni lien ni script — seulement <span lang="fr">…</span> autour d'un mot français cité dans
+un texte, pour qu'un lecteur d'écran le prononce juste, coprofirst-site#201), LANGUE (un
+mot accentué hors de ce span : un mot français cité sans sa langue ; un mot sans accent,
+« syndic », échappe à ce contrôle et se marque à la relecture ; un nom propre accentué
+n'a pas d'exception : en déclarer une ici le jour où il s'en présente un), MENTION (la page ne dit plus que l'application est en français),
 DIVERGE ou ABSENTE (le fichier servi n'est pas celui que donne la génération).
 INCONNU (2) : page française ou catalogue illisible — jamais OK faute d'avoir lu.
 
@@ -44,17 +48,16 @@ import re
 import sys
 import tempfile
 from datetime import datetime
-from html.parser import HTMLParser
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from arbre_html import Brut, Element, Texte, lire_page
 from lecture_distante import Illisible
 from pages_du_site import (IMAGES_DE_PARTAGE, LANGUE_SOURCE, ORIGINE, PAGES_TRADUITES, TRADUCTIONS, adresse,
                            avancer_lastmod)
 
 RACINE = Path(__file__).resolve().parent.parent
 OK, ECART, INCONNU = 0, 1, 2
-VIDES = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 SOURDS = {"script", "style", "svg"}  # aucun texte à traduire dedans
 BLOCS = {"p", "div", "ul", "ol", "li", "section", "article", "h1", "h2", "h3", "h4", "table", "dl", "figure"}
 ATTRIBUTS = ("alt", "aria-label", "title", "placeholder", "data-quoi", "data-fait", "data-annonce", "data-refus")
@@ -63,85 +66,11 @@ JSONLD = {"name", "description", "featureList", "applicationSubCategory", "opera
 NOM_DE_LA_SOURCE = "Français"  # le texte du lien de langue, dans une page traduite
 # Ce que chaque page traduite doit dire : l'application, elle, n'est qu'en français.
 MENTION = {"en": "in French"}
-ATTR = re.compile(r'\s([^\s=<>"\'/]+)(?:="([^"]*)")?')
+# Le seul balisage qu'une traduction peut ajouter : la langue d'un mot cité (WCAG 3.1.2).
+MOT_CITE = re.compile(rf'<span lang="{LANGUE_SOURCE}">([^<]*)</span>')
+# Et le seul qu'elle peut retirer : la marque d'un mot de SA langue, cité dans la source.
+MOT_DE_LA_LANGUE = '<span lang="{}">([^<]*)</span>'
 BALISE = re.compile(r"<[^>]+>")
-
-
-class Texte:
-    def __init__(self, source):
-        self.source = source
-
-
-class Brut(Texte):  # commentaire ou déclaration
-    pass
-
-
-class Element:
-    def __init__(self, balise, ouvrante):
-        self.balise, self.ouvrante, self.enfants, self.fermante = balise, ouvrante, [], ""
-        self.attrs = {m[1]: m[2] or "" for m in ATTR.finditer(ouvrante)}
-
-    @property
-    def interieur(self):
-        return "".join(e.source for e in self.enfants)
-
-    @property
-    def source(self):
-        return self.ouvrante + self.interieur + self.fermante
-
-
-class Arbre(HTMLParser):
-    """La page en arbre, chaque nœud gardant sa source : relue, elle se réécrit à l'octet."""
-
-    def __init__(self):
-        super().__init__(convert_charrefs=False)
-        self.racine = Element("", "")
-        self.pile = [self.racine]
-
-    def _texte(self, source):
-        freres = self.pile[-1].enfants
-        if freres and type(freres[-1]) is Texte:
-            freres[-1].source += source
-        else:
-            freres.append(Texte(source))
-
-    def handle_starttag(self, balise, attrs):
-        e = Element(balise, self.get_starttag_text())
-        self.pile[-1].enfants.append(e)
-        if balise not in VIDES:
-            self.pile.append(e)
-
-    def handle_startendtag(self, balise, attrs):
-        self.pile[-1].enfants.append(Element(balise, self.get_starttag_text()))
-
-    def handle_endtag(self, balise):
-        if self.pile[-1].balise != balise:
-            raise Illisible(f"</{balise}> ferme <{self.pile[-1].balise}>")
-        self.pile.pop().fermante = f"</{balise}>"
-
-    def handle_data(self, donnees):
-        self._texte(donnees)
-
-    def handle_entityref(self, nom):
-        self._texte(f"&{nom};")
-
-    def handle_charref(self, nom):
-        self._texte(f"&#{nom};")
-
-    def handle_comment(self, donnees):
-        self.pile[-1].enfants.append(Brut(f"<!--{donnees}-->"))
-
-    def handle_decl(self, decl):
-        self.pile[-1].enfants.append(Brut(f"<!{decl}>"))
-
-
-def lire_page(source: str) -> Element:
-    arbre = Arbre()
-    arbre.feed(source)
-    arbre.close()
-    if len(arbre.pile) != 1 or arbre.racine.source != source:
-        raise Illisible("la page ne se relit pas à l'identique (balise non fermée, entité sans « ; »)")
-    return arbre.racine
 
 
 def sans_balises(source: str) -> str:
@@ -197,7 +126,9 @@ class Traduction:
         self.textes, self.identiques = catalogue["textes"], set(catalogue["identiques"])
         self.employees, self.manquantes, self.ecarts = set(), [], []
 
-    def traduire(self, cle: str, fragment: bool = False) -> str:
+    def traduire(self, cle: str, genre: str = "attribut") -> str:
+        """genre : « texte », « fragment » (texte et balises en ligne) ou « attribut »
+        (aussi les métas et le JSON-LD, qui n'admettent aucune balise)."""
         self.employees.add(cle)
         if cle in self.identiques:
             return cle
@@ -208,7 +139,12 @@ class Traduction:
         rendu = self.textes[cle]
         if nombres(cle) != nombres(rendu):
             self.ecarts.append(f"NOMBRE   {self.nom} : {nombres(cle)} devient {nombres(rendu)} dans « {rendu[:70]} »")
-        if (balises(cle) != balises(rendu)) if fragment else ("<" in rendu or '"' in rendu):
+        nu = rendu if genre == "attribut" else MOT_CITE.sub(r"\1", rendu)
+        accentues = re.findall(r"\w*[^\W\d_\x00-\x7f]\w*", sans_balises(MOT_CITE.sub("", rendu))) if genre != "attribut" else []
+        if accentues:
+            self.ecarts.append(f"LANGUE   {self.nom} : {', '.join(accentues)} hors de <span lang=\"{LANGUE_SOURCE}\"> — « {rendu[:70]} »")
+        source = re.sub(MOT_DE_LA_LANGUE.format(self.langue), r"\1", cle)
+        if (balises(source) != balises(nu)) if genre == "fragment" else ("<" in nu or '"' in nu):
             self.ecarts.append(f"BALISE   {self.nom} : la traduction n'a pas les balises de sa source — « {rendu[:70]} »")
         return rendu
 
@@ -217,7 +153,7 @@ class Traduction:
         if not coeur or not lettres(coeur):
             return source
         debut = source[:len(source) - len(source.lstrip())]
-        return debut + self.traduire(coeur, fragment) + source[len(source.rstrip()):]
+        return debut + self.traduire(coeur, "fragment" if fragment else "texte") + source[len(source.rstrip()):]
 
     def ouvrante(self, e: Element) -> str:
         o, a = e.ouvrante, e.attrs
@@ -429,6 +365,15 @@ def selftest() -> int:
     cas("adresse changée dans une phrase → BALISE", '<p>Un <a href="a.html">a</a></p>', "", {'Un <a href="a.html">a</a>': 'One <a href="https://x.example/">a</a>'}, codes=["BALISE"])
     cas("balises déplacées dans la phrase : admis", "<p><b>Un</b> puis <i>deux</i></p>", "<p><i>Two</i> then <b>one</b></p>",
         {"<b>Un</b> puis <i>deux</i>": "<i>Two</i> then <b>one</b>"})
+    cas("mot français cité, marqué dans un texte", "<p>Un</p>", '<p>One (<span lang="fr">un</span>)</p>', {"Un": 'One (<span lang="fr">un</span>)'})
+    cas("mot cité marqué dans une phrase à balises", "<p>Un <b>deux</b></p>", '<p>One <b>two</b> (<span lang="fr">deux</span>)</p>',
+        {"Un <b>deux</b>": 'One <b>two</b> (<span lang="fr">deux</span>)'})
+    cas("span d'une autre sorte, ou qui enveloppe une balise → BALISE", "<p>Un</p><p>Deux</p>", "",
+        {"Un": 'One <span lang="fr" onclick="x()">un</span>', "Deux": '<span lang="fr"><a href="https://x.example/">two</a></span>'}, codes=["BALISE"])
+    cas("mot anglais marqué dans la source : la traduction lève la marque", '<p>Le <span lang="en">Data Layer</span> de <b>x</b></p>',
+        "<p>The Data Layer of <b>x</b></p>", {'Le <span lang="en">Data Layer</span> de <b>x</b>': "The Data Layer of <b>x</b>"})
+    cas("mot français cité sans sa langue → LANGUE", "<p>Un</p>", "", {"Un": "One (résidence) ✨ “x”"}, codes=["LANGUE"])
+    cas("mot cité marqué dans un attribut → BALISE", '<img alt="Un">', "", {"Un": 'One (<span lang="fr">un</span>)'}, codes=["BALISE"])
     cas("guillemet dans un attribut traduit → BALISE", '<img alt="Un">', "", {"Un": 'One" onload="x'}, codes=["BALISE"])
     cas("texte mêlé à des blocs → BLOC", "<div>Un<p>deux</p></div>", "", {"Un<p>deux</p>": "One<p>two</p>"}, codes=["BLOC"])
     cas("page muette sur la langue de l'application → MENTION", "", "", {"Bonjour": "Hello"}, codes=["MENTION"])
