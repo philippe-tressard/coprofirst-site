@@ -4,13 +4,17 @@ SPDX-FileCopyrightText: 2026 Philippe TRESSARD
 SPDX-License-Identifier: AGPL-3.0-or-later
 
 Les pages du site, par leur adresse canonique. scripts/verifier-referencement.py
-exige que la liste soit exactement celle des pages site/*.html. lastmod : la date de
-la dernière modification du contenu de la page, à avancer avec elle.
+exige que la liste soit exactement celle des pages du site (scripts/pages_du_site.py :
+site/*.html, et les pages anglaises site/en/*.html, générées par
+scripts/pages-anglaises.py, qui avance leur lastmod). lastmod : la date de la dernière
+modification du contenu de la page, à avancer avec elle.
 -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://coprofirst.fr/</loc><lastmod>2026-12-02</lastmod></url>
-  <url><loc>https://coprofirst.fr/demo.html</loc><lastmod>2026-11-18</lastmod></url>
-  <url><loc>https://coprofirst.fr/mentions-legales.html</loc><lastmod>2026-11-28</lastmod></url>
-  <url><loc>https://coprofirst.fr/confidentialite.html</loc><lastmod>2026-11-30</lastmod></url>
-  <url><loc>https://coprofirst.fr/supprimer-compte.html</loc><lastmod>2026-11-29</lastmod></url>
+  <url><loc>https://coprofirst.fr/demo.html</loc><lastmod>2026-12-02</lastmod></url>
+  <url><loc>https://coprofirst.fr/mentions-legales.html</loc><lastmod>2026-12-02</lastmod></url>
+  <url><loc>https://coprofirst.fr/confidentialite.html</loc><lastmod>2026-12-02</lastmod></url>
+  <url><loc>https://coprofirst.fr/supprimer-compte.html</loc><lastmod>2026-12-02</lastmod></url>
+  <url><loc>https://coprofirst.fr/en/</loc><lastmod>2026-12-02</lastmod></url>
+  <url><loc>https://coprofirst.fr/en/demo.html</loc><lastmod>2026-12-02</lastmod></url>
 </urlset>

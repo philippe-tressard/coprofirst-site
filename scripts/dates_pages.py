@@ -67,21 +67,25 @@ def date_dans_la_pr(git, page: str, squash: str, numero: str):
         return None, f"PR {numero} illisible ({e.stderr.strip() or e})"
 
 
-def dates_des_pages(pages: list[Path], plancher: dict):
+def dates_des_pages(pages: list[Path], plancher: dict, site: Path | None = None):
     """({nom de page: date AAAA-MM-JJ}, [INCONNU…]), ou None si git ne répond pas.
     plancher : {nom de page: lastmod} — un squash ne se résout que si son lastmod est
-    plus ancien que lui. Exige l'historique complet (en CI : fetch-depth 0)."""
+    plus ancien que lui. Exige l'historique complet (en CI : fetch-depth 0).
+    Le nom d'une page est son chemin sous `site` (« en/index.html » n'est pas
+    « index.html », coprofirst-site#198) ; sans `site`, son nom de fichier."""
     env = env_git()
     if env is None:
         return None
     dates, inconnus = {}, []
     for page in pages:
+        nom = page.relative_to(site).as_posix() if site else page.name
+
         def git(*a):  # depuis le dossier de la page, comme un humain le lancerait
             return subprocess.run(["git", *a], cwd=page.parent, env=env,
                                   capture_output=True, text=True, check=True).stdout.strip()
         try:
             if git("status", "--porcelain", "--", page.name):
-                dates[page.name] = date.today().isoformat()
+                dates[nom] = date.today().isoformat()
                 continue
             ligne = git("log", "-1", "--format=%H%x00%cs%x00%s", "--", page.name)
         except (OSError, subprocess.CalledProcessError):
@@ -90,13 +94,13 @@ def dates_des_pages(pages: list[Path], plancher: dict):
             continue
         sha, jour, sujet = ligne.split("\x00", 2)
         squash = SQUASH.search(sujet)
-        if squash and (plancher.get(page.name) or "") < jour:
+        if squash and (plancher.get(nom) or "") < jour:
             dans_la_pr, raison = date_dans_la_pr(git, page.name, sha, squash.group(1))
             if raison:
-                inconnus.append(f"INCONNU  {page.name} : squash {sha[:7]} du {jour}, {raison}")
+                inconnus.append(f"INCONNU  {nom} : squash {sha[:7]} du {jour}, {raison}")
                 continue
             jour = dans_la_pr or jour
-        dates[page.name] = jour
+        dates[nom] = jour
     return dates, inconnus
 
 

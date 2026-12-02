@@ -35,12 +35,13 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from lecture_distante import Illisible, lire
+from pages_du_site import adresse, avancer_lastmod
 
 API = "https://api.github.com/repos/philippe-tressard/coprofirst/releases/latest"
 DEPOT = "https://github.com/philippe-tressard/coprofirst"
 PAGE = Path(__file__).resolve().parent.parent / "site" / "index.html"
 SITEMAP = PAGE.parent / "sitemap.xml"
-ACCUEIL = "https://coprofirst.fr/"
+ACCUEIL = adresse(PAGE.name)
 OK, ECART, INCONNU = 0, 1, 2
 ELEMENT = re.compile(r"(<li data-version-produit>)(.*?)(</li>)", re.S)
 ETIQUETTE = re.compile(r"^v(\d+\.\d+\.\d+)$")
@@ -72,16 +73,6 @@ def juger(page: str, attendu: str) -> tuple[str | None, str]:
     actuel = trouves[0][1]
     corrigee = ELEMENT.sub(lambda m: m[1] + attendu + m[3], page)
     return (None if actuel == attendu else f"la page affiche « {actuel} », attendu « {attendu} »"), corrigee
-
-
-def avancer_lastmod(sitemap: str, jour: str) -> str:
-    """Fonction PURE : le sitemap dont le lastmod de l'accueil vaut au moins `jour`
-    (AAAA-MM-JJ). Jamais reculé : un lastmod plus récent reste tel quel."""
-    motif = re.compile(r"(<loc>" + re.escape(ACCUEIL) + r"</loc>\s*<lastmod>)(\d{4}-\d{2}-\d{2})(</lastmod>)")
-    trouves = motif.findall(sitemap)
-    if len(trouves) != 1:
-        raise Illisible(f"sitemap : {len(trouves)} lastmod pour {ACCUEIL}, 1 attendu")
-    return motif.sub(lambda m: m[1] + max(m[2], jour) + m[3], sitemap)
 
 
 def selftest() -> int:
@@ -123,14 +114,14 @@ def selftest() -> int:
         ("accueil en double", carte + carte, "INCONNU"),
     ]:
         try:
-            obtenu = re.search(r"<lastmod>(.*?)</lastmod>", avancer_lastmod(entree, "2026-11-05"))[1]
+            obtenu = re.search(r"<lastmod>(.*?)</lastmod>", avancer_lastmod(entree, ACCUEIL, "2026-11-05"))[1]
         except Illisible:
             obtenu = "INCONNU"
         echecs += obtenu != voulu
         print(f"  {'ok   ' if obtenu == voulu else 'ÉCHEC'}   {nom} : {obtenu}")
     try:
         juger(PAGE.read_text(encoding="utf-8"), attendu)
-        avancer_lastmod(SITEMAP.read_text(encoding="utf-8"), "2026-01-01")
+        avancer_lastmod(SITEMAP.read_text(encoding="utf-8"), ACCUEIL, "2026-01-01")
         print("  ok      index.html et sitemap.xml réels : un élément, un lastmod d'accueil")
     except Illisible as e:
         echecs += 1
@@ -154,7 +145,7 @@ def main() -> int:
         ecart, corrigee = juger(PAGE.read_text(encoding="utf-8"), attendu)
         if ecart and options.ecrire:  # lu et jugé avant toute écriture : tout ou rien
             jour = datetime.now(ZoneInfo("Europe/Paris")).strftime("%Y-%m-%d")
-            carte = avancer_lastmod(SITEMAP.read_text(encoding="utf-8"), jour)
+            carte = avancer_lastmod(SITEMAP.read_text(encoding="utf-8"), ACCUEIL, jour)
     except (Illisible, OSError) as e:
         print(f"INCONNU : {e} — rien n'a été comparé")
         return INCONNU
