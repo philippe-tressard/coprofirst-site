@@ -157,6 +157,13 @@ def selftest() -> int:
         ecrire("autre.html", "a")
         commit("départ", "2026-01-01", "index.html", "autre.html")
         cas("page committée, intacte", dates()[0].get("index.html"), "2026-01-01")
+        # Deux pages du même nom de fichier se rangent par leur chemin sous le site :
+        # sans lui, la page anglaise prendrait la date de l'accueil (coprofirst-site#198).
+        (site / "en").mkdir()
+        ecrire("en/index.html", "a")
+        commit("page anglaise", "2026-01-03", "en/index.html")
+        deux = (dates_des_pages([site / "index.html", site / "en" / "index.html"], {}, site) or ({},))[0]
+        cas("même nom de fichier, deux pages", (deux.get("index.html"), deux.get("en/index.html")), ("2026-01-01", "2026-01-03"))
         ancien = os.environ.get("GIT_DIR")
         os.environ["GIT_DIR"] = str(racine / ".git")  # ce que git exporte au pre-commit d'un worktree lié
         try:
