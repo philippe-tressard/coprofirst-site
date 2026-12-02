@@ -55,8 +55,9 @@ python -m reuse lint
 ```
 
 `scripts/controles.sh` porte **la** liste des contrôles hors réseau : le `pre-commit`
-l'appelle, la CI aussi (`.github/workflows/ci.yml`, avec `reuse lint` et
-`verifier-service.sh`, qui exige Docker). Les contrôles en ligne — la concordance du
+l'appelle, la CI aussi (`.github/workflows/ci.yml`, avec `reuse lint`,
+`verifier-service.sh`, qui exige Docker, et `verifier-largeurs.mjs`, qui ouvre chaque
+page dans un navigateur pour s'assurer qu'aucune ne défile horizontalement). Les contrôles en ligne — la concordance du
 site avec CoproFirst et ses apps, la version affichée — tournent à chaque poussée et
 chaque jour (`comptes-demo.yml`, `version-produit.yml`) : ils sortent en
 **2 (INCONNU)** si la source est injoignable, jamais en vert faute d'avoir comparé.
