@@ -103,9 +103,10 @@ selftest() {
     if verifier "$c" >/dev/null; then echo "  ok      commit $c servi tel quel → 0"
     else echo "  ÉCHEC   commit servi tel quel → non nul"; echecs=$((echecs + 1)); fi
     # coprofirst-site#202 : tous les accueils sont lus, et un seul en retard suffit.
+    # La racine et la page anglaise en sont ; une langue de plus n'est pas une faute.
     local liste; liste=$(accueils "$c" | sed 's|^|/|' | tr '\n' ' ')
-    if [ "$liste" = "/ /en/ " ]; then echo "  ok      accueils du commit → $liste"
-    else echo "  ÉCHEC   accueils du commit → « $liste », attendu « / /en/ »"; echecs=$((echecs + 1)); fi
+    if grep -qx '' <(accueils "$c") && grep -qx 'en/' <(accueils "$c"); then echo "  ok      accueils du commit → $liste"
+    else echo "  ÉCHEC   accueils du commit → « $liste », « / » et « /en/ » attendus"; echecs=$((echecs + 1)); fi
     lire_url() { case "$1" in "${BASE}en/") printf 'ancienne page anglaise' ;; *) servir "$1" ;; esac; }
     verifier "$c" >/dev/null; local obtenu=$?
     if [ "$obtenu" = 1 ]; then echo "  ok      /en/ en retard, le reste à jour → 1"
