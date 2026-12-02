@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // navigateur.mjs — le navigateur des scripts qui photographient (generer-captures.mjs,
-// generer-image-partage.mjs). Module, pas commande.
+// generer-image-partage.mjs) et de celui qui mesure les pages (verifier-largeurs.mjs,
+// sans Playwright : cheminNavigateur). Module, pas commande.
 //
 // playwright-core vient de PLAYWRIGHT_CORE (chemin du paquet) ou, à défaut, du clone
 // voisin de CoproFirst (5hostachy/front/node_modules/playwright-core), cherché à côté
@@ -12,7 +13,7 @@
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
 
 function clonePrincipal(racine) {
   try {
@@ -38,4 +39,23 @@ export async function lancer(chromium, inconnu) {
   }
   try { return await chromium.launch(); } catch { /* le Chromium de Playwright, s'il est installé */ }
   return inconnu('ni Chrome, ni Edge, ni le Chromium de Playwright ne se lancent');
+}
+
+// cheminNavigateur(racine) — l'exécutable d'un navigateur Chromium, pour qui le pilote
+// lui-même (verifier-largeurs.mjs) : NAVIGATEUR et lui seul s'il est posé, sinon Chrome, Chromium ou Edge du poste
+// (ceux du runner de CI sont sur le PATH), puis le Chromium que Playwright a installé.
+// null si aucun : à l'appelant de rendre INCONNU.
+export function cheminNavigateur(racine) {
+  const noms = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge'];
+  if (process.env.NAVIGATEUR) return existsSync(process.env.NAVIGATEUR) ? process.env.NAVIGATEUR : null;
+  const candidats = [
+    ...(process.env.PATH || '').split(delimiter).flatMap((d) => noms.map((n) => join(d, n))),
+    ...['Google Chrome', 'Chromium', 'Microsoft Edge'].map((n) => join('/Applications', `${n}.app`, 'Contents', 'MacOS', n)),
+  ];
+  const trouve = candidats.find((c) => existsSync(c));
+  if (trouve) return trouve;
+  try {
+    const chromium = chargerPlaywright(racine, () => { throw new Error('absent'); }).chromium.executablePath();
+    return existsSync(chromium) ? chromium : null;
+  } catch { return null; }
 }

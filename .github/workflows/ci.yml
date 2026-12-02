@@ -24,12 +24,6 @@ jobs:
           fetch-depth: 0
       # Les contrôles hors réseau, leurs selftests d'abord : la liste vit dans
       # scripts/controles.sh, que le pre-commit appelle aussi (coprofirst-site#130).
-      - name: SONDE JETABLE — ce que le runner offre (coprofirst-site#200)
-        run: |
-          node --version
-          for b in google-chrome google-chrome-stable chromium chromium-browser microsoft-edge; do command -v "$b" || true; done
-          google-chrome --version || true
-          node -e 'console.log("WebSocket natif :", typeof WebSocket)'
       - name: Contrôles hors réseau (selftests, puis le dépôt)
         run: bash scripts/controles.sh --selftest
       # Le même Caddy que l'image, lu au FROM du Dockerfile (une seule écriture, que
@@ -43,6 +37,12 @@ jobs:
       # en-têtes, 404, compression, octets identiques au dépôt.
       - name: Le site servi par l'image (en-têtes, 404, compression)
         run: bash scripts/verifier-service.sh
+      # Dans le navigateur du runner (Chrome, Node 22 ou plus), sans dépendance : hors de
+      # controles.sh, que le pre-commit lance sans navigateur (coprofirst-site#200).
+      - name: Aucune page ne défile horizontalement, de 320 à 1400 px
+        run: |
+          node scripts/verifier-largeurs.mjs --selftest
+          node scripts/verifier-largeurs.mjs
       - name: Licences (REUSE)
         run: |
           python -m pip install -r .github/requirements-ci.txt

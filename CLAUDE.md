@@ -21,6 +21,7 @@ y renvoie. Le détail de chaque contrôle est dans l'**en-tête de son script**.
 | une page | avancer son `lastmod` dans `site/sitemap.xml` |
 | ajouté une page | la déclarer dans `sitemap.xml` et `llms.txt`, balises de tête recopiées d'une voisine |
 | une couleur | `python3 scripts/verifier-css.py` (contrastes des quatre modes) |
+| un en-tête, un pied, un libellé | `node scripts/verifier-largeurs.mjs` (débordement de 320 à 1400 px ; la CI le lance) |
 | une phrase qui recopie un fait du produit | l'ajouter à `FAITS` (`verifier-faits-produit.py`) |
 | une démo d'une autre version | `node scripts/generer-captures.mjs`, puis les empreintes |
 | le gabarit de l'image de partage | `node scripts/generer-image-partage.mjs` |

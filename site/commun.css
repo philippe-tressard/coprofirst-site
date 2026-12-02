@@ -100,7 +100,13 @@ header .c{display:flex;align-items:center;gap:20px;min-height:var(--haut-entete)
 header nav{margin-left:auto;display:flex;gap:24px;align-items:center}
 header nav a:not(.btn){text-decoration:none;color:var(--doux);font-weight:500}
 @media (max-width:1080px){header nav a:not(.btn){display:none}}
-@media (max-width:640px){header .btn{min-height:44px;padding:0 16px;white-space:nowrap}.marque{font-size:1.15rem}header nav{gap:12px}}
+@media (max-width:640px){header .btn{min-height:44px;padding:0 16px;white-space:nowrap}.marque{font-size:1.15rem}header .c,header nav{gap:12px}}
+/* Petit téléphone : l'en-tête ne doit jamais élargir la page (coprofirst-site#200 ;
+   scripts/verifier-largeurs.mjs le mesure de 320 à 1400 px). Sous 400 px ses boutons
+   se resserrent ; sous 360 px la marque se réduit à son logo — son nom reste dit par
+   l'aria-label du lien (le texte est un nœud nu : font-size:0 le retire, pas l'image). */
+@media (max-width:400px){header .btn,header .btn-sommaire{padding:0 12px}}
+@media (max-width:359px){.marque{font-size:0;gap:0}}
 
 /* Interrupteur de thème (theme.js) : rond, 44 px. Le soleil se montre en sombre
    (il propose le clair), la lune en clair ; les deux s'échangent par fondu, échelle
@@ -126,9 +132,11 @@ header nav a:not(.btn){text-decoration:none;color:var(--doux);font-weight:500}
 header .menu-sommaire a:not(.btn){display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;color:var(--encre)}
 @media (hover:hover) and (pointer:fine){header .menu-sommaire a:hover{background:var(--creme)}}
 @media (max-width:1080px){.sommaire{display:block}}
-/* Très petit écran : le héros porte déjà « Essayer la démo » — l'en-tête
-   garde la marque et le Sommaire, sans déborder à 360 px. */
-@media (max-width:440px){.btn-entete{display:none}}
+/* Sous 540 px, le héros porte déjà « Essayer la démo » : l'en-tête garde la marque,
+   le Sommaire et le thème. Le seuil compte le libellé français, le plus long, et la
+   barre de défilement d'une fenêtre d'ordinateur étroite : à 440 px, l'accueil
+   débordait jusqu'à 536 px de large (coprofirst-site#200). */
+@media (max-width:540px){.btn-entete{display:none}}
 @media (prefers-reduced-motion:reduce){.menu-sommaire,.menu-sommaire[data-ferme]{transform:none}.btn-sommaire:active{transform:none}}
 
 /* Pied de page */
