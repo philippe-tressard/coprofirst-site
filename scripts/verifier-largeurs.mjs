@@ -12,7 +12,9 @@
 //   - DEBORDE : à chaque largeur de LARGEURS — de 320 à 1400 px par pas de 6 (PAS), plus
 //     chaque seuil @media des feuilles et des pages, à ±1 px —, la page n'est pas plus
 //     large que sa fenêtre (scrollWidth ≤ clientWidth) ;
-//   - PIED : à 1280 px, la marque et les liens du pied sont sur la même ligne.
+//   - PIED : à 1280 px, le pied d'une page traduite tient sur une ligne si celui de
+//     sa page française y tient (site/en/x.html ↔ site/x.html) — une traduction
+//     n'allonge pas un libellé au point de changer la mise en page.
 // La fenêtre porte une barre de défilement de 17 px (la plus large, celle de Windows)
 // à partir de 500 px — en dessous, c'est un téléphone, qui n'en a pas. Une règle @media
 // juge la largeur de la fenêtre, la page se met en forme dans ce qui reste : c'est dans
@@ -25,7 +27,10 @@
 //
 // Ce qu'il ne couvre pas (standards/04 §12) : un contenu qui déborde DANS un conteneur
 // qui le rogne (overflow:hidden), le zoom du texte, un autre moteur que Chromium, et un
-// vrai téléphone (standards/11 §10).
+// vrai téléphone (standards/11 §10). Les libellés sont dans la police du système : la
+// CI mesure avec celle de Linux, plus large que celle de macOS. Pour le voir depuis un
+// Mac avant de pousser :  LARGEURS_POLICE=Verdana node scripts/verifier-largeurs.mjs
+// (la valeur remplace --sans, la police de texte du site).
 //
 // Verdicts (standards/04 §1) : 0 = conforme, 1 = écart, 2 = INCONNU — navigateur absent
 // ou muet, Node trop ancien, aucune page. Jamais OK faute d'avoir mesuré.
@@ -153,7 +158,12 @@ async function ouvrir(executable) {
 
 // Dans la page. La barre : dessinée par la page, elle prend sa place dans la mise en
 // forme sur tous les systèmes (une barre flottante, celle de macOS, n'en prend pas).
-const POSER_BARRE = `(() => { const s = document.createElement('style'); s.id = 'barre-de-mesure'; document.head.append(s); })()`;
+const POLICE = process.env.LARGEURS_POLICE ? `:root{--sans:${JSON.stringify(process.env.LARGEURS_POLICE)},sans-serif}` : '';
+const POSER_BARRE = `(() => {
+  const police = document.createElement('style'); police.textContent = ${JSON.stringify(POLICE)};
+  const barre = document.createElement('style'); barre.id = 'barre-de-mesure';
+  document.head.append(police, barre);
+})()`;
 const MESURER = (barre, pied) => `(async () => {
   document.getElementById('barre-de-mesure').textContent = ${barre ? `'html{overflow-y:scroll}::-webkit-scrollbar{width:${BARRE}px}'` : `''`};
   await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
@@ -184,7 +194,7 @@ async function juger(site, pas = PAS) {
   const liste = largeurs(site, pas);
   const serveur = await servir(site);
   const onglet = await ouvrir(executable).catch((e) => { serveur.close(); throw e; });
-  const ecarts = [];
+  const ecarts = [], pieds = new Map();
   let mesures = 0, barreVue = 0;
   try {
     for (const page of pages) {
@@ -206,12 +216,19 @@ async function juger(site, pas = PAS) {
           if (debut === null) debut = largeur;
           if (m.deborde > pire) { pire = m.deborde; qui = m.qui; }
         } else clore();
-        if (m.pied === false) ecarts.push(`PIED     ${nom} : à ${LARGEUR_PIED} px, les liens du pied passent sous la marque (libellés trop longs ?)`);
+        if (m.pied !== null) pieds.set(nom, m.pied);
         precedente = largeur;
       }
       clore();
     }
   } finally { onglet.fermer(); serveur.close(); }
+  // La page française d'une page traduite : la même, hors de son dossier de langue.
+  for (const [nom, uneLigne] of pieds) {
+    const source = nom.includes('/') ? nom.slice(nom.indexOf('/') + 1) : null;
+    if (!uneLigne && source && pieds.get(source) === true) {
+      ecarts.push(`PIED     ${nom} : à ${LARGEUR_PIED} px, les liens du pied passent sous la marque, pas dans ${source} (libellés trop longs ?)`);
+    }
+  }
   if (barreVue !== BARRE) throw new Inconnu(`la barre de défilement mesurée fait ${barreVue} px, ${BARRE} attendus — la plage des fenêtres d'ordinateur n'a pas été jugée`);
   return { ecarts, pages: pages.length, mesures, largeurs: liste.length };
 }
@@ -242,7 +259,8 @@ async function selftest() {
     ['seuil au pixel, barre de défilement oubliée', page('<div class="juste">x</div>', '.juste{width:520px}@media (max-width:529px){.juste{width:auto}}'), ['DEBORDE']],
     ['le même seuil, barre comptée', page('<div class="juste">x</div>', `.juste{width:520px}@media (max-width:${529 + BARRE}px){.juste{width:auto}}`), []],
     ['débordement rogné par son conteneur : hors de portée', page('<div style="overflow:hidden"><div style="width:3000px">x</div></div>'), []],
-    ['pied sur deux lignes à 1280 px', page('', 'footer nav{width:1300px;max-width:100%}'), ['PIED']],
+    ['pied traduit sur deux lignes, pas le français', page('', 'footer nav{width:1300px;max-width:100%}'), ['PIED']],
+    ['pied sur deux lignes dans les deux langues : admis', page('', 'footer nav{width:1300px;max-width:100%}'), [], page('', 'footer nav{width:1300px;max-width:100%}')],
   ];
   let echecs = 0;
   const verdict = (libelle, obtenu, attendu) => {
@@ -251,11 +269,11 @@ async function selftest() {
     console.log(`  ${ok ? 'ok    ' : 'ÉCHEC '}  ${libelle} → ${JSON.stringify(obtenu)}`);
   };
   try {
-    for (const [libelle, html, attendu] of cas) {
+    for (const [libelle, html, attendu, source = page('<p>Accueil.</p>')] of cas) {
       const site = join(t, String(cas.findIndex((c) => c[0] === libelle)));
       mkdirSync(join(site, 'en'), { recursive: true });
-      writeFileSync(join(site, 'index.html'), page('<p>Accueil.</p>'));
-      writeFileSync(join(site, 'en', 'page.html'), html);  // dans un sous-dossier, comme les pages anglaises
+      writeFileSync(join(site, 'index.html'), source);
+      writeFileSync(join(site, 'en', 'index.html'), html);  // la page traduite, dans son dossier de langue
       let obtenu;
       try { obtenu = [...new Set((await juger(site, 60)).ecarts.map((e) => e.split(/\s+/)[0]))]; }
       catch (e) { if (!(e instanceof Inconnu)) throw e; obtenu = [`INCONNU : ${e.message}`]; }
