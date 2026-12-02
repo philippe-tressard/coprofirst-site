@@ -18,8 +18,9 @@ Le catalogue : {"identiques": [unités gardées telles quelles], "textes": {fran
 
 Une image nommée pour le français (« badge-app-store-fr.svg ») cède la place à celle de
 la langue (« …-en.svg »), aux dimensions de son fichier ; si elle manque, écart IMAGE :
-une page traduite ne montre pas l'image d'une autre langue (coprofirst-site#203). Seules
-les adresses sans empreinte ?v= sont concernées (les .svg : empreintes.py ne les signe pas).
+une page traduite ne montre pas l'image d'une autre langue (coprofirst-site#203). Une
+adresse signée ?v= (les .jpg : empreintes.py) rend IMAGE aussi : ce cas n'est pas géré,
+il ne passe pas en silence. Un SVG sans width ni height garde les dimensions du français.
 
 Marques posées dans la page française :
   data-fr              l'élément n'existe qu'en français (les avis : leur mention légale
@@ -162,15 +163,17 @@ class Traduction:
 
     def image(self, o: str, src: str) -> str:
         """« x-fr.svg » → « x-<langue>.svg », largeur et hauteur lues dans le fichier."""
-        m = re.fullmatch(rf"(.*)-{LANGUE_SOURCE}(\.\w+)", src)
-        if not m or self.site is None:
+        m = re.fullmatch(rf"(.*)-{LANGUE_SOURCE}(\.\w+)(\?.*)?", src)
+        if not m or self.site is None or "://" in src or src.startswith("//"):
             return o
         jumelle = f"{m[1]}-{self.langue}{m[2]}"
-        if not (self.site / jumelle).is_file():
-            self.ecarts.append(f"IMAGE    {self.nom} : {src} est l'image du français, site/{jumelle} manque")
+        fichier = self.site / jumelle.lstrip("/")  # « /x.svg » se cherche sous site/, pas à la racine du disque
+        if not fichier.is_file() or m[3]:
+            self.ecarts.append(f"IMAGE    {self.nom} : {src} est l'image du français, "
+                               + (f"site/{jumelle.lstrip('/')} manque" if not fichier.is_file() else "et une adresse signée ?v= ne se remplace pas"))
             return o
         o = poser(o, "src", jumelle)
-        racine = re.search(r"<svg\b[^>]*>", (self.site / jumelle).read_text(encoding="utf-8")) if m[2] == ".svg" else None
+        racine = re.search(r"<svg\b[^>]*>", fichier.read_text(encoding="utf-8")) if m[2] == ".svg" else None
         for cote in ("width", "height"):
             taille = re.search(rf'\s{cote}="([\d.]+)"', racine[0]) if racine else None
             if taille:
@@ -431,12 +434,17 @@ def selftest() -> int:
         # Une image nommée pour le français cède la place à celle de la langue (coprofirst-site#203).
         (site / "b-fr.svg").write_text('<svg width="126.5" height="40"></svg>', encoding="utf-8")
         (site / "b-en.svg").write_text('<svg id="x" xmlns="http://www.w3.org/2000/svg" width="119.66" height="40" viewBox="0 0 1 1"></svg>', encoding="utf-8")
-        image = tete.format(tete="", corps='<p>Bonjour</p><img src="b-fr.svg" width="126" height="40" alt="Titre"><img src="autre.svg">')
+        image = tete.format(tete="", corps='<p>Bonjour</p><img src="b-fr.svg" width="126" height="40" alt="Titre"><img src="autre.svg">'
+                            '<img src="/b-fr.svg"><img src="https://x.example/b-fr.svg">')
         (site / "demo.html").write_text(image, encoding="utf-8")
         bout("image de la langue : --ecrire", OK, ecrire=True)
-        ok = '<img src="/b-en.svg" width="120" height="40" alt="Title"><img src="/autre.svg">' in (site / "en" / "demo.html").read_text(encoding="utf-8")
+        ok = ('<img src="/b-en.svg" width="120" height="40" alt="Title"><img src="/autre.svg"><img src="/b-en.svg"><img src="https://x.example/b-fr.svg">'
+              in (site / "en" / "demo.html").read_text(encoding="utf-8"))
         echecs += not ok
-        print(f"  {'ok    ' if ok else 'ÉCHEC '}  l'image anglaise, à ses dimensions ; une image sans langue est gardée")
+        print(f"  {'ok    ' if ok else 'ÉCHEC '}  l'image anglaise, à ses dimensions, adresse absolue comprise ; sans langue ou d'un autre site : gardée")
+        (site / "demo.html").write_text(tete.format(tete="", corps='<p>Bonjour</p><img src="b-fr.svg?v=1">'), encoding="utf-8")
+        bout("image du français à adresse signée → écart (IMAGE), pas un silence", ECART)
+        (site / "demo.html").write_text(image, encoding="utf-8")
         (site / "b-en.svg").unlink()
         bout("image de la langue absente → écart (IMAGE)", ECART)
         (site / "demo.html").write_text(tete.format(tete="", corps="<p>Bonjour</p>"), encoding="utf-8")
