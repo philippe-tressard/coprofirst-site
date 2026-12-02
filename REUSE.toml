@@ -37,8 +37,9 @@ SPDX-License-Identifier = "LicenseRef-CoproFirst-Logo"
 
 # L'image de partage (og:image) : photographie de scripts/image-partage.html, qui
 # affiche le logo tel quel pour désigner CoproFirst (permission 3 de sa licence).
+# partage-en.png : le même gabarit, textes anglais (--langue en).
 [[annotations]]
-path = "site/partage.png"
+path = ["site/partage.png", "site/partage-en.png"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Philippe TRESSARD"
 SPDX-License-Identifier = "AGPL-3.0-or-later AND LicenseRef-CoproFirst-Logo"
@@ -59,8 +60,9 @@ SPDX-License-Identifier = "AGPL-3.0-or-later"
 
 # Le JSON n'admet pas de commentaire : l'en-tête ne peut pas y vivre.
 # site/contenu.json : extrait de index.html par scripts/contenu-accueil.py.
+# traductions/en.json : les textes anglais des pages de site/en/ (scripts/pages-anglaises.py).
 [[annotations]]
-path = [".claude/settings.json", ".claude/launch.json", "site/contenu.json"]
+path = [".claude/settings.json", ".claude/launch.json", "site/contenu.json", "traductions/en.json"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Philippe TRESSARD"
 SPDX-License-Identifier = "AGPL-3.0-or-later"

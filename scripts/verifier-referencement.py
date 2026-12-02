@@ -10,9 +10,13 @@
 # plus ou une balise `noindex` oubliée ne se voient pas à l'écran. Ce contrôle les
 # attrape avant le commit (pre-commit) et en CI.
 #
-# Pour chaque page site/*.html :
-#   - <html lang="fr">, un seul <title>, une meta description, un seul <h1> ;
+# Pour chaque page du site (pages_du_site.py : site/*.html, et site/en/*.html, les
+# pages anglaises que génère pages-anglaises.py — coprofirst-site#198) :
+#   - <html lang> de sa langue, un seul <title>, une meta description, un seul <h1> ;
 #   - une adresse canonique absolue sur https://coprofirst.fr, et og:url identique ;
+#   - si la page existe dans une autre langue : les <link rel="alternate" hreflang>
+#     de toutes ses versions, elle comprise, et x-default vers la française — les
+#     mêmes dans chaque version (un renvoi à sens unique est ignoré des moteurs) ;
 #   - og:title, og:description, og:image (fichier présent, PNG 1200 × 630), twitter:card ;
 #   - aucun `noindex` ;
 #   - chaque bloc application/ld+json est du JSON valide, avec un @context schema.org.
@@ -45,9 +49,10 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 import dates_pages
+import pages_du_site
 from dates_pages import dates_des_pages
+from pages_du_site import LANGUE_SOURCE, ORIGINE, adresse, fichier_du_site, langue, versions
 
-ORIGINE = "https://coprofirst.fr/"
 IMAGE_PARTAGE = (1200, 630)
 # Servies sur une erreur (deploiement/Caddyfile, handle_errors) : jamais indexées.
 PAGES_D_ERREUR = {"404.html"}
@@ -64,6 +69,7 @@ class Tete(HTMLParser):
         self.h1 = 0
         self.meta = {}  # name ou property → [contenus]
         self.liens = {}  # rel → [href]
+        self.versions = {}  # hreflang → href
         self.ld = []
         self._dans_ld = False
 
@@ -82,6 +88,8 @@ class Tete(HTMLParser):
         elif balise == "link" and a.get("rel"):
             for rel in a["rel"].lower().split():
                 self.liens.setdefault(rel, []).append(a.get("href") or "")
+            if a.get("hreflang"):
+                self.versions[a["hreflang"]] = a.get("href") or ""
         elif balise == "script" and (a.get("type") or "").lower() == "application/ld+json":
             self._dans_ld = True
             self.ld.append("")
@@ -93,10 +101,6 @@ class Tete(HTMLParser):
     def handle_data(self, donnees):
         if self._dans_ld:
             self.ld[-1] += donnees
-
-
-def adresse_canonique(page: Path) -> str:
-    return ORIGINE if page.name == "index.html" else ORIGINE + page.name
 
 
 def dimensions_png(chemin: Path):
@@ -111,22 +115,14 @@ def dimensions_png(chemin: Path):
 HORS_DEPOT = {"avis.json"}
 
 
-def fichier_du_site(site: Path, url: str):
-    """Le fichier que sert une adresse de coprofirst.fr, ou None si elle sort du site."""
-    if not url.startswith(ORIGINE):
-        return None
-    chemin = url[len(ORIGINE):].split("#")[0].split("?")[0]
-    return site / (chemin or "index.html")
-
-
 def juger_page(site: Path, page: Path) -> list[str]:
     t = Tete()
     t.feed(page.read_text(encoding="utf-8"))
-    nom = page.name
+    nom = pages_du_site.nom(site, page)
     ecarts = []
     un = lambda cle: (t.meta.get(cle) or [""])[0].strip()  # noqa: E731
-    if t.lang != "fr":
-        ecarts.append(f"LANGUE   {nom} (<html lang> : {t.lang!r}, attendu 'fr')")
+    if t.lang != langue(nom):
+        ecarts.append(f"LANGUE   {nom} (<html lang> : {t.lang!r}, attendu {langue(nom)!r})")
     if t.titres != 1:
         ecarts.append(f"TITRE    {nom} ({t.titres} <title>, attendu 1)")
     if t.h1 != 1:
@@ -140,10 +136,18 @@ def juger_page(site: Path, page: Path) -> list[str]:
         if t.liens.get("canonical"):
             ecarts.append(f"CANON    {nom} (une page d'erreur n'a pas d'adresse canonique)")
         return ecarts
-    attendue = adresse_canonique(page)
+    attendue = adresse(nom)
     canon = t.liens.get("canonical", [])
     if canon != [attendue]:
         ecarts.append(f"CANON    {nom} (canonique {canon}, attendu ['{attendue}'])")
+    # Les versions qui existent, et elles seules : une page sans traduction n'annonce rien.
+    autres = {code: adresse(v) for code, v in versions(nom).items() if (site / v).is_file()}
+    if len(autres) > 1:
+        autres["x-default"] = autres[LANGUE_SOURCE]
+    else:
+        autres = {}
+    if t.versions != autres:
+        ecarts.append(f"HREFLANG {nom} (versions annoncées {t.versions}, attendu {autres})")
     if un("og:url") != attendue:
         ecarts.append(f"OG       {nom} (og:url {un('og:url')!r}, attendu {attendue!r})")
     for cle in ("og:title", "og:description", "og:image", "twitter:card"):
@@ -170,9 +174,10 @@ def juger_page(site: Path, page: Path) -> list[str]:
 
 
 def juger_site(site: Path):
-    pages = sorted(site.glob("*.html"))
+    pages = pages_du_site.pages(site)
     if not pages:
         return None
+    noms = [pages_du_site.nom(site, p) for p in pages]
     ecarts = []
     for page in pages:
         ecarts += juger_page(site, page)
@@ -184,7 +189,7 @@ def juger_site(site: Path):
         try:
             ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
             listees = {e.text.strip() for e in ET.parse(sitemap).getroot().findall("s:url/s:loc", ns)}
-            attendues = {adresse_canonique(p) for p in pages if p.name not in PAGES_D_ERREUR}
+            attendues = {adresse(n) for n in noms if n not in PAGES_D_ERREUR}
             for u in sorted(attendues - listees):
                 ecarts.append(f"SITEMAP  {u} manque à sitemap.xml")
             for u in sorted(listees - attendues):
@@ -238,9 +243,9 @@ def juger_lastmod(lastmods: dict, derniers_commits: dict) -> list[str]:
 def derniers_commits(site: Path, lastmods: dict):
     """({adresse canonique: date que son lastmod doit atteindre}, [INCONNU…]), ou None
     si git ne répond pas. Les règles (page modifiée, hook, squash) : dates_pages.py."""
-    pages = [p for p in sorted(site.glob("*.html")) if p.name not in PAGES_D_ERREUR]
-    adresses = {p.name: adresse_canonique(p) for p in pages}
-    lus = dates_des_pages(pages, {n: lastmods.get(u) for n, u in adresses.items()})
+    pages = [p for p in pages_du_site.pages(site) if pages_du_site.nom(site, p) not in PAGES_D_ERREUR]
+    adresses = {n: adresse(n) for n in (pages_du_site.nom(site, p) for p in pages)}
+    lus = dates_des_pages(pages, {n: lastmods.get(u) for n, u in adresses.items()}, site)
     if lus is None:
         return None
     dates, inconnus = lus
@@ -291,7 +296,9 @@ def dates_visibles(site: Path, jours: dict):
     if env is None:
         return None
     ecarts = []
-    for page in sorted(site.glob("*.html")):
+    for page in pages_du_site.pages(site):
+        nom = pages_du_site.nom(site, page)
+
         def git(*a):
             return subprocess.run(["git", *a], cwd=page.parent, env=env, capture_output=True, text=True)
         actuel = page.read_text(encoding="utf-8")
@@ -304,7 +311,7 @@ def dates_visibles(site: Path, jours: dict):
             if len(shas) < 2:
                 continue
             avant = git("show", f"{shas[1]}:./{page.name}").stdout
-        ecart = ecart_de_date_visible(page.name, avant, actuel, jours.get(adresse_canonique(page)))
+        ecart = ecart_de_date_visible(nom, avant, actuel, jours.get(adresse(nom)))
         if ecart:
             ecarts.append(ecart)
     return ecarts
@@ -369,6 +376,28 @@ def selftest() -> int:
                 echecs += 1
 
         cas("site conforme", [])
+        # Une page traduite : sa langue, son adresse, et des versions annoncées dans les
+        # deux sens (coprofirst-site#198).
+        en, carte = site / "en" / "index.html", (site / "sitemap.xml").read_text(encoding="utf-8")
+        annonce = "".join(f'<link rel="alternate" hreflang="{c}" href="{u}">' for c, u in
+                          (("fr", ORIGINE), ("en", ORIGINE + "en/"), ("x-default", ORIGINE)))
+        ld = '<script type="application/ld+json">{"@context":"https://schema.org"}</script>'
+        en.parent.mkdir()
+        en.write_text(tete(ORIGINE + "en/").replace('<html lang="fr">', '<html lang="en">'), encoding="utf-8")
+        cas("page traduite ni annoncée ni listée", ["HREFLANG", "SITEMAP"])
+        (site / "sitemap.xml").write_text(carte.replace("</urlset>", f"<url><loc>{ORIGINE}en/</loc></url></urlset>"), encoding="utf-8")
+        en.write_text(tete(ORIGINE + "en/", annonce).replace('<html lang="fr">', '<html lang="en">'), encoding="utf-8")
+        cas("versions annoncées d'un seul côté", ["HREFLANG"])
+        (site / "index.html").write_text(tete(ORIGINE, ld + annonce), encoding="utf-8")
+        cas("page traduite conforme", [])
+        en.write_text(tete(ORIGINE + "en/", annonce), encoding="utf-8")
+        cas("page traduite restée en lang=fr", ["LANGUE"])
+        en.unlink()
+        cas("version annoncée sans sa page", ["HREFLANG", "SITEMAP"])
+        en.parent.rmdir()
+        (site / "sitemap.xml").write_text(carte, encoding="utf-8")
+        (site / "index.html").write_text(tete(ORIGINE, ld), encoding="utf-8")
+        cas("retour au site d'une langue", [])
         (site / "autre.html").write_text(tete(ORIGINE + "autre.html"), encoding="utf-8")
         cas("page absente du sitemap", ["SITEMAP"])
         (site / "autre.html").write_text(tete(ORIGINE, '<meta name="robots" content="noindex">'), encoding="utf-8")
@@ -400,6 +429,8 @@ def selftest() -> int:
         cas("llms.txt sans titre, lien mort", ["LLMS"])
     # Les dates lues dans git (page modifiée, hook, squash) : dates_pages.py.
     echecs += dates_pages.selftest()
+    # Page, langue, adresse : pages_du_site.py.
+    echecs += pages_du_site.selftest()
     # De bout en bout : un lastmod vraiment en retard sur la PR squashée reste un écart.
     cas_juge = juger_lastmod({"a": "2026-01-01"}, {"a": "2026-01-02"})
     print(f"  {'ok    ' if len(cas_juge) == 1 else 'ÉCHEC '}  lastmod en retard sur la date de la PR → {len(cas_juge)} écart(s)")
@@ -448,7 +479,7 @@ def main() -> int:
     if inconnus:
         print(f"verifier-referencement : INCONNU — {len(inconnus)} lastmod non jugé(s)")
         return 2
-    print(f"verifier-referencement : OK ({len(sorted(Path(args.site).glob('*.html')))} pages)")
+    print(f"verifier-referencement : OK ({len(pages_du_site.pages(site))} pages)")
     return 0
 
 

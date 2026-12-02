@@ -25,6 +25,7 @@ CONTROLES=(
   "python3 scripts/verifier-referencement.py|--selftest"
   "python3 scripts/empreintes.py|--selftest"
   "python3 scripts/contenu-accueil.py|--selftest"
+  "python3 scripts/pages-anglaises.py|--selftest"
   "python3 scripts/verifier-css.py|--selftest"
   "python3 scripts/verifier-security-txt.py|--selftest"
   "python3 scripts/verifier-renvois.py|--selftest"
