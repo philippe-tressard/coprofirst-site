@@ -139,7 +139,9 @@ section{padding:88px 0}
    Android se centre sous les appareils, sur le même axe que le badge. */
 .magasins{--col-magasin:204px;display:grid;grid-template-columns:repeat(auto-fit,var(--col-magasin));justify-items:center;align-items:start;gap:12px 14px;margin-top:18px}
 .badge-magasin{display:inline-block;line-height:0;border-radius:8px;transition:transform 160ms var(--ease-out)}
-.badge-magasin img{display:block;width:126px;height:40px}
+/* Hauteur fixe, largeur du fichier : le badge d'Apple n'a pas la même largeur d'une
+   langue à l'autre (126 px en français, 120 en anglais) et ne se déforme pas. */
+.badge-magasin img{display:block;width:auto;height:40px}
 .badge-magasin:active{transform:scale(0.97)}
 /* Sous le badge, centré au-dessus d'eux, les appareils de l'app iOS : pictogramme puis nom,
    trois par ligne en colonnes égales, la dernière ligne centrée — comme le manuel. Pas de
