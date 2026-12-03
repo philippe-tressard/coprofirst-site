@@ -217,6 +217,8 @@ selftest() {
   printf '<html lang="fr"><body><p>Démo (in French)</p></body></html>\n' > "$t/clone/site/demo.html"
   printf '<urlset>%s</urlset>\n' "$(for u in "" en/ en/demo.html; do printf '<url><loc>https://coprofirst.fr/%s</loc><lastmod>2026-01-01</lastmod></url>' "$u"; done)" > "$t/clone/site/sitemap.xml"
   printf '{"identiques": [], "textes": {}}\n' > "$t/clone/traductions/en.json"
+  # pages-anglaises.py exige le drapeau de chaque langue : la feuille et les dessins du dépôt.
+  cp "$RACINE/site/commun.css" "$RACINE"/site/drapeau-*.svg "$t/clone/site/"
   { python3 "$t/clone/scripts/pages-anglaises.py" --manquantes || true; } \
     | python3 -c 'import json, sys; print(json.dumps({"identiques": list(json.load(sys.stdin)["en"]), "textes": {}}))' > "$t/catalogue.json"
   mv "$t/catalogue.json" "$t/clone/traductions/en.json"

@@ -26,6 +26,7 @@ Marques posées dans la page française :
   data-fr              l'élément n'existe qu'en français (les avis : leur mention légale
                        renvoie à une page qui n'est pas traduite) ;
   data-autre-langue    le lien vers l'autre langue, retourné dans la page traduite ;
+                       commun.css y montre un drapeau à la place du mot, choisi par hreflang ;
   data-version-produit, translate="no", <code>, <svg>   recopiés tels quels.
 
 Écarts (1) : SANS (unité sans traduction — c'est aussi ce que donne une phrase
@@ -37,7 +38,8 @@ un texte, pour qu'un lecteur d'écran le prononce juste, coprofirst-site#201), L
 mot accentué hors de ce span : un mot français cité sans sa langue ; un mot sans accent,
 « syndic », échappe à ce contrôle et se marque à la relecture ; un nom propre accentué
 n'a pas d'exception : en déclarer une ici le jour où il s'en présente un), MENTION (la page ne dit plus que l'application est en français),
-DIVERGE ou ABSENTE (le fichier servi n'est pas celui que donne la génération).
+DIVERGE ou ABSENTE (le fichier servi n'est pas celui que donne la génération), DRAPEAU
+(une langue sans dessin : son lien, dont le mot sort du cadre, ne se verrait plus).
 INCONNU (2) : page française ou catalogue illisible — jamais OK faute d'avoir lu.
 
 Ce qu'il ne couvre pas (standards/04 §12) : la justesse de l'anglais, qui se relit.
@@ -271,9 +273,19 @@ def lire_catalogue(chemin: Path) -> dict:
     return c
 
 
+DESSIN = '[hreflang="{0}"]::before{{background-image:url("drapeau-{0}.svg")}}'  # la règle de commun.css
+
+
+def drapeaux(site: Path) -> list[str]:
+    """Chaque langue a son drapeau, dans commun.css et dans site/. Lève OSError (feuille illisible)."""
+    feuille = (site / "commun.css").read_text(encoding="utf-8")
+    return [f"DRAPEAU  {x} : commun.css n'a pas « {DESSIN.format(x)} », ou site/drapeau-{x}.svg manque — le lien de langue ne se verrait plus"
+            for x in (LANGUE_SOURCE, *TRADUCTIONS) if DESSIN.format(x) not in feuille or not (site / f"drapeau-{x}.svg").is_file()]
+
+
 def generer(site: Path, traductions: Path):
     """({chemin: page attendue}, manquantes par langue, écarts). Lève Illisible."""
-    pages, manquantes, ecarts = {}, {}, []
+    pages, manquantes, ecarts = {}, {}, drapeaux(site)
     for langue in TRADUCTIONS:
         catalogue = lire_catalogue(traductions / f"{langue}.json")
         employees, manquantes[langue] = set(), []
@@ -415,6 +427,9 @@ def selftest() -> int:
             (site / nom).write_text(tete.format(tete="", corps="<p>Bonjour</p>"), encoding="utf-8")
         carte = "".join(f"<url><loc>{adresse(f'en/{n}')}</loc><lastmod>2026-01-01</lastmod></url>" for n in PAGES_TRADUITES)
         (site / "sitemap.xml").write_text(carte, encoding="utf-8")
+        for x in (LANGUE_SOURCE, *TRADUCTIONS):
+            (site / f"drapeau-{x}.svg").write_text("<svg/>", encoding="utf-8")
+        (site / "commun.css").write_text("".join(DESSIN.format(x) for x in (LANGUE_SOURCE, *TRADUCTIONS)), encoding="utf-8")
         catalogue = lambda t: (trad / "en.json").write_text(json.dumps({"identiques": [], "textes": t}), encoding="utf-8")  # noqa: E731
 
         def bout(libelle, attendu, **options):
@@ -431,6 +446,15 @@ def selftest() -> int:
         echecs += not ok
         print(f"  {'ok    ' if ok else 'ÉCHEC '}  les pages sont écrites, leur lastmod avancé")
         bout("puis le contrôle passe", OK)
+        (site / "drapeau-en.svg").rename(site / "ailleurs.svg")
+        bout("langue sans drapeau → écart (DRAPEAU)", ECART)
+        (site / "ailleurs.svg").rename(site / "drapeau-en.svg")
+        feuille = (site / "commun.css").read_text(encoding="utf-8")
+        (site / "commun.css").write_text(feuille.replace("drapeau-fr.svg", "autre.svg"), encoding="utf-8")
+        bout("feuille qui ne dessine plus une langue → écart (DRAPEAU)", ECART)
+        (site / "commun.css").unlink()
+        bout("feuille absente → INCONNU, jamais OK", INCONNU)
+        (site / "commun.css").write_text(feuille, encoding="utf-8")
         # Une image nommée pour le français cède la place à celle de la langue (coprofirst-site#203).
         (site / "b-fr.svg").write_text('<svg width="126.5" height="40"></svg>', encoding="utf-8")
         (site / "b-en.svg").write_text('<svg id="x" xmlns="http://www.w3.org/2000/svg" width="119.66" height="40" viewBox="0 0 1 1"></svg>', encoding="utf-8")
