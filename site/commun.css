@@ -100,6 +100,23 @@ header .c{display:flex;align-items:center;gap:20px;min-height:var(--haut-entete)
 header nav{margin-left:auto;display:flex;gap:24px;align-items:center}
 header nav a:not(.btn){text-decoration:none;color:var(--doux);font-weight:500}
 @media (max-width:1080px){header nav a:not(.btn){display:none}}
+/* Le lien de langue : un drapeau à la place du mot, plus court et lu d'un coup d'œil
+   (03/12/2026). Le mot reste dans la page : c'est le nom du lien pour un lecteur
+   d'écran, et pages-anglaises.py le retourne avec hreflang, qui choisit ici le dessin.
+   Dans l'en-tête et le pied il sort du cadre ; la cible garde 44 px, et ses marges
+   négatives rendent au drapeau l'écartement des liens voisins. Dans le Sommaire,
+   liste de mots, le drapeau suit le mot au lieu de le remplacer. Le liseré le détache
+   du fond : le blanc en thème clair, le bleu en thème sombre s'y perdraient. */
+a[data-autre-langue]::before{content:"";flex:none;width:24px;height:16px;border-radius:3px;background:center/cover no-repeat;box-shadow:0 0 0 1px var(--bord);transition:transform 160ms var(--ease-out),box-shadow 200ms ease}
+a[data-autre-langue][hreflang="en"]::before{background-image:url("drapeau-en.svg")}
+a[data-autre-langue][hreflang="fr"]::before{background-image:url("drapeau-fr.svg")}
+a[data-autre-langue]:active::before{transform:scale(.94)}
+header nav>a[data-autre-langue],footer nav a[data-autre-langue]{position:relative;flex:none;width:44px;margin:0 -10px;overflow:hidden;white-space:nowrap;text-indent:100%}
+header nav>a[data-autre-langue]{height:44px}
+header nav>a[data-autre-langue]::before,footer nav a[data-autre-langue]::before{position:absolute;inset:0;margin:auto}
+header .menu-sommaire a[data-autre-langue]::before{order:1;margin-left:auto}
+@media (hover:hover) and (pointer:fine){a[data-autre-langue]:hover::before{box-shadow:0 0 0 1px var(--lien)}}
+@media (prefers-reduced-motion:reduce){a[data-autre-langue]:active::before{transform:none}}
 @media (max-width:640px){header .btn{min-height:44px;padding:0 16px;white-space:nowrap}.marque{font-size:1.15rem}header .c,header nav{gap:12px}}
 /* Petit téléphone : l'en-tête ne doit jamais élargir la page (coprofirst-site#200 ;
    scripts/verifier-largeurs.mjs le mesure de 320 à 1400 px). Sous 400 px il se
