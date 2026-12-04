@@ -136,6 +136,9 @@ proposer() {
   git switch -q -C "$BRANCHE" origin/main
   python3 scripts/version-produit.py --ecrire
   python3 scripts/contenu-accueil.py --ecrire
+  # La page anglaise est générée de l'accueil : sans ce geste, la PR « version »
+  # serait rouge à chaque release (pages-anglaises.py, DIVERGE ; coprofirst-site#198).
+  python3 scripts/pages-anglaises.py --ecrire
   if git diff --quiet; then
     echo "proposer-version : l'accueil affiche déjà la dernière release — rien à proposer"
     return 0
@@ -189,12 +192,14 @@ selftest() {
   trap 'rm -rf "$t"' RETURN
   git init -q --bare "$t/origin.git"
   git clone -q "$t/origin.git" "$t/clone" 2>/dev/null
-  mkdir -p "$t/clone/scripts" "$t/clone/site" "$t/bin"
+  mkdir -p "$t/clone/scripts" "$t/clone/site" "$t/clone/traductions" "$t/bin"
   cp "$RACINE/scripts/version-produit.py" "$RACINE/scripts/lecture_distante.py" "$RACINE/scripts/proposer-version.sh" \
-    "$RACINE/scripts/contenu-accueil.py" "$t/clone/scripts/"
+    "$RACINE/scripts/contenu-accueil.py" "$RACINE/scripts/pages_du_site.py" "$RACINE/scripts/pages-anglaises.py" "$RACINE/scripts/arbre_html.py" \
+    "$t/clone/scripts/"
   # Une page qui tient le contrat de l'app iOS (CONTRAT_APP de contenu-accueil.py,
   # coprofirst-site#66) : sans elle, `contenu-accueil.py --ecrire` refuse d'écrire.
   {
+    printf '<html lang="fr"><body><p>Accueil (in French)</p>\n'
     printf '<section data-contenu="heros"><h1>Accueil</h1><p>Texte.</p><ul><li data-version-produit><a href="x"><b>Version 1.0.0</b> · 01/01/2026</a></li></ul></section>\n'
     printf '<section data-contenu="fonctions"><h2>Fonctions</h2><p>Texte.</p>'
     for id in demande documents point-syndic badges carnet communaute; do
@@ -204,10 +209,20 @@ selftest() {
     for id in conseil-syndical coproprietaire locataire; do
       printf '<article data-contenu="%s"><h3>%s</h3><p>Texte.</p></article>' "$id" "$id"
     done
-    printf '</section>\n'
+    printf '</section>\n</body></html>\n'
   } > "$t/clone/site/index.html"
   python3 "$t/clone/scripts/contenu-accueil.py" --ecrire >/dev/null
-  printf '<urlset><url><loc>https://coprofirst.fr/</loc><lastmod>2026-01-01</lastmod></url></urlset>\n' > "$t/clone/site/sitemap.xml"
+  # Les pages anglaises du dépôt jetable : une démo, un sitemap qui les liste, et un
+  # catalogue qui garde chaque texte tel quel (la traduction n'est pas le sujet ici).
+  printf '<html lang="fr"><body><p>Démo (in French)</p></body></html>\n' > "$t/clone/site/demo.html"
+  printf '<urlset>%s</urlset>\n' "$(for u in "" en/ en/demo.html; do printf '<url><loc>https://coprofirst.fr/%s</loc><lastmod>2026-01-01</lastmod></url>' "$u"; done)" > "$t/clone/site/sitemap.xml"
+  printf '{"identiques": [], "textes": {}}\n' > "$t/clone/traductions/en.json"
+  # pages-anglaises.py exige le drapeau de chaque langue : la feuille et les dessins du dépôt.
+  cp "$RACINE/site/commun.css" "$RACINE"/site/drapeau-*.svg "$t/clone/site/"
+  { python3 "$t/clone/scripts/pages-anglaises.py" --manquantes || true; } \
+    | python3 -c 'import json, sys; print(json.dumps({"identiques": list(json.load(sys.stdin)["en"]), "textes": {}}))' > "$t/catalogue.json"
+  mv "$t/catalogue.json" "$t/clone/traductions/en.json"
+  python3 "$t/clone/scripts/pages-anglaises.py" --ecrire >/dev/null
   # Un run en attente tel que l'API le rend : relevé sur la PR coprofirst-site#82 le
   # 11/11/2026 (run 43006428811, champs lus par le filtre), commit remplacé par celui
   # du gh simulé. Le jeu inventé auparavant portait `status: action_required` : le
@@ -296,6 +311,11 @@ MOCK
   # sans elle la PR reste sans check et la fusion bloquée.
   attend 111 222
   passe "nouvelle release → PR ouverte, runs du robot approuvés" v1.1.0 "gh pr create;runs/111/approve;runs/222/approve" "pr edit|workflow run|status="
+  # coprofirst-site#198 : la page anglaise suit dans le même commit, lastmod avancé.
+  if git -C "$t/clone" show "$BRANCHE:site/en/index.html" | grep -q 'Version 1.1.0' \
+     && ! git -C "$t/clone" show "$BRANCHE:site/sitemap.xml" | grep -q 'en/</loc><lastmod>2026-01-01'; then
+    echo "  ok      la page anglaise porte la nouvelle version, son lastmod est avancé"
+  else echo "  ÉCHEC   la page anglaise n'a pas suivi la version"; echecs=$((echecs + 1)); fi
   passe "même release, PR ouverte → rien" v1.1.0 "" "pr create|pr edit|approve"
   attend 333
   passe "release suivante → PR mise à jour, runs approuvés" v1.2.0 "gh pr edit;runs/333/approve" "pr create"

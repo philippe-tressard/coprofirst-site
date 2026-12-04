@@ -37,6 +37,12 @@ jobs:
       # en-têtes, 404, compression, octets identiques au dépôt.
       - name: Le site servi par l'image (en-têtes, 404, compression)
         run: bash scripts/verifier-service.sh
+      # Dans le navigateur du runner (Chrome, Node 22 ou plus), sans dépendance : hors de
+      # controles.sh, que le pre-commit lance sans navigateur (coprofirst-site#200).
+      - name: Aucune page ne défile horizontalement, de 320 à 1400 px
+        run: |
+          node scripts/verifier-largeurs.mjs --selftest
+          node scripts/verifier-largeurs.mjs
       - name: Licences (REUSE)
         run: |
           python -m pip install -r .github/requirements-ci.txt

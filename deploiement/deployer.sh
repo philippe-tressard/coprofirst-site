@@ -132,10 +132,20 @@ verifier() {
     if grep -qxF "$empreinte $f" <<<"$servi"; then echo "  ok      $f"
     else echo "  ÉCART   $f"; ecarts=$((ecarts + 1)); fi
   done <<<"$attendu"
-  # La racine sert bien index.html
-  if [ "$("${SSH[@]}" 'curl -fsS http://127.0.0.1:8080/ | sha256sum | cut -d" " -f1')" = \
-       "$(git show "$commit:site/index.html" | sha256sum | cut -d' ' -f1)" ]; then echo "  ok      / → index.html"
-  else echo "  ÉCART   / ne sert pas index.html"; ecarts=$((ecarts + 1)); fi
+  # L'adresse de chaque dossier sert son index.html : « / », « /en/ » (coprofirst-site#202).
+  # La liste est celle de verifier-public.sh, qui juge les mêmes adresses côté public.
+  # ssh lit l'entrée standard : sans </dev/null, il avalerait la suite de la liste.
+  local d accueils=0
+  while IFS= read -r d; do
+    accueils=$((accueils + 1))
+    # Le nom part dans une commande jouée sur le serveur : lettres, chiffres, « . _ - / » seulement.
+    case "$d" in *[!A-Za-z0-9._/-]*) echo "INCONNU : dossier « $d » au nom inattendu — rien n'est demandé au serveur"; return 2 ;; esac
+    if [ "$("${SSH[@]}" "curl -fsS http://127.0.0.1:8080/$d | sha256sum | cut -d' ' -f1" </dev/null)" = \
+         "$(git show "$commit:site/${d}index.html" | sha256sum | cut -d' ' -f1)" ]; then echo "  ok      /$d → ${d}index.html"
+    else echo "  ÉCART   /$d ne sert pas ${d}index.html"; ecarts=$((ecarts + 1)); fi
+  done < <(bash scripts/verifier-public.sh --accueils "$commit")
+  # Une liste illisible n'est pas un écart du serveur : rien n'a été comparé (standards/04 §1).
+  [ "$accueils" -gt 0 ] || { echo "INCONNU : aucun accueil lu dans $commit (scripts/verifier-public.sh --accueils)"; return 2; }
   local etat_avis=0 etat_public=0
   verifier_avis || etat_avis=$?
   [ "$etat_avis" -eq 1 ] && ecarts=$((ecarts + 1))
@@ -143,11 +153,11 @@ verifier() {
   # (coprofirst-site#131). Réessayé le temps que la périphérie se renouvelle.
   bash scripts/verifier-public.sh "$commit" || etat_public=$?
   [ "$etat_public" -eq 1 ] && ecarts=$((ecarts + 1))
-  if [ "$ecarts" -gt 0 ]; then echo "verifier : $ecarts écart(s) sur $n fichiers, avis.json et https://coprofirst.fr/"; return 1; fi
+  if [ "$ecarts" -gt 0 ]; then echo "verifier : $ecarts écart(s) sur $n fichiers, avis.json et les adresses publiques"; return 1; fi
   if [ "$etat_avis" -eq 2 ] || [ "$etat_public" -eq 2 ]; then
-    echo "verifier : INCONNU — $n fichiers identiques au commit ${commit:0:7} à l'origine ; avis.json ou l'adresse publique non vérifiés"; return 2
+    echo "verifier : INCONNU — $n fichiers identiques au commit ${commit:0:7} à l'origine ; avis.json ou une adresse publique non vérifiés (lignes INCONNU ci-dessus)"; return 2
   fi
-  echo "verifier : OK — $n fichiers servis identiques au commit ${commit:0:7}, avis.json, et https://coprofirst.fr/ (accueil, commun.css)"
+  echo "verifier : OK — $n fichiers servis identiques au commit ${commit:0:7}, avis.json, et côté public, les $accueils accueils et commun.css"
 }
 
 case "${1:-}" in

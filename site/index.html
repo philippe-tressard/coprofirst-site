@@ -12,9 +12,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND ISC AND MIT
 <title>CoproFirst — l'application libre de gestion de copropriété</title>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <script src="theme.js?v=fbbef372"></script>
-<link rel="stylesheet" href="commun.css?v=3c1adb99">
+<link rel="stylesheet" href="commun.css?v=031cb60b">
 <meta name="description" content="Application web libre et gratuite de gestion de copropriété : signalements suivis, documents, carnet d'entretien, badges. Pour les résidents, le conseil syndical et le syndic.">
 <link rel="canonical" href="https://coprofirst.fr/">
+<link rel="alternate" hreflang="fr" href="https://coprofirst.fr/">
+<link rel="alternate" hreflang="en" href="https://coprofirst.fr/en/">
+<link rel="alternate" hreflang="x-default" href="https://coprofirst.fr/">
 <link rel="icon" href="apple-touch-icon.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta property="og:type" content="website">
@@ -38,7 +41,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND ISC AND MIT
    "@id": "https://coprofirst.fr/#site",
    "url": "https://coprofirst.fr/",
    "name": "CoproFirst",
-   "inLanguage": "fr",
+   "inLanguage": [
+    "fr",
+    "en"
+   ],
    "publisher": {
     "@id": "https://coprofirst.fr/#editeur"
    },
@@ -118,7 +124,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND ISC AND MIT
  ]
 }
 </script>
-<link rel="stylesheet" href="accueil.css?v=cc0c021b">
+<link rel="stylesheet" href="accueil.css?v=a465c04c">
 <link rel="preload" href="polices/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script src="accueil.js?v=06310979"></script>
 </head>
@@ -130,9 +136,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND ISC AND MIT
       <img src="logo.svg" alt="" width="38" height="38">
       CoproFirst
     </a>
-    <nav aria-label="Navigation principale"><a href="#fonctions">Fonctionnalités</a><a href="#pour-qui">Pour qui</a><a href="#ia">Assistant IA</a><a href="#avis" hidden>Avis</a><a href="#questions">Questions</a><a href="https://github.com/philippe-tressard/coprofirst">GitHub</a>
+    <nav aria-label="Navigation principale"><a href="#fonctions">Fonctionnalités</a><a href="#pour-qui">Pour qui</a><a href="#ia">Assistant IA</a><a href="#avis" hidden data-fr>Avis</a><a href="#questions">Questions</a><a href="https://github.com/philippe-tressard/coprofirst">GitHub</a><a data-autre-langue href="en/" lang="en" hreflang="en">English</a>
       <div class="sommaire"><button class="btn-sommaire" type="button" aria-expanded="false" aria-controls="menu-sommaire">Sommaire</button>
-        <div class="menu-sommaire" id="menu-sommaire" data-ferme><a href="#fonctions">Fonctionnalités</a><a href="#pour-qui">Pour qui</a><a href="#ia">Assistant IA</a><a href="#demo">Démonstration</a><a href="#avis" hidden>Avis</a><a href="#questions">Questions</a><a href="https://github.com/philippe-tressard/coprofirst">GitHub</a></div>
+        <div class="menu-sommaire" id="menu-sommaire" data-ferme><a href="#fonctions">Fonctionnalités</a><a href="#pour-qui">Pour qui</a><a href="#ia">Assistant IA</a><a href="#demo">Démonstration</a><a href="#avis" hidden data-fr>Avis</a><a href="#questions">Questions</a><a href="https://github.com/philippe-tressard/coprofirst">GitHub</a></div>
       </div><button class="btn-theme" type="button" data-bascule-theme aria-pressed="true" aria-label="Thème sombre" title="Thème sombre"><svg class="i-soleil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i-lune" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button><a class="btn btn-bleu btn-entete" href="demo.html">Essayer la démo</a></nav>
   </div>
 </header>
@@ -148,7 +154,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND ISC AND MIT
       <!-- La version : celle de la dernière version publiée de CoproFirst, écrite par
            scripts/version-produit.py --ecrire, jamais à la main. -->
       <ul class="confiance h-in" aria-label="Repères de confiance">
-        <li data-version-produit><a href="https://github.com/philippe-tressard/coprofirst/releases/tag/v3.132.4"><b>Version 3.132.4</b> · 30/11/2026</a></li><li>Images signées, amd64 et arm64</li><li>Données sur le serveur choisi</li><li>IA éteinte par défaut</li><li>Licences conformes REUSE</li>
+        <li data-version-produit><a href="https://github.com/philippe-tressard/coprofirst/releases/tag/v3.133.14"><b>Version 3.133.14</b> · 03/12/2026</a></li><li>Images signées, amd64 et arm64</li><li>Données sur le serveur choisi</li><li>IA éteinte par défaut</li><li>Licences conformes REUSE</li>
       </ul>
     </div>
     <div class="c">
@@ -342,7 +348,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND ISC AND MIT
        l'application. Masquée tant qu'aucun avis n'est valide —
        jamais d'exemple à la place. data-nosnippet : le prénom des auteurs ne part
        pas dans les extraits des moteurs (minimisation, standards/14 §1). -->
-  <section id="avis" aria-labelledby="titre-avis" style="padding-top:0" data-nosnippet hidden>
+  <section id="avis" aria-labelledby="titre-avis" style="padding-top:0" data-nosnippet data-fr hidden>
     <div class="c"><div class="tete revele"><h2 id="titre-avis">Ils utilisent CoproFirst</h2><p>Ce qu'en disent ceux qui s'en servent dans leur résidence.</p></div></div>
     <div class="defile" role="group" aria-label="Avis d'utilisateurs — défilement en pause au survol ou au focus">
       <div class="piste"></div>
@@ -413,7 +419,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND ISC AND MIT
 <footer>
   <div class="c">
     <p class="pied-marque"><img src="/logo.svg" alt="" width="32" height="32"><span><b>CoproFirst</b><span class="sr"> — </span><small>Demande de marque n° 5307183 · <span>Licence AGPL-3.0-or-later</span></small></span></p>
-    <nav aria-label="Liens de pied de page"><a href="mailto:contact@coprofirst.fr">contact@coprofirst.fr</a><a href="https://github.com/philippe-tressard/coprofirst">Code source</a><a href="/mentions-legales.html">Mentions légales</a><a href="/confidentialite.html">Confidentialité</a></nav>
+    <nav aria-label="Liens de pied de page"><a href="mailto:contact@coprofirst.fr">contact@coprofirst.fr</a><a href="https://github.com/philippe-tressard/coprofirst">Code source</a><a href="/mentions-legales.html">Mentions légales</a><a href="/confidentialite.html">Confidentialité</a><a data-autre-langue data-contenu-hors href="/en/" lang="en" hreflang="en">English</a></nav>
   </div>
 </footer>
 </body>

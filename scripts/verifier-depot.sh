@@ -256,16 +256,17 @@ pied() { sed -n '/<footer>/,/<\/footer>/p' "$1" | sed 's/ aria-current="page"//'
 
 # juger_site — les pages obligatoires existent, chaque page est conforme, et toutes
 # portent le même pied de page (un site statique sans build le recopie : ce contrôle
-# empêche les copies de diverger).
+# empêche les copies de diverger). Un pied par langue : les pages d'un dossier
+# (site/, site/en/ — générées par pages-anglaises.py) se comparent entre elles.
 juger_site() {
-  local f ref=""
+  local f ref="" dossier=""
   for f in site/mentions-legales.html site/confidentialite.html; do
     [ -f "$f" ] || echo "MANQUE   $f (page obligatoire)"
   done
-  for f in site/*.html; do
+  for f in site/*.html site/*/*.html; do
     [ -f "$f" ] || continue
     juger_page "$f"
-    if [ -z "$ref" ]; then ref="$f"
+    if [ "$(dirname "$f")" != "$dossier" ]; then dossier=$(dirname "$f"); ref="$f"
     elif [ "$(pied "$f")" != "$(pied "$ref")" ]; then echo "PIED     $f (pied de page différent de $ref)"; fi
   done
 }

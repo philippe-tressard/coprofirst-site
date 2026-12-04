@@ -25,6 +25,7 @@ CONTROLES=(
   "python3 scripts/verifier-referencement.py|--selftest"
   "python3 scripts/empreintes.py|--selftest"
   "python3 scripts/contenu-accueil.py|--selftest"
+  "python3 scripts/pages-anglaises.py|--selftest"
   "python3 scripts/verifier-css.py|--selftest"
   "python3 scripts/verifier-security-txt.py|--selftest"
   "python3 scripts/verifier-renvois.py|--selftest"
@@ -40,6 +41,8 @@ SELFTESTS_SEULS=(
   # Le robot le rejoue avant chaque passage, mais une PR qui le change doit le
   # prouver avant la fusion, pas au passage suivant (coprofirst-site#63).
   "bash scripts/proposer-version.sh --selftest"
+  # Le rapport de session ne recopie pas ce que le hook global affiche (coprofirst-site#192).
+  "bash .claude/env-report.sh --selftest"
 )
 
 code=0

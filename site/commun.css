@@ -100,7 +100,37 @@ header .c{display:flex;align-items:center;gap:20px;min-height:var(--haut-entete)
 header nav{margin-left:auto;display:flex;gap:24px;align-items:center}
 header nav a:not(.btn){text-decoration:none;color:var(--doux);font-weight:500}
 @media (max-width:1080px){header nav a:not(.btn){display:none}}
-@media (max-width:640px){header .btn{min-height:44px;padding:0 16px;white-space:nowrap}.marque{font-size:1.15rem}header nav{gap:12px}}
+/* Le lien de langue : un drapeau à la place du mot, plus court et lu d'un coup d'œil
+   (03/12/2026). Le mot reste dans la page : c'est le nom du lien pour un lecteur
+   d'écran, et pages-anglaises.py le retourne avec hreflang, qui choisit ici le dessin.
+   Dans l'en-tête et le pied il sort du cadre ; la cible garde 44 px, et ses marges
+   négatives rendent au drapeau l'écartement des liens voisins. Sous 1080 px, il reste
+   seul de ses voisins dans l'en-tête, à côté du Sommaire, qui ne le répète donc pas.
+   Le liseré le détache du fond : le blanc en thème clair, le bleu en thème sombre s'y
+   perdraient. */
+a[data-autre-langue]::before{content:"";flex:none;width:24px;height:16px;border-radius:3px;background:center/cover no-repeat;box-shadow:0 0 0 1px var(--bord);transition:transform 160ms var(--ease-out),box-shadow 200ms ease}
+a[data-autre-langue][hreflang="en"]::before{background-image:url("drapeau-en.svg")}
+a[data-autre-langue][hreflang="fr"]::before{background-image:url("drapeau-fr.svg")}
+a[data-autre-langue]:active::before{transform:scale(.94)}
+header nav>a[data-autre-langue],footer nav a[data-autre-langue]{position:relative;flex:none;width:44px;margin:0 -10px;overflow:hidden;white-space:nowrap;text-indent:100%}
+header nav>a[data-autre-langue]{display:block;height:44px}
+header nav>a[data-autre-langue]::before,footer nav a[data-autre-langue]::before{position:absolute;inset:0;margin:auto}
+@media (hover:hover) and (pointer:fine){a[data-autre-langue]:hover::before{box-shadow:0 0 0 1px var(--lien)}}
+@media (prefers-reduced-motion:reduce){a[data-autre-langue]:active::before{transform:none}}
+@media (max-width:640px){header .btn{min-height:44px;padding:0 16px;white-space:nowrap}.marque{font-size:1.15rem}header .c,header nav{gap:12px}}
+/* Petit téléphone : l'en-tête ne doit jamais élargir la page (coprofirst-site#200 ;
+   scripts/verifier-largeurs.mjs le mesure de 320 à 1400 px). Sous 440 px il se
+   resserre, la marque comprise, pour faire place au drapeau ; sur la démo, « ← Accueil »
+   y devient une flèche ronde, comme l'interrupteur de thème — le logo mène aussi à
+   l'accueil, et le mot reste le nom du lien (font-size:0 ; la flèche dessinée a un
+   texte de remplacement vide). Sous 360 px la marque se réduit à son logo — son nom
+   reste dit par l'aria-label du lien (le texte est un nœud nu : font-size:0 le retire,
+   pas l'image). Les libellés sont dans la police du système, plus large sous Linux que
+   sous macOS : un seuil réglé au pixel sur un poste déborde sur un autre. */
+@media (max-width:439px){header .c,header nav{gap:6px}.marque{font-size:1.05rem;gap:8px}.marque img{width:32px;height:32px}header .btn,header .btn-sommaire{padding:0 10px}
+  header nav>a[data-autre-langue]~.btn-contour{width:44px;padding:0;justify-content:center;font-size:0}
+  header nav>a[data-autre-langue]~.btn-contour::before{content:"←"/"";font-size:1.2rem}}
+@media (max-width:359px){.marque{font-size:0;gap:0}}
 
 /* Interrupteur de thème (theme.js) : rond, 44 px. Le soleil se montre en sombre
    (il propose le clair), la lune en clair ; les deux s'échangent par fondu, échelle
@@ -126,9 +156,11 @@ header nav a:not(.btn){text-decoration:none;color:var(--doux);font-weight:500}
 header .menu-sommaire a:not(.btn){display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;color:var(--encre)}
 @media (hover:hover) and (pointer:fine){header .menu-sommaire a:hover{background:var(--creme)}}
 @media (max-width:1080px){.sommaire{display:block}}
-/* Très petit écran : le héros porte déjà « Essayer la démo » — l'en-tête
-   garde la marque et le Sommaire, sans déborder à 360 px. */
-@media (max-width:440px){.btn-entete{display:none}}
+/* Sous 640 px, le héros porte déjà « Essayer la démo » : l'en-tête garde la marque,
+   le Sommaire et le thème. À 440 px, l'accueil débordait jusqu'à 536 px de large, et
+   jusqu'à 566 px avec la police de Linux (coprofirst-site#200) : le seuil garde de la
+   marge pour le libellé le plus long, la barre de défilement et une police large. */
+@media (max-width:640px){.btn-entete{display:none}}
 @media (prefers-reduced-motion:reduce){.menu-sommaire,.menu-sommaire[data-ferme]{transform:none}.btn-sommaire:active{transform:none}}
 
 /* Pied de page */

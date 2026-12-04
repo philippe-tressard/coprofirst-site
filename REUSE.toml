@@ -13,9 +13,11 @@ SPDX-FileCopyrightText = "2026 Philippe TRESSARD"
 SPDX-License-Identifier = "LicenseRef-CoproFirst-Logo"
 
 # Le badge « Télécharger dans l'App Store » : œuvre d'Apple, sans modification,
-# hors de l'AGPL (LICENSES/LicenseRef-Apple-App-Store-Badge.txt). Recopié de coprofirst.
+# hors de l'AGPL (LICENSES/LicenseRef-Apple-App-Store-Badge.txt). Le français : recopié de
+# coprofirst ; l'anglais (« Download on the App Store », pages de site/en/) : pris à
+# l'outil marketing d'Apple le 02/12/2026 (coprofirst-site#203).
 [[annotations]]
-path = "site/badge-app-store-fr.svg"
+path = ["site/badge-app-store-fr.svg", "site/badge-app-store-en.svg"]
 precedence = "override"
 SPDX-FileCopyrightText = "Apple Inc."
 SPDX-License-Identifier = "LicenseRef-Apple-App-Store-Badge"
@@ -37,8 +39,9 @@ SPDX-License-Identifier = "LicenseRef-CoproFirst-Logo"
 
 # L'image de partage (og:image) : photographie de scripts/image-partage.html, qui
 # affiche le logo tel quel pour désigner CoproFirst (permission 3 de sa licence).
+# partage-en.png : le même gabarit, textes anglais (--langue en).
 [[annotations]]
-path = "site/partage.png"
+path = ["site/partage.png", "site/partage-en.png"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Philippe TRESSARD"
 SPDX-License-Identifier = "AGPL-3.0-or-later AND LicenseRef-CoproFirst-Logo"
@@ -59,8 +62,9 @@ SPDX-License-Identifier = "AGPL-3.0-or-later"
 
 # Le JSON n'admet pas de commentaire : l'en-tête ne peut pas y vivre.
 # site/contenu.json : extrait de index.html par scripts/contenu-accueil.py.
+# traductions/en.json : les textes anglais des pages de site/en/ (scripts/pages-anglaises.py).
 [[annotations]]
-path = [".claude/settings.json", ".claude/launch.json", "site/contenu.json"]
+path = [".claude/settings.json", ".claude/launch.json", "site/contenu.json", "traductions/en.json"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Philippe TRESSARD"
 SPDX-License-Identifier = "AGPL-3.0-or-later"

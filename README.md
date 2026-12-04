@@ -18,6 +18,7 @@ page `demo.html` en publie les trois comptes publics.
 |---|---|
 | `site/index.html` | la page d'accueil — HTML et CSS, sans dépendance ni build |
 | `site/contenu.json` | le contenu de l'accueil en JSON, lu par les applications iOS et Android : **extrait** de `index.html` par `scripts/contenu-accueil.py --ecrire`, jamais écrit à la main. Ce qui part, la page le déclare (`data-contenu="<id>"`) ; l'identifiant est un contrat avec les apps (`scripts/verifier-contrat-apps.py`) |
+| `site/en/`, `traductions/en.json` | l'accueil et la démonstration en anglais : pages **générées** des pages françaises par `scripts/pages-anglaises.py --ecrire`, jamais écrites à la main ; les textes anglais sont dans `traductions/en.json`, un par texte français. Une phrase française retouchée sans sa traduction rend la CI rouge. Les autres pages, et l'application, ne sont qu'en français |
 | `site/demo.html` | la page Démo : les comptes publics de la démonstration, repris de `api/app/demo/personnages.py` de CoproFirst |
 | `site/mentions-legales.html`, `site/confidentialite.html` | les pages obligatoires ; la seconde est aussi la politique de confidentialité des apps iPhone et Android |
 | `site/supprimer-compte.html` | comment un résident fait supprimer son compte, avec ou sans l'app (l'adresse qu'exige Google Play) |
@@ -54,8 +55,9 @@ python -m reuse lint
 ```
 
 `scripts/controles.sh` porte **la** liste des contrôles hors réseau : le `pre-commit`
-l'appelle, la CI aussi (`.github/workflows/ci.yml`, avec `reuse lint` et
-`verifier-service.sh`, qui exige Docker). Les contrôles en ligne — la concordance du
+l'appelle, la CI aussi (`.github/workflows/ci.yml`, avec `reuse lint`,
+`verifier-service.sh`, qui exige Docker, et `verifier-largeurs.mjs`, qui ouvre chaque
+page dans un navigateur pour s'assurer qu'aucune ne défile horizontalement). Les contrôles en ligne — la concordance du
 site avec CoproFirst et ses apps, la version affichée — tournent à chaque poussée et
 chaque jour (`comptes-demo.yml`, `version-produit.yml`) : ils sortent en
 **2 (INCONNU)** si la source est injoignable, jamais en vert faute d'avoir comparé.

@@ -17,9 +17,11 @@ y renvoie. Le détail de chaque contrôle est dans l'**en-tête de son script**.
 |---|---|
 | un CSS, un JS ou une capture | `python3 scripts/empreintes.py --ecrire` (cache de 4 h de Cloudflare) |
 | `site/index.html` (texte, empreinte, version) | `python3 scripts/contenu-accueil.py --ecrire` |
+| un texte de l'accueil ou de la démo | sa traduction dans `traductions/en.json`, puis `python3 scripts/pages-anglaises.py --ecrire` |
 | une page | avancer son `lastmod` dans `site/sitemap.xml` |
 | ajouté une page | la déclarer dans `sitemap.xml` et `llms.txt`, balises de tête recopiées d'une voisine |
 | une couleur | `python3 scripts/verifier-css.py` (contrastes des quatre modes) |
+| un en-tête, un pied, un libellé | `node scripts/verifier-largeurs.mjs` (débordement de 320 à 1400 px ; la CI le lance) |
 | une phrase qui recopie un fait du produit | l'ajouter à `FAITS` (`verifier-faits-produit.py`) |
 | une démo d'une autre version | `node scripts/generer-captures.mjs`, puis les empreintes |
 | le gabarit de l'image de partage | `node scripts/generer-image-partage.mjs` |
@@ -62,6 +64,9 @@ refuse le dièse nu ; `--en-ligne` rend rouge un renvoi à un ticket supprimé).
   `theme.js`, `accueil.js`, `demo.js`. Aucun script en ligne : la CSP n'admet que
   `'self'`. L'en-tête et le pied se recopient dans chaque page (`verifier-depot.sh`
   exige des pieds identiques).
+- **Anglais** (02/12/2026, coprofirst-site#198) : `site/en/` (accueil, démo) est **généré**, jamais
+  retouché ; les avis n'y sont pas. Pas d'autre langue tant que l'application n'est
+  qu'en français.
 - **Thème sombre par défaut**, clair au choix du visiteur, sans égard pour le thème du
   système (21/10/2026) : `theme.js`, chargé dans `<head>`, mémorisé dans `localStorage`
   (`coprofirst-theme`). Une surface s'écrit `var(--carte)`, un texte bleu `var(--lien)`,
