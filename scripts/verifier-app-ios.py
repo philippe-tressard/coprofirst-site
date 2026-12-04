@@ -35,10 +35,12 @@
 #   5. les appareils que montre l'accueil (site/index.html, la liste `.appareils` de la
 #      tuile « telephone ») : « iPhone » toujours, « iPad » si une TARGETED_DEVICE_FAMILY
 #      de project.yml contient 2, « Apple Watch » si l'app a une cible watchOS ;
-#      « iPhone Duo », un iPhone, est admis sans plus. Tout autre nom est un écart tant
-#      qu'il n'est pas déclaré dans APPAREILS_ACCUEIL. L'Apple TV n'y est pas : project.yml
-#      la construit, mais la 1.2 est sortie sans elle (coprofirst-ios#427), et ce qui est
-#      publié ne se lit que dans App Store Connect — la nommer se décide ici, à la main.
+#      « iPhone Duo », un iPhone, est admis sans plus ; « Apple TV », admise s'il y a une
+#      cible tvOS, n'est jamais exigée : construite n'est pas publiée (la 1.2 est sortie
+#      sans elle, coprofirst-ios#427), et ce qui est publié ne se lit que dans App Store
+#      Connect — elle est nommée depuis sa publication en 1.3 (coprofirst-ios#320), et la
+#      retirer de l'accueil se déciderait ici, à la main, comme l'ajouter. Tout autre nom
+#      est un écart tant qu'il n'est pas déclaré dans APPAREILS_ACCUEIL.
 #
 # Ce qu'il ne couvre pas (standards/04 §12) : les notifications push, qui ont leur
 # section #t-notifications, décrite par la spécification de CoproFirst
@@ -91,7 +93,7 @@ APPAREILS = {"watchOS": "Apple Watch", "tvOS": "Apple TV"}
 
 # Les noms admis dans la liste des appareils de l'accueil (point 5 de l'en-tête).
 ACCUEIL = RACINE / "site" / "index.html"
-APPAREILS_ACCUEIL = {"iPhone", "iPhone Duo", "iPad", "Apple Watch"}
+APPAREILS_ACCUEIL = {"iPhone", "iPhone Duo", "iPad", "Apple Watch", "Apple TV"}
 
 
 def licences(cellule: str) -> set[str]:
@@ -158,7 +160,9 @@ def ecarts_de_l_accueil(noms: list[str], projet: str, cibles: set[str]) -> list[
     exiges = {"iPhone"} | ({"iPad"} if any("2" in f.split(",") for f in familles) else set()) \
         | ({"Apple Watch"} if "watchOS" in cibles else set())
     ecarts = [f"project.yml construit pour {n} : l'accueil (ul.appareils) ne le montre pas" for n in sorted(exiges - set(noms))]
-    ecarts += [f"l'accueil montre « {n} », que project.yml ne construit pas" for n in sorted({"iPad", "Apple Watch"} & set(noms) - exiges)]
+    admis = exiges | ({"Apple TV"} if "tvOS" in cibles else set())  # admise, jamais exigée (point 5)
+    ecarts += [f"l'accueil montre « {n} », que project.yml ne construit pas"
+               for n in sorted({"iPad", "Apple Watch", "Apple TV"} & set(noms) - admis)]
     ecarts += [f"l'accueil montre « {n} », absent de APPAREILS_ACCUEIL (verifier-app-ios.py)" for n in noms if n not in APPAREILS_ACCUEIL]
     return ecarts
 
@@ -260,8 +264,13 @@ def selftest() -> int:
          accueil.replace("<li>iPad</li>", "")),
         ("accueil sans l'Apple Watch, cible watchOS", deps, projet, page, ECART, lecture, eteinte,
          accueil.replace("<li>Apple&nbsp;Watch</li>", "")),
-        ("accueil qui montre l'Apple TV, non déclarée", deps, projet, page, ECART, lecture, eteinte,
-         accueil.replace("</ul>", "<li>Apple TV</li></ul>")),
+        ("accueil qui montre un appareil non déclaré (Mac)", deps, projet, page, ECART, lecture, eteinte,
+         accueil.replace("</ul>", "<li>Mac</li></ul>")),
+        ("accueil avec l'Apple TV, cible tvOS", deps, projet, page, OK, lecture, eteinte,
+         accueil.replace("</ul>", "<li>Apple&nbsp;TV</li></ul>")),
+        ("accueil avec l'Apple TV, sans cible tvOS", deps, projet.replace("    platform: tvOS\n", ""),
+         page.replace("<p>L'Apple&nbsp;TV n'est pas publiée.</p>", ""), ECART, lecture, eteinte,
+         accueil.replace("</ul>", "<li>Apple&nbsp;TV</li></ul>")),
         ("accueil sans la liste", deps, projet, page, INCONNU, lecture, eteinte, "<ul></ul>"),
     ]
     return rejouer("verifier-app-ios", [(nom, attendu, d, p, h, *(list(sources) + [lecture, eteinte, accueil][len(sources):]))
