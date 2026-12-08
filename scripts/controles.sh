@@ -38,6 +38,8 @@ SELFTESTS_SEULS=(
   "python3 scripts/recuperer-avis.py --selftest"
   "python3 scripts/lecture_distante.py --selftest"
   "bash scripts/verifier-public.sh --selftest"
+  # La garde qui refuse une copie autre qu'origin/main (coprofirst-site#217).
+  "bash deploiement/deployer.sh --selftest"
   # Le robot le rejoue avant chaque passage, mais une PR qui le change doit le
   # prouver avant la fusion, pas au passage suivant (coprofirst-site#63).
   "bash scripts/proposer-version.sh --selftest"

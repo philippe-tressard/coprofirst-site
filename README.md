@@ -42,7 +42,8 @@ Le site est servi sur **https://coprofirst.fr** par un conteneur Caddy
 `www.coprofirst.fr` redirige vers `coprofirst.fr`.
 
 ```bash
-bash deploiement/deployer.sh             # déploie HEAD, une fois poussé
+bash deploiement/deployer.sh             # déploie HEAD, qui doit être exactement origin/main
+                                         # (en retard : refus, « git pull --ff-only »)
 bash deploiement/deployer.sh --verifier  # compare au dépôt ce que sert l'origine, puis https://coprofirst.fr/
 ```
 
