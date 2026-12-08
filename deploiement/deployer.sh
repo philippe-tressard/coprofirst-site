@@ -5,17 +5,19 @@
 # deployer.sh — publie le site du commit courant sur l'instance Oracle, puis
 # vérifie que chaque fichier servi est octet pour octet celui du dépôt.
 #
-#   bash deploiement/deployer.sh                 déployer HEAD (déjà poussé) et les avis
+#   bash deploiement/deployer.sh                 déployer HEAD, qui doit être origin/main, et les avis
 #   bash deploiement/deployer.sh --export CHEMIN déployer avec cet export des avis
 #   bash deploiement/deployer.sh --garder-avis   déployer HEAD en gardant les avis déjà en ligne
 #   bash deploiement/deployer.sh --verifier      vérifier seulement, sans déployer
 #                                                (l'origine, puis ce que reçoit le public :
 #                                                scripts/verifier-public.sh)
+#   bash deploiement/deployer.sh --selftest      la garde d'origin/main, sur des dépôts jetables
 #
 # Depuis PowerShell ou d'un double-clic : deploiement\deployer.cmd (mêmes options).
 #
-# Ne déploie que ce qui est committé ET poussé : la page en ligne est toujours
-# une version que l'on retrouve sur GitHub. Une exception, voulue : site/avis.json,
+# Ne déploie que origin/main, exactement : une copie en retard, en avance ou divergente
+# est refusée (garde_origin_main), et la page en ligne est toujours la dernière version
+# fusionnée sur GitHub. Une exception, voulue : site/avis.json,
 # l'export des avis de l'application, n'est PAS versionné (un accord retiré ne doit
 # pas survivre dans l'historique public). Il part du poste,
 # après scripts/verifier-avis.py ; sans lui, le déploiement refuse, sauf
@@ -24,6 +26,78 @@
 # ensuite ces copies. Accès : la clé dédiée à l'instance, et elle seule (BatchMode,
 # IdentitiesOnly, et l'IdentityFile de l'alias) — jamais d'autre clé ni identifiant.
 set -euo pipefail
+
+# garde_origin_main — la copie courante doit être exactement origin/main, relue par un
+# fetch. Une copie en retard passait (le 07/12/2026, coprofirst-site#217).
+# Rend 0, 1 (refus) ou 2 (INCONNU) ; ne touche jamais à la copie : l'avancer seule
+# serait un geste implicite, un refus clair dit quoi faire.
+garde_origin_main() {
+  local tete distante retard avance
+  git fetch -q origin || { echo "INCONNU : git fetch origin a échoué — rien n'est déployé." >&2; return 2; }
+  # La référence complète : une branche ou une étiquette locale « origin/main » ne la masque pas.
+  local om=refs/remotes/origin/main
+  tete=$(git rev-parse HEAD) && distante=$(git rev-parse --verify -q "$om^{commit}") \
+    || { echo "INCONNU : HEAD ou origin/main illisible — rien n'est déployé." >&2; return 2; }
+  [ "$tete" = "$distante" ] && return 0
+  retard=$(git rev-list --count "HEAD..$om") && avance=$(git rev-list --count "$om..HEAD") \
+    || { echo "INCONNU : écart avec origin/main incalculable — rien n'est déployé." >&2; return 2; }
+  if [ "$avance" -eq 0 ]; then
+    echo "REFUS : la copie est en retard de $retard commit(s) sur origin/main (${tete:0:7} au lieu de ${distante:0:7})." >&2
+    echo "  Lancer : git pull --ff-only — puis relancer le déploiement." >&2
+  elif [ "$retard" -eq 0 ]; then
+    echo "REFUS : HEAD a $avance commit(s) absents d'origin/main — pousser (et fusionner) d'abord." >&2
+  else
+    echo "REFUS : HEAD et origin/main ont divergé ($avance commit(s) locaux, $retard distants) — rien n'est déployé." >&2
+  fi
+  return 1
+}
+
+# --selftest : la garde jouée sur des dépôts jetables (un « origin » nu et sa copie),
+# sans réseau ni alias SSH. Chaque cas est une copie dans un état donné.
+selftest() {
+  local t echecs=0 sortie r
+  t=$(mktemp -d)
+  # Développé tout de suite : t est locale, et le trap joue après le retour.
+  trap "rm -rf '$t'" EXIT
+  # Hermétique : rien du dépôt appelant (hook, GIT_DIR…), ni signature, ni hook global.
+  unset $(git rev-parse --local-env-vars)
+  g() { git -c user.name=selftest -c user.email=selftest@invalid -c commit.gpgsign=false \
+          -c core.hooksPath=/dev/null "$@"; }
+  { g init -q --bare -b main "$t/origine.git" && g clone -q "$t/origine.git" "$t/copie" 2>/dev/null \
+    && ( cd "$t/copie" && g commit -q --allow-empty -m un && g push -q origin HEAD:main ); } \
+    || { echo "deployer --selftest : INCONNU (dépôts jetables impossibles à préparer)"; return 2; }
+  # cas <nom> <code attendu> <motif attendu dans la sortie, ou vide>
+  cas() {
+    local avant apres
+    avant=$(git -C "$t/copie" rev-parse HEAD)
+    sortie=$(cd "$t/copie" && garde_origin_main 2>&1) && r=0 || r=$?
+    apres=$(git -C "$t/copie" rev-parse HEAD)
+    if [ "$r" -ne "$2" ]; then echo "  ÉCHEC  $1 : code $r, attendu $2 — $sortie"; echecs=$((echecs + 1))
+    elif [ -n "$3" ] && ! grep -qF -- "$3" <<<"$sortie"; then echo "  ÉCHEC  $1 : « $3 » absent de : $sortie"; echecs=$((echecs + 1))
+    elif [ "$avant" != "$apres" ]; then echo "  ÉCHEC  $1 : la garde a déplacé HEAD"; echecs=$((echecs + 1))
+    else echo "  ok     $1"; fi
+  }
+  # 1. En retard d'un commit — le cas du 07/12/2026, écrit en premier.
+  g clone -q "$t/origine.git" "$t/autre" 2>/dev/null
+  ( cd "$t/autre" && g commit -q --allow-empty -m deux && g push -q origin HEAD:main )
+  cas "copie en retard d'un commit" 1 "en retard de 1 commit"
+  cas "copie en retard : la commande à lancer" 1 "git pull --ff-only"
+  # 2. À jour.
+  ( cd "$t/copie" && g pull -q --ff-only )
+  cas "copie à jour" 0 ""
+  # 3. En avance : un commit local jamais poussé.
+  ( cd "$t/copie" && g commit -q --allow-empty -m local )
+  cas "copie en avance (non poussée)" 1 "pousser"
+  # 4. Divergente : le commit local, et origin/main avancé ailleurs.
+  ( cd "$t/autre" && g pull -q --ff-only && g commit -q --allow-empty -m trois && g push -q origin HEAD:main )
+  cas "copie divergente" 1 "divergé"
+  # 5. origin injoignable : rien n'a été comparé (une copie neuve, à jour).
+  rm -rf "$t/copie" && g clone -q "$t/origine.git" "$t/copie"
+  g -C "$t/copie" remote set-url origin "$t/absent.git"
+  cas "origin injoignable" 2 "INCONNU"
+  [ "$echecs" -eq 0 ] && echo "deployer --selftest : OK" || { echo "deployer --selftest : $echecs ÉCHEC(S)"; return 1; }
+}
+if [ "${1:-}" = "--selftest" ]; then selftest; exit $?; fi
 
 # La cible — adresse, compte et clé — n'est pas écrite dans ce dépôt public : elle vit
 # dans la configuration SSH du poste, sous un alias (COPROFIRST_SITE_HOTE, défaut
@@ -46,10 +120,7 @@ deployer() {
   if [ -n "$(git status --porcelain -- site deploiement)" ]; then
     echo "REFUS : site/ ou deploiement/ ont des modifications non committées." >&2; exit 1
   fi
-  git fetch -q origin
-  if ! git merge-base --is-ancestor "$commit" origin/main; then
-    echo "REFUS : $commit n'est pas sur origin/main — pousser d'abord." >&2; exit 1
-  fi
+  garde_origin_main || exit $?
   local garder="${1:-}" export="${2:-}"
   if [ -z "$garder" ]; then
     # Le dernier export téléchargé, s'il y en a un : vérifié, installé, puis effacé
@@ -165,6 +236,6 @@ case "${1:-}" in
   --garder-avis) deployer garder ;;
   --export) [ -n "${2:-}" ] || { echo "Usage : --export CHEMIN" >&2; exit 1; }; deployer "" "$2" ;;
   "") deployer ;;
-  *) echo "Usage : bash deploiement/deployer.sh [--export CHEMIN | --garder-avis | --verifier]" >&2; exit 1 ;;
+  *) echo "Usage : bash deploiement/deployer.sh [--export CHEMIN | --garder-avis | --verifier | --selftest]" >&2; exit 1 ;;
 esac
 verifier
