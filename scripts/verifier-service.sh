@@ -116,6 +116,7 @@ for f in site/*/404.html; do
   demander "introuvable-$d-gzip" "/$d/a/b/x" -H "Accept-Encoding: gzip"
   encodage "introuvable-$d-gzip" gzip; corps "introuvable-$d-gzip" "$f" gzip
   demander "introuvable-${d}x" "/${d}x/y"
+  [ "$(code "introuvable-${d}x")" = 404 ] || ecart "introuvable-${d}x : code $(code "introuvable-${d}x"), attendu 404"
   corps "introuvable-${d}x" site/404.html
 done
 [ "$langues" -gt 0 ] || ecart "aucune site/<langue>/404.html : la 404 d'une langue n'est pas vérifiée"

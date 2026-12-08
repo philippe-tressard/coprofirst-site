@@ -51,13 +51,14 @@ def lien(valeur: str, langue_cible: str) -> str:
     si elle mène à une page traduite, sinon la même depuis la racine (feuilles, scripts,
     captures, pages restées en français) ; absolue vers une page traduite (« / »,
     « /demo.html » : la 404, coprofirst-site#215), sa version dans la langue."""
-    valeur = dans_la_langue(valeur, langue_cible)
-    if not valeur or valeur.startswith(("#", "//", "mailto:", "data:")) or "://" in valeur:
-        return valeur
     chemin = re.split(r"[?#]", valeur, maxsplit=1)[0]
-    if chemin.startswith("/"):
-        return f"/{langue_cible}{valeur}" if chemin[1:] in ("", *PAGES_TRADUITES) else valeur
-    return valeur if chemin in ("", "./") or chemin in PAGES_TRADUITES else "/" + valeur
+    if not valeur or valeur.startswith(("#", "//", "mailto:", "data:")) or "://" in valeur:
+        pass
+    elif chemin.startswith("/"):
+        valeur = f"/{langue_cible}{valeur}" if chemin[1:] in ("", *PAGES_TRADUITES) else valeur
+    elif chemin not in ("", "./", *PAGES_TRADUITES):
+        valeur = "/" + valeur
+    return dans_la_langue(valeur, langue_cible)  # après : « partage.png » est devenue « /partage.png »
 
 
 def pages(site: Path) -> list[Path]:
@@ -140,8 +141,8 @@ def selftest() -> int:
         [lien(v, "en") for v in ("demo.html", "captures/a.jpg", "/", "/demo.html#cs", "/mentions-legales.html", "//x.example/", "#a")],
         ["demo.html", "/captures/a.jpg", "/en/", "/en/demo.html#cs", "/mentions-legales.html", "//x.example/", "#a"])
     cas("ce qui est propre au français cède la place (#215)",
-        [lien(v, "en") for v in (ORIGINE + "partage.png", "https://apps.apple.com/fr/app/x/id1", "https://apps.apple.com/frx/")],
-        [ORIGINE + "partage-en.png", "https://apps.apple.com/gb/app/x/id1", "https://apps.apple.com/frx/"])
+        [lien(v, "en") for v in (ORIGINE + "partage.png", "partage.png", "https://apps.apple.com/fr/app/x/id1", "https://apps.apple.com/frx/")],
+        [ORIGINE + "partage-en.png", "/partage-en.png", "https://apps.apple.com/gb/app/x/id1", "https://apps.apple.com/frx/"])
     cas("fichier de l'accueil", fichier_du_site(site, ORIGINE), site / "index.html")
     cas("fichier de l'accueil anglais", fichier_du_site(site, ORIGINE + "en/"), site / "en" / "index.html")
     cas("fichier d'une page, ancre et requête ôtées", fichier_du_site(site, ORIGINE + "en/demo.html?x=1#cs"), site / "en" / "demo.html")

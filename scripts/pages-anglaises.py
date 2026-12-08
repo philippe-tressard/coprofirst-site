@@ -331,7 +331,7 @@ def principal(site: Path, traductions: Path, ecrire: bool = False, manquantes: b
         for p in perimees:
             p.parent.mkdir(exist_ok=True)
             p.write_text(pages[p], encoding="utf-8", newline="\n")
-            print(f"pages-anglaises : {p.relative_to(site)} réécrite (lastmod au {jour})")
+            print(f"pages-anglaises : {p.relative_to(site)} réécrite" + ("" if page_d_erreur(p.relative_to(site).as_posix()) else f" (lastmod au {jour})"))
         if perimees:
             sitemap.write_text(carte, encoding="utf-8", newline="\n")
         print("pages-anglaises : OK" if perimees else "pages-anglaises : déjà à jour")
