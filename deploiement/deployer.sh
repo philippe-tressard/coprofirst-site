@@ -34,10 +34,12 @@ set -euo pipefail
 garde_origin_main() {
   local tete distante retard avance
   git fetch -q origin || { echo "INCONNU : git fetch origin a échoué — rien n'est déployé." >&2; return 2; }
-  tete=$(git rev-parse HEAD) && distante=$(git rev-parse origin/main) \
+  # La référence complète : une branche ou une étiquette locale « origin/main » ne la masque pas.
+  local om=refs/remotes/origin/main
+  tete=$(git rev-parse HEAD) && distante=$(git rev-parse --verify -q "$om^{commit}") \
     || { echo "INCONNU : HEAD ou origin/main illisible — rien n'est déployé." >&2; return 2; }
   [ "$tete" = "$distante" ] && return 0
-  retard=$(git rev-list --count HEAD..origin/main) && avance=$(git rev-list --count origin/main..HEAD) \
+  retard=$(git rev-list --count "HEAD..$om") && avance=$(git rev-list --count "$om..HEAD") \
     || { echo "INCONNU : écart avec origin/main incalculable — rien n'est déployé." >&2; return 2; }
   if [ "$avance" -eq 0 ]; then
     echo "REFUS : la copie est en retard de $retard commit(s) sur origin/main (${tete:0:7} au lieu de ${distante:0:7})." >&2
@@ -55,13 +57,15 @@ garde_origin_main() {
 selftest() {
   local t echecs=0 sortie r
   t=$(mktemp -d)
+  # Développé tout de suite : t est locale, et le trap joue après le retour.
+  trap "rm -rf '$t'" EXIT
   # Hermétique : rien du dépôt appelant (hook, GIT_DIR…), ni signature, ni hook global.
   unset $(git rev-parse --local-env-vars)
   g() { git -c user.name=selftest -c user.email=selftest@invalid -c commit.gpgsign=false \
           -c core.hooksPath=/dev/null "$@"; }
-  g init -q --bare -b main "$t/origine.git"
-  g clone -q "$t/origine.git" "$t/copie" 2>/dev/null
-  ( cd "$t/copie" && g commit -q --allow-empty -m un && g push -q origin HEAD:main )
+  { g init -q --bare -b main "$t/origine.git" && g clone -q "$t/origine.git" "$t/copie" 2>/dev/null \
+    && ( cd "$t/copie" && g commit -q --allow-empty -m un && g push -q origin HEAD:main ); } \
+    || { echo "deployer --selftest : INCONNU (dépôts jetables impossibles à préparer)"; return 2; }
   # cas <nom> <code attendu> <motif attendu dans la sortie, ou vide>
   cas() {
     local avant apres
@@ -86,12 +90,11 @@ selftest() {
   cas "copie en avance (non poussée)" 1 "pousser"
   # 4. Divergente : le commit local, et origin/main avancé ailleurs.
   ( cd "$t/autre" && g pull -q --ff-only && g commit -q --allow-empty -m trois && g push -q origin HEAD:main )
-  cas "copie divergente" 1 "origin/main"
+  cas "copie divergente" 1 "divergé"
   # 5. origin injoignable : rien n'a été comparé (une copie neuve, à jour).
   rm -rf "$t/copie" && g clone -q "$t/origine.git" "$t/copie"
   g -C "$t/copie" remote set-url origin "$t/absent.git"
   cas "origin injoignable" 2 "INCONNU"
-  rm -rf "$t"
   [ "$echecs" -eq 0 ] && echo "deployer --selftest : OK" || { echo "deployer --selftest : $echecs ÉCHEC(S)"; return 1; }
 }
 if [ "${1:-}" = "--selftest" ]; then selftest; exit $?; fi
