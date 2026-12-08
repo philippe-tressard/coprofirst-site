@@ -20,8 +20,8 @@
 #   - og:title, og:description, og:image (fichier présent, PNG 1200 × 630), twitter:card ;
 #   - aucun `noindex` ;
 #   - chaque bloc application/ld+json est du JSON valide, avec un @context schema.org.
-# Les pages d'ERREUR (PAGES_D_ERREUR : 404.html, servie par le Caddyfile) suivent la
-# règle inverse : `noindex` obligatoire, ni canonique, ni Open Graph, ni sitemap.
+# Les pages d'ERREUR (pages_du_site.PAGES_D_ERREUR : 404.html et ses traductions, servies
+# par le Caddyfile) suivent la règle inverse : `noindex` obligatoire, ni canonique, ni Open Graph, ni sitemap.
 # Elles sont nommées, jamais déduites de leur `noindex` : un `noindex` oublié sur une
 # vraie page doit rester un écart, pas une exemption.
 # Puis, pour le site :
@@ -51,11 +51,9 @@ from pathlib import Path
 import dates_pages
 import pages_du_site
 from dates_pages import dates_des_pages
-from pages_du_site import LANGUE_SOURCE, ORIGINE, adresse, fichier_du_site, langue, versions
+from pages_du_site import LANGUE_SOURCE, ORIGINE, adresse, fichier_du_site, langue, page_d_erreur, versions
 
 IMAGE_PARTAGE = (1200, 630)
-# Servies sur une erreur (deploiement/Caddyfile, handle_errors) : jamais indexées.
-PAGES_D_ERREUR = {"404.html"}
 
 
 class Tete(HTMLParser):
@@ -130,7 +128,7 @@ def juger_page(site: Path, page: Path) -> list[str]:
     if not un("description"):
         ecarts.append(f"DESCR    {nom} (meta description absente ou vide)")
     ferme = any("noindex" in c.lower() for c in t.meta.get("robots", []) + t.meta.get("googlebot", []))
-    if nom in PAGES_D_ERREUR:
+    if page_d_erreur(nom):
         if not ferme:
             ecarts.append(f"OUVERTE  {nom} (page d'erreur sans noindex : les moteurs l'indexeraient)")
         if t.liens.get("canonical"):
@@ -189,7 +187,7 @@ def juger_site(site: Path):
         try:
             ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
             listees = {e.text.strip() for e in ET.parse(sitemap).getroot().findall("s:url/s:loc", ns)}
-            attendues = {adresse(n) for n in noms if n not in PAGES_D_ERREUR}
+            attendues = {adresse(n) for n in noms if not page_d_erreur(n)}
             for u in sorted(attendues - listees):
                 ecarts.append(f"SITEMAP  {u} manque à sitemap.xml")
             for u in sorted(listees - attendues):
@@ -243,7 +241,7 @@ def juger_lastmod(lastmods: dict, derniers_commits: dict) -> list[str]:
 def derniers_commits(site: Path, lastmods: dict):
     """({adresse canonique: date que son lastmod doit atteindre}, [INCONNU…]), ou None
     si git ne répond pas. Les règles (page modifiée, hook, squash) : dates_pages.py."""
-    pages = [p for p in pages_du_site.pages(site) if pages_du_site.nom(site, p) not in PAGES_D_ERREUR]
+    pages = [p for p in pages_du_site.pages(site) if not page_d_erreur(pages_du_site.nom(site, p))]
     adresses = {n: adresse(n) for n in (pages_du_site.nom(site, p) for p in pages)}
     lus = dates_des_pages(pages, {n: lastmods.get(u) for n, u in adresses.items()}, site)
     if lus is None:

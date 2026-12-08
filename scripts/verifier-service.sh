@@ -6,6 +6,8 @@
 # promet ? Construit l'image (deploiement/Dockerfile), la démarre, et l'interroge :
 #   - page et 404 : code, en-têtes de sécurité, Cache-Control no-transform, pas de
 #     Server, et le corps octet pour octet celui du dépôt (index.html, 404.html) ;
+#   - chaque langue sa 404 : une adresse inconnue sous /en/ reçoit site/en/404.html,
+#     /enx/… la française (coprofirst-site#215) — chaque site/<langue>/404.html ;
 #   - la CSP servie est, mot pour mot, celle que verifier-depot.sh juge dans le
 #     Caddyfile (aucune source tierce) : présente ne suffit pas (coprofirst-site#121) ;
 #   - compression : gzip quand le navigateur l'accepte — page,
@@ -102,9 +104,26 @@ demander introuvable-gzip /a/b/x -H "Accept-Encoding: gzip"
 [ "$(code introuvable-gzip)" = 404 ] || ecart "introuvable-gzip : code $(code introuvable-gzip), attendu 404"
 securite introuvable-gzip; encodage introuvable-gzip gzip; corps introuvable-gzip site/404.html gzip
 
+# Chaque site/<langue>/404.html (pages-anglaises.py la génère) répond sous /<langue>/, profonde
+# et compressée comprise ; un dossier voisin (/enx/) garde la française.
+langues=0
+for f in site/*/404.html; do
+  [ -f "$f" ] || continue
+  d=${f#site/}; d=${d%/404.html}; langues=$((langues + 1))
+  demander "introuvable-$d" "/$d/nexistepas"
+  [ "$(code "introuvable-$d")" = 404 ] || ecart "introuvable-$d : code $(code "introuvable-$d"), attendu 404"
+  securite "introuvable-$d"; corps "introuvable-$d" "$f"
+  demander "introuvable-$d-gzip" "/$d/a/b/x" -H "Accept-Encoding: gzip"
+  encodage "introuvable-$d-gzip" gzip; corps "introuvable-$d-gzip" "$f" gzip
+  demander "introuvable-${d}x" "/${d}x/y"
+  [ "$(code "introuvable-${d}x")" = 404 ] || ecart "introuvable-${d}x : code $(code "introuvable-${d}x"), attendu 404"
+  corps "introuvable-${d}x" site/404.html
+done
+[ "$langues" -gt 0 ] || ecart "aucune site/<langue>/404.html : la 404 d'une langue n'est pas vérifiée"
+
 demander www / -H "Host: www.coprofirst.fr"
 case "$(code www)" in 301|308) ;; *) ecart "www : code $(code www), attendu une redirection permanente" ;; esac
 [ "$(entete www Location)" = "https://coprofirst.fr/" ] || ecart "www : Location « $(entete www Location) »"
 
 if [ "$ecarts" -gt 0 ]; then echo "verifier-service : $ecarts écart(s)"; exit 1; fi
-echo "verifier-service : OK (page, feuille de style, image, 404 profonde, www ; avec et sans compression)"
+echo "verifier-service : OK (page, feuille de style, image, 404 profonde, 404 de $langues langue(s), www ; avec et sans compression)"

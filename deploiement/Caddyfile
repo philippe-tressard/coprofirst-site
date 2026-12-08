@@ -52,6 +52,18 @@
 	# répété ici. file_server garde le code 404 de l'erreur.
 	handle_errors {
 		import reponse
+		# Sous /en/, la 404 anglaise, que génère scripts/pages-anglaises.py (coprofirst-site#215).
+		# Une langue de plus = un bloc de plus : verifier-service.sh juge chaque
+		# site/<langue>/404.html. Avant le bloc général : les handle sont exclusifs, le
+		# premier qui convient sert.
+		@introuvable_en {
+			expression {err.status_code} == 404
+			path /en/*
+		}
+		handle @introuvable_en {
+			rewrite * /en/404.html
+			file_server
+		}
 		@introuvable expression {err.status_code} == 404
 		handle @introuvable {
 			rewrite * /404.html

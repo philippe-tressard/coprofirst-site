@@ -39,7 +39,8 @@ mot accentué hors de ce span : un mot français cité sans sa langue ; un mot s
 « syndic », échappe à ce contrôle et se marque à la relecture ; un nom propre accentué
 n'a pas d'exception : en déclarer une ici le jour où il s'en présente un), MENTION (la page ne dit plus que l'application est en français),
 DIVERGE ou ABSENTE (le fichier servi n'est pas celui que donne la génération), DRAPEAU
-(une langue sans dessin : son lien, dont le mot sort du cadre, ne se verrait plus).
+(une langue sans dessin : son lien, dont le mot sort du cadre, ne se verrait plus), PROPRE
+(la page garde une adresse propre au français : image de partage, vitrine App Store, coprofirst-site#215).
 INCONNU (2) : page française ou catalogue illisible — jamais OK faute d'avoir lu.
 
 Ce qu'il ne couvre pas (standards/04 §12) : la justesse de l'anglais, qui se relit.
@@ -61,8 +62,8 @@ from zoneinfo import ZoneInfo
 
 from arbre_html import Brut, Element, Texte, lire_page
 from lecture_distante import Illisible
-from pages_du_site import (IMAGES_DE_PARTAGE, LANGUE_SOURCE, ORIGINE, PAGES_TRADUITES, TRADUCTIONS, adresse,
-                           avancer_lastmod)
+from pages_du_site import (IMAGES_DE_PARTAGE, LANGUE_SOURCE, ORIGINE, PAGES_D_ERREUR, PAGES_TRADUITES, TRADUCTIONS, adresse,
+                           avancer_lastmod, dans_la_langue, lien, page_d_erreur, propres_a_la_langue)
 
 RACINE = Path(__file__).resolve().parent.parent
 OK, ECART, INCONNU = 0, 1, 2
@@ -114,16 +115,6 @@ def mixte(e: Element) -> bool:
 
 def poser(ouvrante: str, attribut: str, valeur: str) -> str:
     return re.sub(r'(\s' + re.escape(attribut) + r'=")[^"]*', lambda m: m[1] + valeur, ouvrante, count=1)
-
-
-def lien(valeur: str) -> str:
-    """Une adresse relative écrite pour site/ vaut, depuis site/<langue>/ : elle-même si
-    elle mène à une page traduite, sinon la même depuis la racine (feuilles, scripts,
-    captures, pages restées en français)."""
-    if not valeur or valeur.startswith(("#", "/", "mailto:", "data:")) or "://" in valeur:
-        return valeur
-    chemin = re.split(r"[?#]", valeur, maxsplit=1)[0]
-    return valeur if chemin in ("", "./") or chemin in PAGES_TRADUITES else "/" + valeur
 
 
 class Traduction:
@@ -219,7 +210,9 @@ class Traduction:
                 return [passer(x, cle) for x in v]
             if isinstance(v, str) and cle in JSONLD and lettres(v):
                 return self.traduire(v)
-            return francaises.get(v, v) if cle == "item" else v  # le fil d'Ariane suit la langue
+            if isinstance(v, str):  # le fil d'Ariane suit la langue, l'image aussi
+                return francaises.get(v, v) if cle == "item" else dans_la_langue(v, self.langue)
+            return v
         return "\n" + json.dumps(passer(donnees), ensure_ascii=False, indent=1) + "\n"
 
     def rendre(self, n) -> str:
@@ -250,14 +243,18 @@ class Traduction:
 
     def page(self, source: str) -> str:
         rendu = "".join(self.rendre(e) for e in lire_page(source).enfants)
-        rendu = BALISE.sub(lambda b: re.sub(r'(\s(?:href|src)=")([^"]*)', lambda m: m[1] + lien(m[2]), b[0]), rendu)
+        rendu = BALISE.sub(lambda b: b[0] if "data-autre-langue" in b[0] else  # son retour est déjà posé
+                           re.sub(r'(\s(?:href|src)=")([^"]*)', lambda m: m[1] + lien(m[2], self.langue), b[0]), rendu)
         avis = (f"<!-- Générée par scripts/pages-anglaises.py depuis site/{self.nom} et "
                 f"traductions/{self.langue}.json : ne pas la modifier à la main. -->\n")
         coupe = rendu.find("<html")
         if coupe < 0:
             raise Illisible("page sans <html>")
         rendu = rendu[:coupe] + avis + rendu[coupe:]
-        if MENTION[self.langue] not in sans_balises(rendu):
+        restes = [s for s in propres_a_la_langue(self.langue) if s in rendu]
+        if restes:
+            self.ecarts.append(f"PROPRE   {self.nom} : {', '.join(restes)} est propre au français (pages_du_site.propres_a_la_langue)")
+        if MENTION[self.langue] not in sans_balises(rendu) and not page_d_erreur(self.nom):  # une 404 ne décrit rien
             self.ecarts.append(f"MENTION  {self.nom} : la page ne dit pas « {MENTION[self.langue]} » (l'application n'est qu'en français)")
         return rendu
 
@@ -289,7 +286,7 @@ def generer(site: Path, traductions: Path):
     for langue in TRADUCTIONS:
         catalogue = lire_catalogue(traductions / f"{langue}.json")
         employees, manquantes[langue] = set(), []
-        for nom in PAGES_TRADUITES:
+        for nom in (*PAGES_TRADUITES, *PAGES_D_ERREUR):
             try:
                 source = (site / nom).read_text(encoding="utf-8")
             except OSError as e:
@@ -326,7 +323,7 @@ def principal(site: Path, traductions: Path, ecrire: bool = False, manquantes: b
     if ecrire and not ecarts:  # tout ou rien : une page à moitié traduite ne s'écrit pas
         jour = datetime.now(ZoneInfo("Europe/Paris")).strftime("%Y-%m-%d")
         try:
-            for p in perimees:
+            for p in (p for p in perimees if not page_d_erreur(p.relative_to(site).as_posix())):  # hors du sitemap
                 carte = avancer_lastmod(carte, adresse(p.relative_to(site).as_posix()), jour)
         except Illisible as e:
             print(f"INCONNU : {e} — rien n'a été écrit")
@@ -334,7 +331,7 @@ def principal(site: Path, traductions: Path, ecrire: bool = False, manquantes: b
         for p in perimees:
             p.parent.mkdir(exist_ok=True)
             p.write_text(pages[p], encoding="utf-8", newline="\n")
-            print(f"pages-anglaises : {p.relative_to(site)} réécrite (lastmod au {jour})")
+            print(f"pages-anglaises : {p.relative_to(site)} réécrite" + ("" if page_d_erreur(p.relative_to(site).as_posix()) else f" (lastmod au {jour})"))
         if perimees:
             sitemap.write_text(carte, encoding="utf-8", newline="\n")
         print("pages-anglaises : OK" if perimees else "pages-anglaises : déjà à jour")
@@ -381,8 +378,10 @@ def selftest() -> int:
     cas("méta traduite, adresses et image de la langue",
         "", f'<meta name="description" content="One"><link rel="canonical" href="{ORIGINE}en/demo.html"><meta property="og:locale" content="en_GB"><meta property="og:image" content="{ORIGINE}partage-en.png">',
         {"Un": "One"}, tete_plus=f'<meta name="description" content="Un"><link rel="canonical" href="{ORIGINE}demo.html"><meta property="og:locale" content="fr_FR"><meta property="og:image" content="{ORIGINE}partage.png">')
-    cas("JSON-LD : chaînes traduites, fil d'Ariane dans la langue", "", f'"name": "One",\n "item": "{ORIGINE}en/demo.html",\n "url": "{ORIGINE}"', {"Un": "One"},
-        tete_plus=f'<script type="application/ld+json">{{"name": "Un", "item": "{ORIGINE}demo.html", "url": "{ORIGINE}"}}</script>')
+    cas("JSON-LD : chaînes traduites, fil d'Ariane et image dans la langue", "", f'"name": "One",\n "item": "{ORIGINE}en/demo.html",\n "url": "{ORIGINE}",\n "image": "{ORIGINE}partage-en.png"',
+        {"Un": "One"}, tete_plus=f'<script type="application/ld+json">{{"name": "Un", "item": "{ORIGINE}demo.html", "url": "{ORIGINE}", "image": "{ORIGINE}partage.png"}}</script>')
+    cas("vitrine App Store de la langue ; ce que le rendu garde du français → PROPRE", '<a href="https://apps.apple.com/fr/app/x">a</a><i data-x="/partage.png"></i>',
+        '<a href="https://apps.apple.com/gb/app/x">a</a>', identiques=["a"], codes=["PROPRE"])
     cas("JSON-LD illisible → INCONNU", "", "", codes=["INCONNU"], tete_plus='<script type="application/ld+json">{"name":</script>')
     cas("liens : page traduite gardée, le reste depuis la racine",
         '<a href="./">a</a><a href="demo.html#x">a</a><a href="mentions-legales.html">a</a><a href="#x">a</a><a href="https://x.example/">a</a><a href="/y.html">a</a>',
@@ -423,7 +422,7 @@ def selftest() -> int:
         site, trad = Path(d, "site"), Path(d, "traductions")
         site.mkdir()
         trad.mkdir()
-        for nom in PAGES_TRADUITES:
+        for nom in (*PAGES_TRADUITES, *PAGES_D_ERREUR):
             (site / nom).write_text(tete.format(tete="", corps="<p>Bonjour</p>"), encoding="utf-8")
         carte = "".join(f"<url><loc>{adresse(f'en/{n}')}</loc><lastmod>2026-01-01</lastmod></url>" for n in PAGES_TRADUITES)
         (site / "sitemap.xml").write_text(carte, encoding="utf-8")
