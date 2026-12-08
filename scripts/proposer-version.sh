@@ -212,9 +212,11 @@ selftest() {
     printf '</section>\n</body></html>\n'
   } > "$t/clone/site/index.html"
   python3 "$t/clone/scripts/contenu-accueil.py" --ecrire >/dev/null
-  # Les pages anglaises du dépôt jetable : une démo, un sitemap qui les liste, et un
-  # catalogue qui garde chaque texte tel quel (la traduction n'est pas le sujet ici).
+  # Les pages anglaises du dépôt jetable : une démo, une 404 (pages_du_site.py,
+  # PAGES_D_ERREUR), un sitemap qui liste les deux premières, et un catalogue qui
+  # garde chaque texte tel quel (la traduction n'est pas le sujet ici).
   printf '<html lang="fr"><body><p>Démo (in French)</p></body></html>\n' > "$t/clone/site/demo.html"
+  printf '<html lang="fr"><body><p>Introuvable</p></body></html>\n' > "$t/clone/site/404.html"
   printf '<urlset>%s</urlset>\n' "$(for u in "" en/ en/demo.html; do printf '<url><loc>https://coprofirst.fr/%s</loc><lastmod>2026-01-01</lastmod></url>' "$u"; done)" > "$t/clone/site/sitemap.xml"
   printf '{"identiques": [], "textes": {}}\n' > "$t/clone/traductions/en.json"
   # pages-anglaises.py exige le drapeau de chaque langue : la feuille et les dessins du dépôt.

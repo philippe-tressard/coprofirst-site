@@ -6,10 +6,11 @@
 # Module de verifier-referencement.py (qui lance son selftest), de pages-anglaises.py
 # et de version-produit.py : aucun des trois ne la réécrit (coprofirst-site#198).
 #
-# Le site est en français ; l'accueil et la démo existent aussi en anglais, sous
+# Le site est en français ; l'accueil, la démo et la 404 existent aussi en anglais, sous
 # site/en/, GÉNÉRÉS des pages françaises par scripts/pages-anglaises.py. Une page se
 # désigne par son nom : son chemin sous site/ (« demo.html », « en/demo.html »).
-# Ajouter une langue = une entrée de TRADUCTIONS, son dossier, son catalogue.
+# Ajouter une langue = une entrée de TRADUCTIONS, son dossier, son catalogue, et sa 404
+# dans deploiement/Caddyfile (scripts/verifier-service.sh le vérifie).
 import re
 from pathlib import Path
 
@@ -20,10 +21,43 @@ LANGUE_SOURCE, LOCALE_SOURCE = "fr", "fr_FR"
 # Dossier sous site/ (c'est aussi le code de langue) → og:locale.
 TRADUCTIONS = {"en": "en_GB"}
 # Les pages qui existent dans chaque langue. Les autres (mentions légales,
-# confidentialité, suppression de compte, 404) ne sont qu'en français.
+# confidentialité, suppression de compte) ne sont qu'en français.
 PAGES_TRADUITES = ("index.html", "demo.html")
+# Les pages servies sur une erreur (deploiement/Caddyfile, handle_errors) : jamais
+# indexées, hors du sitemap, sans hreflang. Elles sont traduites aussi : une adresse
+# /en/… inconnue reçoit site/en/404.html (coprofirst-site#215).
+PAGES_D_ERREUR = ("404.html",)
 # L'image de partage (og:image) de chaque langue, sous site/.
 IMAGES_DE_PARTAGE = {"fr": "partage.png", "en": "partage-en.png"}
+
+
+def propres_a_la_langue(langue_cible: str) -> dict:
+    """{ce qui, dans une adresse, est propre à la source : ce qui le remplace dans une page
+    traduite} — l'image de partage, et la vitrine de l'App Store du pays de la locale
+    (fr_FR → /fr/, en_GB → /gb/). Une page traduite n'en garde aucun (coprofirst-site#215)."""
+    pays = lambda locale: locale.split("_")[1].lower()  # noqa: E731
+    return {"/" + IMAGES_DE_PARTAGE[LANGUE_SOURCE]: "/" + IMAGES_DE_PARTAGE[langue_cible],
+            f"apps.apple.com/{pays(LOCALE_SOURCE)}/": f"apps.apple.com/{pays(TRADUCTIONS[langue_cible])}/"}
+
+
+def dans_la_langue(valeur: str, langue_cible: str) -> str:
+    for propre, remplacant in propres_a_la_langue(langue_cible).items():
+        valeur = valeur.replace(propre, remplacant)
+    return valeur
+
+
+def lien(valeur: str, langue_cible: str) -> str:
+    """Une adresse écrite pour site/<page>, vue de site/<langue>/<page> : relative, elle-même
+    si elle mène à une page traduite, sinon la même depuis la racine (feuilles, scripts,
+    captures, pages restées en français) ; absolue vers une page traduite (« / »,
+    « /demo.html » : la 404, coprofirst-site#215), sa version dans la langue."""
+    valeur = dans_la_langue(valeur, langue_cible)
+    if not valeur or valeur.startswith(("#", "//", "mailto:", "data:")) or "://" in valeur:
+        return valeur
+    chemin = re.split(r"[?#]", valeur, maxsplit=1)[0]
+    if chemin.startswith("/"):
+        return f"/{langue_cible}{valeur}" if chemin[1:] in ("", *PAGES_TRADUITES) else valeur
+    return valeur if chemin in ("", "./") or chemin in PAGES_TRADUITES else "/" + valeur
 
 
 def pages(site: Path) -> list[Path]:
@@ -45,10 +79,19 @@ def adresse(nom_de_page: str) -> str:
     return ORIGINE + re.sub(r"(^|/)index\.html$", r"\1", nom_de_page)
 
 
+def page_source(nom_de_page: str) -> str:
+    """La page française dont une page est la version (« en/demo.html » → « demo.html »)."""
+    return nom_de_page.split("/", 1)[1] if langue(nom_de_page) != LANGUE_SOURCE else nom_de_page
+
+
+def page_d_erreur(nom_de_page: str) -> bool:
+    return page_source(nom_de_page) in PAGES_D_ERREUR
+
+
 def versions(nom_de_page: str) -> dict:
     """{langue: nom de page} de toutes les versions d'une page traduite, elle comprise ;
-    {} pour une page qui n'existe qu'en français."""
-    source = nom_de_page.split("/", 1)[1] if langue(nom_de_page) != LANGUE_SOURCE else nom_de_page
+    {} pour une page qui n'existe qu'en français, et pour une page d'erreur."""
+    source = page_source(nom_de_page)
     if source not in PAGES_TRADUITES:
         return {}
     return {LANGUE_SOURCE: source, **{d: f"{d}/{source}" for d in TRADUCTIONS}}
@@ -91,6 +134,14 @@ def selftest() -> int:
     cas("versions d'une page traduite", versions("en/demo.html"), {"fr": "demo.html", "en": "en/demo.html"})
     cas("versions depuis le français", versions("index.html"), {"fr": "index.html", "en": "en/index.html"})
     cas("page en français seulement", versions("mentions-legales.html"), {})
+    cas("pages d'erreur, la traduite comprise", [page_d_erreur(n) for n in ("404.html", "en/404.html", "en/demo.html")], [True, True, False])
+    cas("une page d'erreur n'a pas de versions (hreflang)", versions("en/404.html"), {})
+    cas("liens d'une page traduite : relatifs, absolus vers une page traduite ou non",
+        [lien(v, "en") for v in ("demo.html", "captures/a.jpg", "/", "/demo.html#cs", "/mentions-legales.html", "//x.example/", "#a")],
+        ["demo.html", "/captures/a.jpg", "/en/", "/en/demo.html#cs", "/mentions-legales.html", "//x.example/", "#a"])
+    cas("ce qui est propre au français cède la place (#215)",
+        [lien(v, "en") for v in (ORIGINE + "partage.png", "https://apps.apple.com/fr/app/x/id1", "https://apps.apple.com/frx/")],
+        [ORIGINE + "partage-en.png", "https://apps.apple.com/gb/app/x/id1", "https://apps.apple.com/frx/"])
     cas("fichier de l'accueil", fichier_du_site(site, ORIGINE), site / "index.html")
     cas("fichier de l'accueil anglais", fichier_du_site(site, ORIGINE + "en/"), site / "en" / "index.html")
     cas("fichier d'une page, ancre et requête ôtées", fichier_du_site(site, ORIGINE + "en/demo.html?x=1#cs"), site / "en" / "demo.html")

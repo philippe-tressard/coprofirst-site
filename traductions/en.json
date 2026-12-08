@@ -308,6 +308,11 @@
   "Le dépôt de photos et de documents&nbsp;: un site public ne reçoit pas les fichiers de ses visiteurs.": "Uploading photos and documents: a public site does not take its visitors' files.",
   "Les profils copropriétaire bailleur, mandataire, aidant et syndic&nbsp;: aucun compte de la démo ne les porte.": "The landlord, letting agent, carer and managing agent profiles: no demo account has them.",
   "Ses propres règles": "Its own rules",
-  "La démonstration est une installation de CoproFirst distincte de ce site. Elle a ses <a href=\"https://demo.coprofirst.fr/mentions-legales\">mentions légales</a> et sa <a href=\"https://demo.coprofirst.fr/politique-de-confidentialite\">politique de confidentialité</a>.": "The demo is a CoproFirst installation separate from this site. It has its own <a href=\"https://demo.coprofirst.fr/mentions-legales\">legal notice</a> and <a href=\"https://demo.coprofirst.fr/politique-de-confidentialite\">privacy policy</a>, both in French."
+  "La démonstration est une installation de CoproFirst distincte de ce site. Elle a ses <a href=\"https://demo.coprofirst.fr/mentions-legales\">mentions légales</a> et sa <a href=\"https://demo.coprofirst.fr/politique-de-confidentialite\">politique de confidentialité</a>.": "The demo is a CoproFirst installation separate from this site. It has its own <a href=\"https://demo.coprofirst.fr/mentions-legales\">legal notice</a> and <a href=\"https://demo.coprofirst.fr/politique-de-confidentialite\">privacy policy</a>, both in French.",
+  "Page introuvable — CoproFirst": "Page not found — CoproFirst",
+  "Cette adresse ne mène à aucune page du site de CoproFirst.": "This address does not lead to any page of the CoproFirst website.",
+  "Cette page n'existe pas": "This page does not exist",
+  "L'adresse a peut-être changé, ou contient une faute de frappe. Tout le site part de sa page d'accueil.": "The address may have changed, or contain a typo. The whole site starts from its home page.",
+  "Retour à l'accueil": "Back to the home page"
  }
 }
