@@ -192,7 +192,7 @@ def normaliser(texte: str) -> str:
 
 # Un appel au catalogue de traduction du front, `{$t('Libellé')}` ou `$t("Libellé", {…})` :
 # la clé est le libellé français (coprofirst#3291, coprofirst-site#228).
-APPEL_T = re.compile(r"""\{?\s*\$t\(\s*(['"])((?:\\.|(?!\1).)*)\1\s*(?:,.*)?\)\s*\}?""", re.S)
+APPEL_T = re.compile(r"""\{?\s*\$t\(\s*(['"])((?:\\.|(?!\1).)*)\1\s*(?:,(?:[^()]|\([^()]*\))*)?\)\s*\}?""", re.S)
 
 
 def cle_traduite(v: str, fait: Fait) -> str:
@@ -205,7 +205,11 @@ def cle_traduite(v: str, fait: Fait) -> str:
     if not appel or len(re.findall(r"\$t\s*\(", v)) != 1:
         raise Illisible(f"{fait.depot}/{fait.source} : « {v} » n'est pas un seul appel $t('…') "
                         f"à une clé écrite en clair, pour « {fait.nom} »")
-    return re.sub(r"\\(.)", r"\1", appel.group(2))
+    cle = appel.group(2)
+    if re.search(r"\\[^'\"\\]", cle):  # \n, \u2019… : une séquence que JS lirait autrement
+        raise Illisible(f"{fait.depot}/{fait.source} : « {cle} » porte une séquence d'échappement "
+                        f"non lue, pour « {fait.nom} »")
+    return re.sub(r"\\(.)", r"\1", cle)
 
 
 def valeur(fait: Fait, source: str) -> str:
@@ -370,6 +374,8 @@ def selftest() -> int:
         ("clé dans une variable", "<h3>{$t(cle)}</h3>", INCONNU),
         ("deux appels", r"<h3>{$t('L\'avis')} {$t('du jour')}</h3>", INCONNU),
         ("appel suivi de texte", r"<h3>{$t('L\'avis du jour')} !</h3>", INCONNU),
+        ("appel à paramètres suivi d'une expression", r"<h3>{$t('L\'avis du jour', { n })} {f(x)}</h3>", INCONNU),
+        ("séquence d'échappement non lue", r"<h3>{$t('L\u2019avis du jour')}</h3>", INCONNU),
     ]
 
     def lecteur(srcs):
