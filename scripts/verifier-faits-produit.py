@@ -21,6 +21,11 @@
 # n'est jamais recopiée ici : seule la phrase autour l'est. L'accueil et llms.txt y
 # sont depuis le 23/11/2026 (coprofirst-site#126, coprofirst-site#122).
 #
+# Un libellé du front passé par le catalogue de traduction, `{$t('Libellé')}`, se lit par
+# sa clé, qui est le libellé français : cle_traduite, pour tous les faits, sans motif
+# retouché (coprofirst-site#228). Les apps n'ont pas cette forme dans les fichiers lus :
+# Android lit res/values (le français), iOS ses chaînes en clair.
+#
 # Les listes de ce qu'efface et de ce que garde une suppression de compte (#t-efface,
 # CONTENUS_PERSONNELS ; #t-garde, CONTENUS_GARDES) se comparent paire par paire, dans
 # les deux sens : contenus_compte.py, appelé d'ici.
@@ -185,12 +190,30 @@ def normaliser(texte: str) -> str:
     return re.sub(r"\s+", " ", html.unescape(texte).replace("\xa0", " "))
 
 
+# Un appel au catalogue de traduction du front, `{$t('Libellé')}` ou `$t("Libellé", {…})` :
+# la clé est le libellé français (coprofirst#3291, coprofirst-site#228).
+APPEL_T = re.compile(r"""\{?\s*\$t\(\s*(['"])((?:\\.|(?!\1).)*)\1\s*(?:,.*)?\)\s*\}?""", re.S)
+
+
+def cle_traduite(v: str, fait: Fait) -> str:
+    """La clé française d'un libellé lu dans le code, s'il passe par `$t(…)`. Tout ce qui
+    n'est pas UN appel à une clé écrite en clair (variable, deux appels, texte autour)
+    est illisible : INCONNU, jamais un écart qui accuserait la page."""
+    if not re.search(r"\$t\s*\(", v):
+        return v
+    appel = APPEL_T.fullmatch(v)
+    if not appel or len(re.findall(r"\$t\s*\(", v)) != 1:
+        raise Illisible(f"{fait.depot}/{fait.source} : « {v} » n'est pas un seul appel $t('…') "
+                        f"à une clé écrite en clair, pour « {fait.nom} »")
+    return re.sub(r"\\(.)", r"\1", appel.group(2))
+
+
 def valeur(fait: Fait, source: str) -> str:
     trouvees = re.findall(fait.motif, source, re.M)
     if len(trouvees) != 1:
         raise Illisible(f"{fait.depot}/{fait.source} : {len(trouvees)} valeur(s) pour « {fait.nom} » "
                         "(une attendue)")
-    v = normaliser(trouvees[0]).strip()
+    v = cle_traduite(normaliser(trouvees[0]).strip(), fait)
     if not fait.traduction:
         return v
     table = dict(fait.traduction)
@@ -333,6 +356,22 @@ def selftest() -> int:
         ("niveau d'API sans traduction", {"r.py": srcs_l["r.py"].replace("API = R", "API = S")}, page_l, INCONNU),
         ("Compose changé", {"r.py": srcs_l["r.py"].replace("2.24", "2.30")}, page_l, ECART),
     ]
+    # Un libellé du front passé par le catalogue (coprofirst-site#228) : la clé française
+    # est le libellé ; une clé qui ne se lit pas seule rend INCONNU, jamais un écart.
+    traduit = (Fait("titre", "d", "t.svelte", r"<h3>([^<]+)</h3>", "p.html", "t-a", "« {} »"),)
+    page_t = """<section aria-labelledby="t-a"><li>Touchez «&nbsp;L'avis du jour&nbsp;».</li></section>"""
+    cas_traduits = [
+        ("libellé brut", "<h3>L'avis du jour</h3>", OK),
+        ("clé entre apostrophes, apostrophe échappée", r"<h3>{$t('L\'avis du jour')}</h3>", OK),
+        ("clé entre guillemets", """<h3>{$t("L'avis du jour")}</h3>""", OK),
+        ("clé sur sa propre ligne", "<h3>\n\t{$t(\n\t\t'L\\'avis du jour'\n\t)}\n</h3>", OK),
+        ("clé et paramètres", r"<h3>{$t('L\'avis du jour', { n: 2 })}</h3>", OK),
+        ("clé changée dans le code", r"<h3>{$t('L\'avis de la veille')}</h3>", ECART),
+        ("clé dans une variable", "<h3>{$t(cle)}</h3>", INCONNU),
+        ("deux appels", r"<h3>{$t('L\'avis')} {$t('du jour')}</h3>", INCONNU),
+        ("appel suivi de texte", r"<h3>{$t('L\'avis du jour')} !</h3>", INCONNU),
+    ]
+
     def lecteur(srcs):
         def lire_source(_depot, chemin):
             if chemin not in srcs:
@@ -341,7 +380,9 @@ def selftest() -> int:
         return lire_source
 
     echecs = 0
-    for table, (nom, srcs, pg, attendu) in [(exemple, c) for c in cas] + [(lieux, c) for c in cas_lieux]:
+    cas_t = [(nom, {"t.svelte": src}, page_t, attendu) for nom, src, attendu in cas_traduits]
+    for table, (nom, srcs, pg, attendu) in ([(exemple, c) for c in cas] + [(lieux, c) for c in cas_lieux]
+                                            + [(traduit, c) for c in cas_t]):
         obtenu, _, _ = verifier(table, lecteur(srcs), lambda _nom, pg=pg: pg)
         if obtenu != attendu:
             echecs += 1
@@ -373,7 +414,7 @@ def selftest() -> int:
             echecs += 1
             print(f"selftest ÉCHEC : {liste.dictionnaire} « {phrase} » absent de "
                   f"{contenus_compte.PAGE}#{liste.lieu}")
-    total = len(cas) + len(cas_lieux) + len(diagnostics) + len(FAITS) + n_listes
+    total = len(cas) + len(cas_lieux) + len(cas_t) + len(diagnostics) + len(FAITS) + n_listes
     print(f"verifier-faits-produit --selftest : {total - echecs}/{total} cas")
     return 1 if echecs else 0
 
