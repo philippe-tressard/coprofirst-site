@@ -23,8 +23,10 @@
 #
 # Un libellé du front passé par le catalogue de traduction, `{$t('Libellé')}`, se lit par
 # sa clé, qui est le libellé français : cle_traduite, pour tous les faits, sans motif
-# retouché (coprofirst-site#228). Les apps n'ont pas cette forme dans les fichiers lus :
-# Android lit res/values (le français), iOS ses chaînes en clair.
+# retouché (coprofirst-site#228). Une constante de texte iOS passée par le catalogue de
+# l'app, `Langue.texte("…")`, se lit de même par constante_swift (coprofirst-site#230) ;
+# SwiftUI traduit Text, Label et Button sans changer leur écriture. Android lit
+# res/values, le français, que values-en ne touche pas.
 #
 # Les listes de ce qu'efface et de ce que garde une suppression de compte (#t-efface,
 # CONTENUS_PERSONNELS ; #t-garde, CONTENUS_GARDES) se comparent paire par paire, dans
@@ -95,6 +97,15 @@ LIEUX_CONSERVATION = ((ACCUEIL, "contenu:conservation"), (LLMS, ""), ("supprimer
 API_ANDROID = (("26", "8"), ("27", "8.1"), ("28", "9"), ("29", "10"), ("R", "11"), ("30", "11"),
                ("S", "12"), ("31", "12"), ("TIRAMISU", "13"), ("33", "13"))
 
+
+def constante_swift(nom: str) -> str:
+    """Le motif d'une constante de texte Swift, dont il rend la clé française : en clair,
+    `static let NOM = "…"`, ou passée par le catalogue de l'app, `static var NOM: String {
+    Langue.texte("…") }` (coprofirst-ios#543, coprofirst-site#230). Toute autre écriture ne
+    rend aucune valeur : INCONNU."""
+    return rf'static (?:let {nom}\s*=\s*|var {nom}\s*:\s*String\s*\{{\s*Langue\.texte\(\s*)"([^"]+)"'
+
+
 FAITS = (
     # Supprimer votre compte (coprofirst-site#104)
     Fait("délai de traitement d'une demande", SERVEUR, "api/app/utils/delais_rgpd.py",
@@ -145,12 +156,12 @@ FAITS = (
     Fait("TV : validité du code d'appairage", SERVEUR, APPAIRAGE_TV,
          r"^VALIDITE = timedelta\(minutes=(\d+)\)$", CONFID, "t-application", "valable {} minutes",
          (("10", "dix"),)),
-    Fait("iOS : rubrique des TV du profil", IOS, IOS_TV, r'static let titre = "([^"]+)"', CONFID,
+    Fait("iOS : rubrique des TV du profil", IOS, IOS_TV, constante_swift("titre"), CONFID,
          "t-application", "rubrique « {} »"),
-    Fait("iOS : retirer une TV", IOS, IOS_TV, r'static let retirer = "([^"]+)"', CONFID,
+    Fait("iOS : retirer une TV", IOS, IOS_TV, constante_swift("retirer"), CONFID,
          "t-application", "« {} », dans Mes TV"),
     Fait("TV : désappairer", IOS, "CoproFirstTV/EcranDeHall/EcranDeHall.swift",
-         r'static let desappairer = "([^"]+)"', CONFID, "t-application", "« {} », sur la TV"),
+         constante_swift("desappairer"), CONFID, "t-application", "« {} », sur la TV"),
     # La vitrine et llms.txt (coprofirst-site#122, coprofirst-site#126)
     Fait("mode limité : plafond de comptes actifs", SERVEUR, "api/app/inscription/regime.py",
          r"^PLAFOND_COMPTES_ACTIFS = (\d+)$", ACCUEIL, "contenu:installation", "{} comptes actifs au plus"),
@@ -378,6 +389,17 @@ def selftest() -> int:
         ("séquence d'échappement non lue", r"<h3>{$t('L\u2019avis du jour')}</h3>", INCONNU),
     ]
 
+    # Une constante de texte iOS, en clair ou passée par le catalogue (coprofirst-site#230).
+    swift = (Fait("rubrique", "d", "T.swift", constante_swift("titre"), "p.html", "t-a", "« {} »"),)
+    page_s = '<section aria-labelledby="t-a"><li>Ouvrez «&nbsp;Mes TV&nbsp;».</li></section>'
+    cas_swift = [
+        ("constante en clair", 'enum T {\n    static let titre = "Mes TV"\n}\n', OK),
+        ("constante passée par le catalogue", 'enum T {\n    static var titre: String { Langue.texte("Mes TV") }\n}\n', OK),
+        ("clé changée dans le catalogue", '    static var titre: String { Langue.texte("Mes téléviseurs") }\n', ECART),
+        ("constante calculée autrement", '    static var titre: String { "Mes " + nom }\n', INCONNU),
+        ("homonyme plus long ignoré", '    static let titreCourt = "TV"\n    static let titre = "Mes TV"\n', OK),
+    ]
+
     def lecteur(srcs):
         def lire_source(_depot, chemin):
             if chemin not in srcs:
@@ -387,8 +409,9 @@ def selftest() -> int:
 
     echecs = 0
     cas_t = [(nom, {"t.svelte": src}, page_t, attendu) for nom, src, attendu in cas_traduits]
+    cas_s = [(nom, {"T.swift": src}, page_s, attendu) for nom, src, attendu in cas_swift]
     for table, (nom, srcs, pg, attendu) in ([(exemple, c) for c in cas] + [(lieux, c) for c in cas_lieux]
-                                            + [(traduit, c) for c in cas_t]):
+                                            + [(traduit, c) for c in cas_t] + [(swift, c) for c in cas_s]):
         obtenu, _, _ = verifier(table, lecteur(srcs), lambda _nom, pg=pg: pg)
         if obtenu != attendu:
             echecs += 1
@@ -420,7 +443,7 @@ def selftest() -> int:
             echecs += 1
             print(f"selftest ÉCHEC : {liste.dictionnaire} « {phrase} » absent de "
                   f"{contenus_compte.PAGE}#{liste.lieu}")
-    total = len(cas) + len(cas_lieux) + len(cas_t) + len(diagnostics) + len(FAITS) + n_listes
+    total = len(cas) + len(cas_lieux) + len(cas_t) + len(cas_s) + len(diagnostics) + len(FAITS) + n_listes
     print(f"verifier-faits-produit --selftest : {total - echecs}/{total} cas")
     return 1 if echecs else 0
 
