@@ -103,7 +103,7 @@ def constante_swift(nom: str) -> str:
     `static let NOM = "…"`, ou passée par le catalogue de l'app, `static var NOM: String {
     Langue.texte("…") }` (coprofirst-ios#543, coprofirst-site#230). Toute autre écriture ne
     rend aucune valeur : INCONNU."""
-    return rf'static (?:let {nom}\s*=\s*|var {nom}\s*:\s*String\s*\{{\s*Langue\.texte\(\s*)"([^"]+)"'
+    return rf'static (?:let {nom}\s*=\s*|var {nom}\s*:\s*String\s*\{{\s*Langue\.texte\(\s*)"([^"\\]+)"'
 
 
 FAITS = (
@@ -397,6 +397,7 @@ def selftest() -> int:
         ("constante passée par le catalogue", 'enum T {\n    static var titre: String { Langue.texte("Mes TV") }\n}\n', OK),
         ("clé changée dans le catalogue", '    static var titre: String { Langue.texte("Mes téléviseurs") }\n', ECART),
         ("constante calculée autrement", '    static var titre: String { "Mes " + nom }\n', INCONNU),
+        ("interpolation dans la clé", '    static var titre: String { Langue.texte("Mes \\(n) TV") }\n', INCONNU),
         ("homonyme plus long ignoré", '    static let titreCourt = "TV"\n    static let titre = "Mes TV"\n', OK),
     ]
 
