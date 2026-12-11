@@ -58,6 +58,13 @@ jobs:
         run: python3 scripts/verifier-faits-produit.py --selftest
       - name: Les pages contre coprofirst, coprofirst-ios et coprofirst-android (main)
         run: python3 scripts/verifier-faits-produit.py
+      # Le glossaire de CoproFirst retire une traduction (« council » seul, « lobby »,
+      # « survey ») sans commit ici : l'anglais du site ne doit plus l'employer
+      # (coprofirst-site#234).
+      - name: Le glossaire (selftest)
+        run: python3 scripts/verifier-glossaire.py --selftest
+      - name: L'anglais du site contre api/app/contrat/glossaire.json (coprofirst, main)
+        run: python3 scripts/verifier-glossaire.py
       # contenu.json est lu par les deux apps : CONTRAT_APP protège exactement les id
       # qu'elles exigent (coprofirst-site#126).
       - name: Le contrat de contenu.json (selftest)
