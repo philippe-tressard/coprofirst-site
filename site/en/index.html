@@ -74,14 +74,14 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND ISC AND MIT
    "softwareRequirements": "Docker and Docker Compose 2.24 or later, HTTPS access, an address to send email from (SMTP)",
    "featureList": [
     "Reports tracked until they are resolved, kanban board for the co-owners' council",
-    "Tracking of open cases and review meetings between the council and the managing agent, with minutes approved by those present",
+    "Tracking of open cases and co-owners' council / managing agent meetings, with minutes approved by those present",
     "Documents available according to each person's profile",
     "Maintenance log built from contracts and closed cases",
     "Email thread forwarded by the co-owners' council, added to the case message by message",
     "Review of the financial year for the general meeting",
     "Access fobs and car park remotes, handed over to the tenant",
     "Community: ideas, polls, classified ads",
-    "Lobby notices as PDFs",
+    "Hall notices as PDFs",
     "Optional AI assistant, off by default",
     "Configurable retention of cases, removal of inactive accounts",
     "One installation for one co-owned building, or several (shared installation)"
@@ -199,13 +199,13 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND ISC AND MIT
           <div class="trois-temps" aria-hidden="true">
             <div><b>The request</b><small>Reported by a resident</small></div>
             <div class="courant"><b>The follow-up</b><small>Contractor named, the managing agent's reply added to the thread</small></div>
-            <div><b>The summary</b><small>🧾 Approved by the council, added to the log</small></div>
+            <div><b>The summary</b><small>🧾 Approved by the co-owners' council, added to the log</small></div>
           </div>
         </article>
-        <article data-contenu="documents" class="tuile t-blanc revele"><h3>Documents</h3><p>Everyone reads what concerns them, according to their profile.</p><div class="chips" aria-hidden="true"><span>Meeting minutes</span><span>Rules</span><span>Surveys</span></div></article>
+        <article data-contenu="documents" class="tuile t-blanc revele"><h3>Documents</h3><p>Everyone reads what concerns them, according to their profile.</p><div class="chips" aria-hidden="true"><span>Meeting minutes</span><span>Rules</span><span>Property reports</span></div></article>
         <article data-contenu="point-syndic" class="tuile large t-lilas revele">
           <h3>The review meeting with the managing agent, minutes included</h3>
-          <p>During the meeting, the council takes the minutes case by case. Those present then approve them, each through a personal link.</p>
+          <p>During the meeting, the co-owners' council takes the minutes case by case. Those present then approve them, each through a personal link.</p>
           <div class="cr" aria-hidden="true">
             <div><span>Water ingress in the car park</span><span class="pa pa-c">With the managing agent</span></div>
             <div><span>Lift in Block B</span><span class="pa pa-r">Resolved</span></div>
@@ -213,11 +213,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND ISC AND MIT
           </div>
         </article>
         <article data-contenu="bilan-ag" class="tuile t-menthe revele"><h3>Review for the general meeting</h3><p>Average time by category, reminders sent to the managing agent, slowest contractors.</p><div class="jauge" aria-hidden="true"><i></i></div></article>
-        <article data-contenu="badges" class="tuile t-peche revele"><h3>Fobs and access</h3><p>Request one, declare one, hand one to your tenant for the length of the lease.</p></article>
+        <article data-contenu="badges" class="tuile t-peche revele"><h3>Access fobs</h3><p>Request one, declare one, hand one to your tenant for the length of the lease.</p></article>
         <article data-contenu="carnet" class="tuile t-sable revele"><h3>Maintenance log</h3><p>Built from contracts and closed cases, with nothing typed twice.</p></article>
         <article data-contenu="communaute" class="tuile t-blanc revele"><h3>Community</h3><p>Ideas, polls, classified ads — between residents.</p></article>
-        <article data-contenu="affiches" class="tuile t-ciel revele"><h3>Lobby notices</h3><p>A PDF in the right format, ready to pin up.</p></article>
-        <article data-contenu="fil-courriels" class="tuile large t-blanc revele"><h3>An email thread becomes a case</h3><p>A council member forwards the thread they received: each message becomes a follow-up to the case, dated and signed by its author.</p><div class="chips" aria-hidden="true"><span>Dated</span><span>Signed</span><span>Never duplicated</span></div></article>
+        <article data-contenu="affiches" class="tuile t-ciel revele"><h3>Hall notices</h3><p>A PDF in the right format, ready to pin up.</p></article>
+        <article data-contenu="fil-courriels" class="tuile large t-blanc revele"><h3>An email thread becomes a case</h3><p>A member of the co-owners' council forwards the thread they received: each message becomes a follow-up to the case, dated and signed by its author.</p><div class="chips" aria-hidden="true"><span>Dated</span><span>Signed</span><span>Never duplicated</span></div></article>
         <!-- Où se sert CoproFirst : le web, l'app iOS (APPLI_IOS de coprofirst) et ses appareils, Android en préparation — comme le manuel utilisateur.
              Pictogrammes : Lucide 1.83.0 (ISC ; MIT pour la part issue de Feather) smartphone, tablet, watch, tv ; l'iPhone Duo, dessiné pour le projet
              (deux volets et leur charnière). Jamais les glyphes d'Apple (SF Symbols), réservés à ses apps ; le nom de l'appareil reste du texte.
@@ -249,20 +249,20 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND ISC AND MIT
       </div>
 
       <div class="panneau" role="tabpanel" id="p-occ" data-contenu="coproprietaire" aria-labelledby="t-occ">
-        <div><h3>Your property, your documents, your neighbours</h3><p class="qui">Owner-occupier</p><ul><li>Report a problem and follow it until it is resolved</li><li>Your residence's meeting minutes, co-ownership rules and surveys</li><li>Fobs and car park remotes</li></ul></div>
+        <div><h3>Your property, your documents, your neighbours</h3><p class="qui">Owner-occupier</p><ul><li>Report a problem and follow it until it is resolved</li><li>Your residence's meeting minutes, co-ownership rules and property reports</li><li>Access fobs and car park remotes</li></ul></div>
         <div class="vignette" style="background:var(--ciel)" aria-hidden="true"><div><b>My units</b><br><small>Flat · Cellar · Parking space</small></div><div><b>General meeting, 14 November</b><br><small>Notice of meeting available</small></div></div>
       </div>
       <div class="panneau" role="tabpanel" id="p-bail" data-contenu="copro-bailleur" aria-labelledby="t-bail" hidden>
-        <div><h3>Let your flat without chasing after keys</h3><p class="qui">Co-owner who lets their property</p><ul><li>Leases, tenants, handover inventory and documents</li><li>Hand the fobs to the tenant for the length of the lease, get them back when they leave</li><li>The building's news, just like an owner-occupier</li></ul></div>
-        <div class="vignette" style="background:var(--sable)" aria-hidden="true"><div><b>Current lease</b><br><small>Flat 24 · until 30/06</small></div><div><b>2 fobs handed over</b><br><small>Returned at move-out</small></div></div>
+        <div><h3>Let your flat without chasing after keys</h3><p class="qui">Co-owner who lets their property</p><ul><li>Leases, tenants, handover inventory and documents</li><li>Hand the access fobs to the tenant for the length of the lease, get them back when they leave</li><li>The building's news, just like an owner-occupier</li></ul></div>
+        <div class="vignette" style="background:var(--sable)" aria-hidden="true"><div><b>Current lease</b><br><small>Flat 24 · until 30/06</small></div><div><b>2 access fobs handed over</b><br><small>Returned at move-out</small></div></div>
       </div>
       <div class="panneau" role="tabpanel" id="p-mand" data-contenu="mandataire" aria-labelledby="t-mand" hidden>
         <div><h3>The agency finally has the right contact</h3><p class="qui">Agency or property manager letting on behalf of a co-owner</p><ul><li>Receive what the co-owners' council sends to landlords</li><li>Read, without acting in the owner's name: the co-owners' council can give them an extra role</li><li>An account in their own name, separate from the owner's</li></ul></div>
         <div class="vignette" style="background:var(--peche)" aria-hidden="true"><div><b>Water off on Thursday</b><br><small>Sent to the landlords of Block B</small></div><div><b>Message to landlords</b><br><small>Facade works: access to balconies</small></div></div>
       </div>
       <div class="panneau" role="tabpanel" id="p-loc" data-contenu="locataire" aria-labelledby="t-loc" hidden>
-        <div><h3>Kept informed like any neighbour</h3><p class="qui">Tenant</p><ul><li>Outages, breakdowns and works in your block</li><li>The fobs your landlord hands over to you</li><li>Ideas, polls and classified ads</li></ul></div>
-        <div class="vignette" style="background:var(--menthe)" aria-hidden="true"><div><b>Water off on Thursday</b><br><small>Block B · 9 am to 12 noon</small></div><div><b>Fob handed over</b><br><small>Until the end of the lease</small></div></div>
+        <div><h3>Kept informed like any neighbour</h3><p class="qui">Tenant</p><ul><li>Outages, breakdowns and works in your block</li><li>The access fobs your landlord hands over to you</li><li>Ideas, polls and classified ads</li></ul></div>
+        <div class="vignette" style="background:var(--menthe)" aria-hidden="true"><div><b>Water off on Thursday</b><br><small>Block B · 9 am to 12 noon</small></div><div><b>Access fob handed over</b><br><small>Until the end of the lease</small></div></div>
       </div>
       <div class="panneau" role="tabpanel" id="p-aid" data-contenu="aidant" aria-labelledby="t-aid" hidden>
         <div><h3>Look out for a relative, without speaking for them</h3><p class="qui">Carer for a resident</p><ul><li>Read what is sent to the person you care for, for as long as they wish</li><li>The co-owners' council opens the delegation at their request, and they can withdraw it</li><li>The carer reads; they do not act on the person's behalf</li></ul></div>
@@ -270,10 +270,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND ISC AND MIT
       </div>
       <div class="panneau" role="tabpanel" id="p-cs" data-contenu="conseil-syndical" aria-labelledby="t-cs" hidden>
         <div><h3>Fewer reminders, more decisions</h3><p class="qui">Co-owners' council</p><ul><li>Tracking of open cases, by category and by block, exportable as a PDF</li><li>The review meeting with the managing agent: minutes taken live, approved by those present</li><li>The kanban board of ongoing matters and a review of the financial year, with figures, for the general meeting</li></ul></div>
-        <div class="vignette" style="background:var(--menthe)" aria-hidden="true"><div><b>12 open cases</b><br><small>3 of them more than 90 days old</small></div><div><b>Council / managing agent review</b><br><small>Minutes approved by those present</small></div></div>
+        <div class="vignette" style="background:var(--menthe)" aria-hidden="true"><div><b>12 open cases</b><br><small>3 of them more than 90 days old</small></div><div><b>Co-owners' council / managing agent meeting</b><br><small>Minutes approved by those present</small></div></div>
       </div>
       <div class="panneau" role="tabpanel" id="p-syn" data-contenu="syndic" aria-labelledby="t-syn" hidden>
-        <div><h3>Clear requests, in the right place</h3><p class="qui">Managing agent</p><ul><li>Cases vetted by the co-owners' council</li><li>Your email replies added to the case thread</li><li>The minutes of the review meeting with the council, to approve through a link</li></ul></div>
+        <div><h3>Clear requests, in the right place</h3><p class="qui">Managing agent</p><ul><li>Cases vetted by the co-owners' council</li><li>Your email replies added to the case thread</li><li>The minutes of the meeting with the co-owners' council, to approve through a link</li></ul></div>
         <div class="vignette" style="background:var(--sable)" aria-hidden="true"><div><b>Combined reminder</b><br><small>Water ingress in the car park, garage gate</small></div><div><b>Minutes to approve</b><br><small>“I approve” or a comment</small></div></div>
       </div>
     </div>
@@ -289,7 +289,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND ISC AND MIT
       </article>
       <article class="carte-ia" data-contenu="resume-affaires">
         <div class="illu illu-r" aria-hidden="true"><div class="ligne-r"><b>TK-0142</b> Water ingress in the car park — the managing agent is waiting for the waterproofer's quote.</div><div class="ligne-r"><b>TK-0139</b> Garage gate — part ordered, fitting scheduled.</div></div>
-        <h3>Summary of open cases</h3><p>For the council's tracking and the reminder to the managing agent: one or two sentences per case, drawn from everything in it, with no names at all.</p>
+        <h3>Summary of open cases</h3><p>For the co-owners' council's tracking and the reminder to the managing agent: one or two sentences per case, drawn from everything in it, with no names at all.</p>
       </article>
       <article class="carte-ia" data-contenu="fusion-affaires">
         <div class="illu illu-f" aria-hidden="true"><div class="pile"><span>Leak, cellar 12</span><span>Damp, cellar 14</span></div><div class="fleche">↓</div><div class="suite">Water ingress in the cellars of Block B</div></div>
@@ -297,7 +297,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND ISC AND MIT
       </article>
       <article class="carte-ia" data-contenu="synthese-affaire">
         <div class="illu illu-g" aria-hidden="true"><i style="height:40%"></i><i style="height:65%"></i><i style="height:30%"></i><i style="height:80%"></i><i style="height:55%"></i><i style="height:100%"></i></div>
-        <h3>Summary of a closed case</h3><p>Charts in working days, a narrative, the difficulties, a suggested improvement. The council approves it, and it joins the log.</p>
+        <h3>Summary of a closed case</h3><p>Charts in working days, a narrative, the difficulties, a suggested improvement. The co-owners' council approves it, and it joins the log.</p>
       </article>
       <article class="carte-ia" data-contenu="synthese-contrat">
         <div class="illu illu-c" aria-hidden="true"><div class="page"><i></i><i></i><i></i><i></i></div><div class="page"><i></i><i></i><i></i></div><div class="page"><i></i><i></i><i></i><i></i><i></i></div></div>
@@ -309,7 +309,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND ISC AND MIT
       </article>
       <article class="carte-ia" data-contenu="reprise-description">
         <div class="illu illu-d" aria-hidden="true"><div class="bulle-q">the garage door has been stuck open since yesterday…</div><div class="barre-ia"><span>Apply</span><span>Ignore</span></div></div>
-        <h3>A description to tidy up</h3><p>For the co-owners' council, a suggestion appears under the field. Apply it, or ignore it: the council chooses.</p>
+        <h3>A description to tidy up</h3><p>For the co-owners' council, a suggestion appears under the field. Apply it, or ignore it: the choice is theirs.</p>
       </article>
     </div>
     <div class="c"><ul class="garde-fous" aria-label="Safeguards"><li>Off by default</li><li>Call limits, per month and per hour</li><li>Assisted text marked ✨</li><li>Your provider, your key</li></ul>
@@ -336,8 +336,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND ISC AND MIT
         <div class="roles">
           <ul aria-label="Demo accounts">
             <li><a class="role" href="demo.html#conseil-syndical" data-contenu="conseil-syndical"><span class="role-ico" aria-hidden="true">🗂️</span><span><b>Co-owners' council</b><small>Review of the financial year, contractors, notices</small></span></a></li>
-            <li><a class="role" href="demo.html#coproprietaire" data-contenu="coproprietaire"><span class="role-ico" aria-hidden="true">🏠</span><span><b>Co-owner</b><small>Report, follow up, request a fob</small></span></a></li>
-            <li><a class="role" href="demo.html#locataire" data-contenu="locataire"><span class="role-ico" aria-hidden="true">🔑</span><span><b>Tenant</b><small>Outages, works, fobs handed over</small></span></a></li>
+            <li><a class="role" href="demo.html#coproprietaire" data-contenu="coproprietaire"><span class="role-ico" aria-hidden="true">🏠</span><span><b>Co-owner</b><small>Report, follow up, request an access fob</small></span></a></li>
+            <li><a class="role" href="demo.html#locataire" data-contenu="locataire"><span class="role-ico" aria-hidden="true">🔑</span><span><b>Tenant</b><small>Outages, works, access fobs handed over</small></span></a></li>
           </ul>
           <p class="adresse-demo">At <a href="https://demo.coprofirst.fr/auth/connexion">demo.coprofirst.fr</a></p>
         </div>
@@ -381,7 +381,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND ISC AND MIT
         </article>
         <article class="question revele" data-contenu="syndic" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
           <h3 itemprop="name">What about the managing agent?</h3>
-          <div itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer"><div itemprop="text"><p>CoproFirst is the tool of the residents and of the co-owners' council. The managing agent (<span lang="fr">syndic</span>) receives requests vetted by the council, and can reply simply by email: the reply is added to the case thread. After a review meeting with the council, the agent approves its minutes through a link.</p></div></div>
+          <div itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer"><div itemprop="text"><p>CoproFirst is the tool of the residents and of the co-owners' council. The managing agent (<span lang="fr">syndic</span>) receives requests vetted by the co-owners' council, and can reply simply by email: the reply is added to the case thread. After a meeting with the co-owners' council, the agent approves its minutes through a link.</p></div></div>
         </article>
         <article class="question revele" data-contenu="assistant-ia" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
           <h3 itemprop="name">Is the AI assistant compulsory?</h3>
