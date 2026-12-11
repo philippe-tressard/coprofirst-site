@@ -72,9 +72,12 @@ def termes(texte: str) -> list[dict]:
         raise Illisible(f"glossaire : {e}")
     if not isinstance(glossaire, dict) or glossaire.get("format") != FORMAT:
         raise Illisible(f"glossaire : format {glossaire.get('format') if isinstance(glossaire, dict) else '?'}, attendu {FORMAT}")
-    liste = list((glossaire.get("termes") or {}).values())
-    if not all(isinstance(t, dict) and isinstance(t.get("en"), str) for t in liste):
-        raise Illisible("glossaire : un terme sans traduction « en »")
+    if not isinstance(glossaire.get("termes"), dict):
+        raise Illisible("glossaire : « termes » n'est pas un dictionnaire")
+    liste = list(glossaire["termes"].values())
+    if not all(isinstance(t, dict) and isinstance(t.get("en"), str)
+               and isinstance(t.get("retirees", []), list) for t in liste):
+        raise Illisible("glossaire : un terme sans traduction « en », ou des « retirees » hors liste")
     if not any(t.get("retirees") for t in liste):
         raise Illisible("glossaire : aucune forme retirée — rien à chercher")
     return liste
@@ -98,7 +101,8 @@ def formes_retirees(anglais: str, liste: list[dict]) -> list[str]:
 
 
 def textes_anglais(catalogue: Path, bruts: tuple[Path, ...]) -> list[tuple[str, str]]:
-    """(où, texte) : chaque traduction du catalogue, puis chaque fichier brut entier."""
+    """(où, texte) : chaque traduction et chaque unité identique du catalogue, puis chaque
+    fichier brut entier."""
     try:
         donnees = json.loads(lire(str(catalogue)))
     except json.JSONDecodeError as e:
@@ -107,6 +111,8 @@ def textes_anglais(catalogue: Path, bruts: tuple[Path, ...]) -> list[tuple[str, 
     if not isinstance(traductions, dict) or not traductions:
         raise Illisible(f"{catalogue} : aucune traduction lue")
     textes = [(f"{catalogue.name} « {fr[:50]} »", en) for fr, en in traductions.items()]
+    # Les unités gardées telles quelles sont servies telles quelles sur site/en/.
+    textes += [(f"{catalogue.name} identique « {u[:50]} »", u) for u in donnees.get("identiques", [])]
     return textes + [(f.name, lire(str(f))) for f in bruts]
 
 
@@ -131,6 +137,7 @@ def selftest() -> int:
         "badge": {"fr": "badge", "en": "access fob", "retirees": ["fob"]},
         "ag": {"fr": "AG", "en": "general meeting", "court": "Meeting", "retirees": ["GM", "AGM"]},
         "diag": {"fr": "diagnostics", "en": "property reports", "retirees": ["survey"]},
+        "hall": {"fr": "affiche de hall", "en": "hall notice", "retirees": ["lobby"]},
     }}
     liste = termes(json.dumps(glossaire))
     verifie("forme admise qui contient la retirée", formes_retirees("The co-owners’ council approves", liste) == [])
@@ -143,7 +150,9 @@ def selftest() -> int:
     verifie("les deux dans un texte", formes_retirees("co-owners' council, then the council", liste) == ["council"])
     for nom, faux in (("format inconnu", {"format": 2, "termes": {}}),
                       ("sans forme retirée", {"format": 1, "termes": {"a": {"fr": "a", "en": "b"}}}),
-                      ("terme sans en", {"format": 1, "termes": {"a": {"fr": "a", "retirees": ["x"]}}})):
+                      ("terme sans en", {"format": 1, "termes": {"a": {"fr": "a", "retirees": ["x"]}}}),
+                      ("termes en liste", {"format": 1, "termes": [{"fr": "a", "en": "b", "retirees": ["x"]}]}),
+                      ("retirees en texte", {"format": 1, "termes": {"a": {"fr": "a", "en": "b", "retirees": "x"}}})):
         try:
             termes(json.dumps(faux))
             echecs.append(f"INCONNU attendu : {nom}")
@@ -151,11 +160,11 @@ def selftest() -> int:
             pass
     with tempfile.TemporaryDirectory() as d:
         cat, brut = Path(d) / "en.json", Path(d) / "image.mjs"
-        cat.write_text(json.dumps({"identiques": [], "textes": {"Badge confié": "Fob handed over",
+        cat.write_text(json.dumps({"identiques": ["Lobby"], "textes": {"Badge confié": "Fob handed over",
                                                                  "Conseil syndical": "Co-owners' council"}}), encoding="utf-8")
         brut.write_text("p: 'The council and the managing agent'", encoding="utf-8")
         ecarts = juger(liste, textes_anglais(cat, (brut,)))
-        verifie("écarts du catalogue et du fichier brut", len(ecarts) == 2 and "fob" in ecarts[0] and "image.mjs" in ecarts[1])
+        verifie("écarts du catalogue et du fichier brut", len(ecarts) == 3 and "fob" in ecarts[0] and "lobby" in ecarts[1] and "image.mjs" in ecarts[2])
         cat.write_text(json.dumps({"textes": {}}), encoding="utf-8")
         try:
             textes_anglais(cat, ())
