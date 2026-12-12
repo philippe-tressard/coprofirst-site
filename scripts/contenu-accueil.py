@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Philippe TRESSARD
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""contenu-accueil.py — site/contenu.json est extrait de site/index.html, et de lui seul.
+"""contenu-accueil.py — site/contenu.json est extrait de site/index.html, et de lui seul ;
+site/en/contenu.json, de site/en/index.html.
 
 Les applications iOS et Android présentent CoproFirst avec le contenu de l'accueil,
 en écrans natifs (coprofirst-site#42). Recopier les textes dans l'app les ferait diverger à la
@@ -26,8 +27,8 @@ qui n'est pas fait de liens seulement),
 `points` (chaque <li> qui ne contient pas d'élément), `liens` ({texte, adresse}),
 `images` ({id, image, largeur, hauteur, description}). Un élément qui est un lien
 porte son `adresse` ; un onglet qui le nomme (aria-labelledby), son `etiquette`.
-Les adresses sont absolues ; les images, des chemins relatifs à contenu.json, qui
-doivent exister dans site/. Un champ vide est omis. `format` change si un champ
+Les adresses sont absolues ; les images, des chemins relatifs au contenu.json qui les
+cite, qui doivent exister dans site/. Un champ vide est omis. `format` change si un champ
 change de sens ou disparaît ; un champ ajouté le laisse.
 
 Ce dont les apps dépendent est FIGÉ dans CONTRAT_APP (coprofirst-site#66) : les `id`
@@ -41,12 +42,19 @@ coprofirst-android : nouvelle version des apps d'abord, ou `format: 2`. La liste
 recopiée de `ContenuVitrine.idsRequis` des deux apps ; verifier-contrat-apps.py
 la compare chaque jour à leur branche main.
 
+Chaque langue de pages_du_site.TRADUCTIONS a le sien, sous site/<langue>/ : la
+projection de son accueil, que génère pages-anglaises.py — lancer celui-ci d'abord.
+L'app Android le lit dans l'interface anglaise (coprofirst-site#243). Il garde la forme
+du français : mêmes clés, mêmes `id`, autant d'entrées ; seuls les textes et les
+adresses changent (FORME) — un bloc data-fr, absent de la page traduite, le casserait.
+
   python3 scripts/contenu-accueil.py            contrôle (pre-commit, CI) : 0 à jour, 1 écart, 2 INCONNU
   python3 scripts/contenu-accueil.py --ecrire   réécrit site/contenu.json depuis index.html
   python3 scripts/contenu-accueil.py --selftest
 """
 import difflib
 import json
+import posixpath
 import re
 import sys
 import tempfile
@@ -54,8 +62,11 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin
 
+from pages_du_site import LANGUE_SOURCE, ORIGINE, TRADUCTIONS
+
 SITE = Path(__file__).resolve().parent.parent / "site"
-BASE = "https://coprofirst.fr/"
+# Le dossier de chaque langue sous site/ : son accueil et son contenu.json y sont.
+LANGUES = {LANGUE_SOURCE: "", **{langue: f"{langue}/" for langue in TRADUCTIONS}}
 FORMAT = 1
 OK, ECART, INCONNU = 0, 1, 2
 VIDES = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
@@ -142,10 +153,12 @@ def contient_element(n):
 class Lecture:
     """Projection d'une page : (contenu, écarts). Fonction pure, ne lit que `html` et `site`."""
 
-    def __init__(self, html, site):
+    def __init__(self, html, site, langue=LANGUE_SOURCE):
         arbre = Arbre()
         arbre.feed(html)
         self.racine, self.site, self.ecarts = arbre.racine, site, []
+        self.langue, self.dossier = langue, LANGUES[langue]
+        self.base = ORIGINE + self.dossier
         self.par_id = {n.attr["id"]: n for n in noeuds(self.racine) if "id" in n.attr}
 
     def portee(self, ident, quoi):
@@ -170,7 +183,7 @@ class Lecture:
         if n.balise == "a" and n.attr.get("href"):
             t = texte(n)
             if t:
-                p.setdefault("liens", []).append({"texte": t, "adresse": urljoin(BASE, n.attr["href"])})
+                p.setdefault("liens", []).append({"texte": t, "adresse": urljoin(self.base, n.attr["href"])})
         if "surtitre" in classes(n) and "surtitre" not in p:
             p["surtitre"] = texte(n)
             return
@@ -189,11 +202,16 @@ class Lecture:
 
     def image(self, n, p):
         src = n.attr.get("src", "")
-        chemin = src.split("?", 1)[0]
-        if re.match(r"^([a-z]+:|/)", chemin) or ".." in chemin.split("/"):
-            self.ecarts.append(f"IMAGE    {p['_quoi']} : {src!r} n'est pas un chemin relatif du site")
-        elif not (self.site / chemin).is_file():
-            self.ecarts.append(f"IMAGE    {p['_quoi']} : {chemin} n'existe pas dans site/")
+        chemin, _, requete = src.partition("?")
+        # Depuis la racine du site (une page traduite) ou relatif à la page ; rendu
+        # relatif au contenu.json, qui est à côté de la page.
+        cible = posixpath.normpath(chemin[1:] if chemin.startswith("/") else self.dossier + chemin)
+        if re.match(r"^([a-z]+:|//)", chemin) or cible.startswith(".."):
+            self.ecarts.append(f"IMAGE    {p['_quoi']} : {src!r} n'est pas un chemin du site")
+        else:
+            if not (self.site / cible).is_file():
+                self.ecarts.append(f"IMAGE    {p['_quoi']} : {cible} n'existe pas dans site/")
+            src = posixpath.relpath(cible, self.dossier or ".") + (f"?{requete}" if requete else "")
         img = {"id": n.attr["data-contenu"], "image": src}
         for cle, attr in (("largeur", "width"), ("hauteur", "height")):
             if n.attr.get(attr, "").isdigit():
@@ -205,7 +223,7 @@ class Lecture:
     def element(self, n, section):
         e = self.portee(n.attr["data-contenu"], f"{section['_quoi']} › {n.attr['data-contenu']}")
         if n.balise == "a" and n.attr.get("href"):
-            e["adresse"] = urljoin(BASE, n.attr["href"])
+            e["adresse"] = urljoin(self.base, n.attr["href"])
         onglet = self.par_id.get(n.attr.get("aria-labelledby", ""))
         if onglet is not None:
             e["etiquette"] = texte(onglet)
@@ -231,7 +249,7 @@ class Lecture:
         for s in sections:
             self.valider(s.get("elements", []), s["id"])
             self.valider(s.get("images", []) + [i for e in s.get("elements", []) for i in e.get("images", [])], f"images de {s['id']}")
-        return {"format": FORMAT, "adresse": BASE, "langue": "fr", "sections": [nettoyer(s) for s in sections]}, self.ecarts
+        return {"format": FORMAT, "adresse": self.base, "langue": self.langue, "sections": [nettoyer(s) for s in sections]}, self.ecarts
 
     def valider(self, liste, ou):
         vus = set()
@@ -282,38 +300,61 @@ def ecarts_contrat(contenu, contrat):
     return ecarts
 
 
+def ecarts_forme(a, b, ou):
+    """Ce qui, dans la traduction b, n'a pas la forme du français a (FORME) : une clé
+    d'un seul côté, un id changé, un nombre d'entrées différent, un type changé."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        if a.keys() != b.keys():
+            return [f"FORME    {ou} : {sorted(a.keys() ^ b.keys())} d'un seul côté"]
+        if a.get("id") != b.get("id"):
+            return [f"FORME    {ou} : l'id {a.get('id')!r} devient {b.get('id')!r}"]
+        lieu = f"{ou}/{a['id']}" if "id" in a else ou
+        return [e for k in a for e in ecarts_forme(a[k], b[k], f"{lieu}.{k}")]
+    if isinstance(a, list) and isinstance(b, list):
+        if len(a) != len(b):
+            return [f"FORME    {ou} : {len(a)} entrée(s) en français, {len(b)} ici"]
+        return [e for x, y in zip(a, b) for e in ecarts_forme(x, y, ou)]
+    return [] if type(a) is type(b) else [f"FORME    {ou} : {type(a).__name__} devient {type(b).__name__}"]
+
+
 def serialiser(contenu):
     return json.dumps(contenu, ensure_ascii=False, indent=1) + "\n"
 
 
 def juger(site, contrat=CONTRAT_APP):
-    """(verdict, écarts, texte attendu de contenu.json). Ne modifie rien."""
-    try:
-        html = (site / "index.html").read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as e:
-        return INCONNU, [f"INCONNU  index.html illisible : {e}"], None
-    contenu, ecarts = Lecture(html, site).lire()
-    ecarts += ecarts_contrat(contenu, contrat)
-    attendu = serialiser(contenu)
-    try:
-        actuel = (site / "contenu.json").read_text(encoding="utf-8")
-    except FileNotFoundError:
-        actuel = None
-        ecarts.append("ABSENT   site/contenu.json")
-    except (OSError, UnicodeDecodeError) as e:
-        return INCONNU, ecarts + [f"INCONNU  contenu.json illisible : {e}"], attendu
-    if actuel is not None and actuel != attendu:
-        diff = list(difflib.unified_diff(actuel.splitlines(), attendu.splitlines(), "contenu.json", "index.html", n=0, lineterm=""))
-        ecarts.append("DIVERGE  site/contenu.json ne rend plus index.html :\n" + "\n".join(diff[:30]))
-    return (ECART if ecarts else OK), ecarts, attendu
+    """(verdict, écarts, {fichier contenu.json: texte attendu}), toutes langues. Ne modifie rien."""
+    ecarts, attendus, contenus = [], {}, {}
+    for langue, dossier in LANGUES.items():
+        try:
+            html = (site / dossier / "index.html").read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as e:
+            return INCONNU, ecarts + [f"INCONNU  {dossier}index.html illisible : {e}"], {}
+        contenus[langue], lus = Lecture(html, site, langue).lire()
+        ecarts += [e + (f" — {dossier}index.html" if dossier else "") for e in lus + ecarts_contrat(contenus[langue], contrat)]
+        if dossier:
+            ecarts += ecarts_forme(contenus[LANGUE_SOURCE], contenus[langue], f"{dossier}contenu.json")
+        fichier = site / dossier / "contenu.json"
+        attendus[fichier] = attendu = serialiser(contenus[langue])
+        try:
+            actuel = fichier.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            actuel = None
+            ecarts.append(f"ABSENT   site/{dossier}contenu.json")
+        except (OSError, UnicodeDecodeError) as e:
+            return INCONNU, ecarts + [f"INCONNU  {dossier}contenu.json illisible : {e}"], {}
+        if actuel is not None and actuel != attendu:
+            diff = list(difflib.unified_diff(actuel.splitlines(), attendu.splitlines(), "contenu.json", "index.html", n=0, lineterm=""))
+            ecarts.append(f"DIVERGE  site/{dossier}contenu.json ne rend plus {dossier}index.html :\n" + "\n".join(diff[:30]))
+    return (ECART if ecarts else OK), ecarts, attendus
 
 
 def principal(site, ecrire, contrat=CONTRAT_APP):
-    verdict, ecarts, attendu = juger(site, contrat)
+    verdict, ecarts, attendus = juger(site, contrat)
     structurels = [e for e in ecarts if not e.startswith(("ABSENT", "DIVERGE"))]
-    if ecrire and attendu is not None and not structurels and verdict != INCONNU:
-        (site / "contenu.json").write_text(attendu, encoding="utf-8", newline="\n")
-        print("contenu.json réécrit depuis index.html")
+    if ecrire and attendus and not structurels and verdict != INCONNU:
+        for fichier, attendu in attendus.items():
+            fichier.write_text(attendu, encoding="utf-8", newline="\n")
+            print(f"site/{fichier.relative_to(site).as_posix()} réécrit depuis sa page")
         return OK
     for e in ecarts:
         print(e)
@@ -352,7 +393,14 @@ def selftest():
     with tempfile.TemporaryDirectory() as t:
         site = Path(t)
         (site / "c.jpg").write_bytes(b"x")
-        (site / "index.html").write_text(PAGE_TEST, encoding="utf-8")
+        (site / "en").mkdir()
+
+        def poser(html, en=None):
+            """L'accueil et sa traduction, dont pages-anglaises.py écrit les images depuis la racine."""
+            (site / "index.html").write_text(html, encoding="utf-8")
+            (site / "en" / "index.html").write_text(re.sub(r'src="(?![a-z]+:|/)', 'src="/', html if en is None else en), encoding="utf-8")
+
+        poser(PAGE_TEST)
         contenu, ecarts = Lecture(PAGE_TEST, site).lire()
         s = {x["id"]: x for x in contenu["sections"]}
         h, f = s.get("heros", {}), s.get("fonctions", {})
@@ -361,17 +409,17 @@ def selftest():
         verifie("sections dans l'ordre, masquée exclue, pied compris", list(s) == ["heros", "fonctions", "pied"])
         verifie("titre sans balise, insécable gardée", h.get("titre") == "La copro, enfin." and h.get("textes", [""])[0] == "Un texte\xa0!")
         verifie("texte décoratif écarté, rangée de liens hors des textes", h.get("textes") == ["Un texte\xa0!", "Précision."])
-        verifie("lien absolu", h.get("liens") == [{"texte": "Essayer →", "adresse": BASE + "demo.html"}])
+        verifie("lien absolu", h.get("liens") == [{"texte": "Essayer →", "adresse": ORIGINE + "demo.html"}])
         verifie("seule l'image déclarée part", h.get("images") == [{"id": "capture", "image": "c.jpg?v=1", "largeur": 10, "hauteur": 20, "description": "Une capture"}])
         verifie("surtitre, titre, texte de section", (f.get("surtitre"), f.get("titre"), f.get("textes")) == ("Fonctions", "Titre", ["Sous-titre"]))
         verifie("élément : titre et texte, décor exclu", el.get("demande") == {"id": "demande", "titre": "Demande", "textes": ["Trois temps."]})
         verifie("élément : étiquette de l'onglet, points", el.get("panneau") == {"id": "panneau", "etiquette": "Onglet A", "titre": "Panneau", "points": ["un", "deux"]})
-        verifie("élément lien : adresse, titre tiré du <b>", el.get("role") == {"id": "role", "titre": "Conseil", "adresse": BASE + "demo.html#cs", "textes": ["Bilan"]})
+        verifie("élément lien : adresse, titre tiré du <b>", el.get("role") == {"id": "role", "titre": "Conseil", "adresse": ORIGINE + "demo.html#cs", "textes": ["Bilan"]})
         verifie("points de section ; li d'élément et bloc hors exclus", f.get("points") == ["point de section"])
-        verifie("pied : <br> en espace, lien légal", s.get("pied") == {"id": "pied", "textes": ["Marque déposée"], "liens": [{"texte": "Mentions", "adresse": BASE + "mentions-legales.html"}]})
+        verifie("pied : <br> en espace, lien légal", s.get("pied") == {"id": "pied", "textes": ["Marque déposée"], "liens": [{"texte": "Mentions", "adresse": ORIGINE + "mentions-legales.html"}]})
 
-        def codes(html):
-            (site / "index.html").write_text(html, encoding="utf-8")
+        def codes(html, en=None):
+            poser(html, en)
             return sorted({e.split()[0] for e in juger(site, None)[1]})
 
         verifie("contenu.json absent → ABSENT", codes(PAGE_TEST) == ["ABSENT"])
@@ -383,8 +431,28 @@ def selftest():
         verifie("identifiant mal formé → ID", "ID" in codes(PAGE_TEST.replace('data-contenu="panneau"', 'data-contenu="Panneau A"')))
         verifie("élément sans titre → TITRE", "TITRE" in codes(PAGE_TEST.replace("<h3>Demande</h3>", "")))
         verifie("élément dans un élément → IMBRIQUE", "IMBRIQUE" in codes(PAGE_TEST.replace("<p>Trois temps.</p>", '<p data-contenu="x">Trois temps.</p>')))
+        # La traduction (coprofirst-site#243) : sa langue, ses adresses, la forme du français.
+        anglais = PAGE_TEST.replace("Trois temps.", "Three stages.")
+        poser(PAGE_TEST, anglais)
+        principal(site, ecrire=True, contrat=None)
+        en = json.loads((site / "en" / "contenu.json").read_text(encoding="utf-8"))
+        h = en["sections"][0]
+        verifie("traduction : langue, adresses de sa langue, image relative à son fichier",
+                (en["langue"], en["adresse"], h["liens"][0]["adresse"], h["images"][0]["image"]) == ("en", ORIGINE + "en/", ORIGINE + "en/demo.html", "../c.jpg?v=1"))
+        verifie("traduction de même forme → aucun écart", juger(site, None)[1] == [] and "Three stages." in json.dumps(en))
+        verifie("texte retiré de la traduction → FORME", "FORME" in codes(PAGE_TEST, anglais.replace("<p>Three stages.</p>", "")))
+        verifie("id changé dans la traduction → FORME", "FORME" in codes(PAGE_TEST, anglais.replace('data-contenu="panneau"', 'data-contenu="onglet"')))
+        verifie("point ajouté à la traduction → FORME", "FORME" in codes(PAGE_TEST, anglais.replace("<li>un</li>", "<li>one</li><li>two</li>")))
+        verifie("traduction dans un bloc data-fr, absent de la page anglaise → FORME",
+                "FORME" in codes(PAGE_TEST, re.sub(r"<article data-contenu=\"demande\">.*?</article>", "", anglais)))
+        poser(PAGE_TEST, anglais)
+        verifie("--ecrire refuse une traduction d'une autre forme", principal(site, ecrire=True, contrat=None) == OK
+                and (poser(PAGE_TEST, "<html><body></body></html>") or principal(site, ecrire=True, contrat=None)) == ECART
+                and "Three stages." in (site / "en" / "contenu.json").read_text(encoding="utf-8"))
+        (site / "en" / "index.html").unlink()
+        verifie("page traduite absente → INCONNU, jamais OK", juger(site, None)[0] == INCONNU)
         verifie("aucune section → VIDE", "VIDE" in codes("<html><body><footer><p>x</p></footer></body></html>"))
-        (site / "index.html").write_text(PAGE_TEST.replace("<h3>Demande</h3>", ""), encoding="utf-8")
+        poser(PAGE_TEST.replace("<h3>Demande</h3>", ""))
         avant = (site / "contenu.json").read_text(encoding="utf-8")
         verifie("--ecrire refuse une page fautive", principal(site, ecrire=True, contrat=None) == ECART and (site / "contenu.json").read_text(encoding="utf-8") == avant)
         (site / "index.html").unlink()
@@ -393,7 +461,7 @@ def selftest():
         contrat = {"heros": {"textes": 2, "elements": ()}, "fonctions": {"textes": 1, "elements": ("demande",)}}
 
         def contrat_sur(html):
-            (site / "index.html").write_text(html, encoding="utf-8")
+            poser(html)
             return [e for e in juger(site, contrat)[1] if e.startswith("CONTRAT")]
 
         def refuse(html, fragment):
@@ -405,10 +473,10 @@ def selftest():
         verifie("section requise retirée → CONTRAT", refuse(PAGE_TEST.replace('data-contenu="heros"', ""), "section heros : absent"))
         verifie("titre de l'élément perdu → CONTRAT", refuse(PAGE_TEST.replace("<h3>Demande</h3>", "<p>Demande</p>"), "fonctions/demande : plus de titre"))
         verifie("textes[1] déplacé → CONTRAT", refuse(PAGE_TEST.replace("Précision.", ""), "section heros : textes[1] absent"))
-        (site / "index.html").write_text(PAGE_TEST, encoding="utf-8")
+        poser(PAGE_TEST)
         principal(site, ecrire=True, contrat=None)
         avant = (site / "contenu.json").read_text(encoding="utf-8")
-        (site / "index.html").write_text(PAGE_TEST.replace('data-contenu="demande"', ""), encoding="utf-8")
+        poser(PAGE_TEST.replace('data-contenu="demande"', ""))
         verifie("--ecrire refuse un contenu qui perd un id requis", principal(site, ecrire=True, contrat=contrat) == ECART and (site / "contenu.json").read_text(encoding="utf-8") == avant)
     print("selftest : OK" if echecs == 0 else f"selftest : {echecs} ÉCHEC(S)")
     return 1 if echecs else 0

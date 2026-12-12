@@ -10,8 +10,9 @@
 # (coprofirst#3344), les formes écartées : « council » seul (la collectivité locale
 # au Royaume-Uni), « lobby », « survey » (aussi un questionnaire), « fob » sans
 # « access », « GM »… Ce contrôle les cherche dans tout ce que le site écrit en
-# anglais : les traductions de traductions/en.json (dont site/en/ est généré) et les
-# textes de l'image de partage (generer-image-partage.mjs).
+# anglais : les traductions de traductions/en.json (dont site/en/ est généré), les
+# textes de l'image de partage (generer-image-partage.mjs) et le contenu anglais de la
+# vitrine des apps (site/en/contenu.json, coprofirst-site#243) — absent, INCONNU.
 #
 # La règle de lecture est celle du serveur, aides_glossaire.formes_retirees (dépôt
 # coprofirst, api/tests/) : une forme admise qui CONTIENT la forme retirée
@@ -47,7 +48,7 @@ URL_SOURCE = (
 )
 RACINE = Path(__file__).resolve().parent.parent
 CATALOGUE = RACINE / "traductions" / "en.json"
-TEXTES_BRUTS = (RACINE / "scripts" / "generer-image-partage.mjs",)
+TEXTES_BRUTS = (RACINE / "scripts" / "generer-image-partage.mjs", RACINE / "site" / "en" / "contenu.json")
 FORMAT = 1
 OK, ECART, INCONNU = 0, 1, 2
 
@@ -113,7 +114,7 @@ def textes_anglais(catalogue: Path, bruts: tuple[Path, ...]) -> list[tuple[str, 
     textes = [(f"{catalogue.name} « {fr[:50]} »", en) for fr, en in traductions.items()]
     # Les unités gardées telles quelles sont servies telles quelles sur site/en/.
     textes += [(f"{catalogue.name} identique « {u[:50]} »", u) for u in donnees.get("identiques", [])]
-    return textes + [(f.name, lire(str(f))) for f in bruts]
+    return textes + [(f.relative_to(RACINE).as_posix() if f.is_relative_to(RACINE) else f.name, lire(str(f))) for f in bruts]
 
 
 def juger(liste: list[dict], textes: list[tuple[str, str]]) -> list[str]:
