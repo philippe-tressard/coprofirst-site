@@ -296,10 +296,12 @@ async function selftest() {
     inconnus += 1; muet ??= e.message;
     console.log(`  INCONNU ${libelle} → ${premier ? e.message : `non lancé (${muet})`}`);
   };
-  // Un faux navigateur : un script qui compte ses lancements, puis fait corps.
+  // Un faux navigateur : un script sh qui compte ses lancements, puis fait corps.
+  // q : un chemin entre apostrophes pour sh.
+  const q = (chemin) => `'${chemin.replaceAll("'", "'\\''")}'`;
   const faux = (nom, corps) => {
     const chemin = join(t, nom);
-    writeFileSync(chemin, `#!/bin/sh\necho x >> '${chemin}.lancements'\n${corps}\n`, { mode: 0o755 });
+    writeFileSync(chemin, `#!/bin/sh\necho x >> ${q(`${chemin}.lancements`)}\n${corps}\n`, { mode: 0o755 });
     return { chemin, lancements: () => (existsSync(`${chemin}.lancements`) ? readFileSync(`${chemin}.lancements`, 'utf8').split('\n').length - 1 : 0) };
   };
   const avecNavigateur = async (chemin, action) => {
@@ -322,13 +324,17 @@ async function selftest() {
     verdict('dossier sans page → INCONNU', await principal(join(t, 'vide')), 2);
     verdict('navigateur introuvable → INCONNU, jamais OK', await avecNavigateur(join(t, 'absent'), () => principal(join(t, '0'))), 2);
     // Muet à chaque lancement : relancé une fois, puis INCONNU — ni OK, ni écart.
-    const toujours = faux('toujours-muet', `${BUS}\nexec sleep 30`);
-    verdict('navigateur toujours muet → une relance, puis INCONNU', [await avecNavigateur(toujours.chemin, () => principal(join(t, '0'), 1500)), toujours.lancements()], [2, 2]);
+    const sansSh = process.platform === 'win32' ? 'faux navigateurs : scripts sh, pas sous Windows' : null;
+    if (sansSh) nonJuge('navigateur toujours muet → une relance, puis INCONNU', new Inconnu(sansSh));
+    else {
+      const toujours = faux('toujours-muet', `${BUS}\nexec sleep 30`);
+      verdict('navigateur toujours muet → une relance, puis INCONNU', [await avecNavigateur(toujours.chemin, () => principal(join(t, '0'), 1500)), toujours.lancements()], [2, 2]);
+    }
     // Le raté du runner : muet au premier lancement, puis le vrai navigateur — la page est jugée.
     const vrai = cheminNavigateur(RACINE);
     if (muet || !vrai) nonJuge('premier démarrage raté → relancé, puis jugé', new Inconnu(muet || 'aucun navigateur Chromium'));
     else {
-      const unefois = faux('rate-une-fois', `if [ ! -e '${join(t, 'rate')}' ]; then touch '${join(t, 'rate')}'; ${BUS}; exit 1; fi\nexec '${vrai}' "$@"`);
+      const unefois = faux('rate-une-fois', `if [ ! -e ${q(join(t, 'rate'))} ]; then touch ${q(join(t, 'rate'))}; ${BUS}; exit 1; fi\nexec ${q(vrai)} "$@"`);
       try { verdict('premier démarrage raté → relancé, puis jugé', [(await avecNavigateur(unefois.chemin, () => juger(join(t, '0'), 60))).ecarts, unefois.lancements()], [[], 2]); }
       catch (e) { nonJuge('premier démarrage raté → relancé, puis jugé', e); }
     }
