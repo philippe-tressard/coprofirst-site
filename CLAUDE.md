@@ -16,7 +16,7 @@ y renvoie. Le détail de chaque contrôle est dans l'**en-tête de son script**.
 | Vous avez modifié… | Lancer, puis committer le résultat |
 |---|---|
 | un CSS, un JS ou une capture | `python3 scripts/empreintes.py --ecrire` (cache de 4 h de Cloudflare) |
-| `site/index.html` (texte, empreinte, version) | `python3 scripts/contenu-accueil.py --ecrire` |
+| `site/index.html` (texte, empreinte, version) | `pages-anglaises.py --ecrire`, puis `python3 scripts/contenu-accueil.py --ecrire` |
 | un texte de l'accueil ou de la démo | sa traduction dans `traductions/en.json`, puis `python3 scripts/pages-anglaises.py --ecrire`, puis `contenu-accueil.py --ecrire` |
 | une page | avancer son `lastmod` dans `site/sitemap.xml` |
 | ajouté une page | la déclarer dans `sitemap.xml` et `llms.txt`, balises de tête recopiées d'une voisine |
