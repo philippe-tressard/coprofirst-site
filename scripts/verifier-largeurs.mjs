@@ -33,12 +33,15 @@
 // (la valeur remplace --sans, la police de texte du site).
 //
 // Verdicts (standards/04 §1) : 0 = conforme, 1 = écart, 2 = INCONNU — navigateur absent
-// ou muet, Node trop ancien, aucune page. Jamais OK faute d'avoir mesuré.
+// ou muet, Node trop ancien, aucune page. Jamais OK faute d'avoir mesuré. Un démarrage
+// raté du navigateur (port de débogage muet, processus arrêté) est relancé UNE fois, et
+// la sortie le dit ; un second raté rend INCONNU (coprofirst-site#231). Le selftest suit
+// les mêmes verdicts : un cas qu'il n'a pas pu juger est INCONNU (2), jamais ÉCHEC (1).
 //
 //   node scripts/verifier-largeurs.mjs              tout le site
 //   node scripts/verifier-largeurs.mjs --selftest   des pages jetables, justes et fausses
 import { spawn } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve, sep } from 'node:path';
@@ -90,8 +93,9 @@ function servir(site) {
 }
 
 // Le navigateur, piloté par son protocole de débogage : une session sur un onglet.
-async function ouvrir(executable) {
-  if (typeof WebSocket !== 'function') throw new Inconnu(`Node ${process.version} n'a pas de WebSocket natif (22 ou plus)`);
+// attente : le délai du port de débogage, en ms (ATTENTE ; le selftest l'abrège pour
+// un faux navigateur muet).
+async function ouvrir(executable, attente) {
   const profil = mkdtempSync(join(tmpdir(), 'largeurs-'));
   const options = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profil}`, '--no-first-run', '--disable-gpu',
     ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'];
@@ -100,14 +104,14 @@ async function ouvrir(executable) {
   try {
     const adresse = await new Promise((ok, echec) => {
       let journal = '';
-      const minuterie = setTimeout(() => echec(new Inconnu(`le navigateur n'a pas ouvert son port de débogage — ${journal.slice(-300)}`)), ATTENTE);
+      const minuterie = setTimeout(() => echec(new Inconnu(`le navigateur n'a pas ouvert son port de débogage — ${journal.slice(-300).trim()}`)), attente);
       processus.stderr.on('data', (d) => {
         journal += d;
         const m = journal.match(/DevTools listening on (ws:\/\/\S+)/);
         if (m) { clearTimeout(minuterie); ok(m[1]); }
       });
       processus.on('error', (e) => { clearTimeout(minuterie); echec(new Inconnu(`le navigateur ne se lance pas (${e.message})`)); });
-      processus.on('exit', (code) => { clearTimeout(minuterie); echec(new Inconnu(`le navigateur s'est arrêté (code ${code}) — ${journal.slice(-300)}`)); });
+      processus.on('exit', (code) => { clearTimeout(minuterie); echec(new Inconnu(`le navigateur s'est arrêté (code ${code}) — ${journal.slice(-300).trim()}`)); });
     });
     const prise = new WebSocket(adresse);
     await new Promise((ok, echec) => { prise.onopen = ok; prise.onerror = () => echec(new Inconnu('port de débogage injoignable')); });
@@ -156,6 +160,20 @@ async function ouvrir(executable) {
   } catch (e) { fermer(); throw e; }
 }
 
+// demarrer(executable, attente) — l'onglet d'ouvrir, relancé UNE fois si le démarrage
+// rate : Chromium n'ouvrait pas toujours son port sur le runner, et la CI virait au
+// rouge au hasard (coprofirst-site#231). Relancer est sans risque (standards/04 §20) :
+// rien n'a encore été mesuré, et le second essai part d'un profil neuf. Un raté pendant
+// les mesures, lui, n'est jamais relancé : il rend INCONNU.
+async function demarrer(executable, attente = ATTENTE) {
+  if (typeof WebSocket !== 'function') throw new Inconnu(`Node ${process.version} n'a pas de WebSocket natif (22 ou plus)`);
+  try { return await ouvrir(executable, attente); } catch (e) {
+    if (!(e instanceof Inconnu)) throw e;
+    console.log(`relance du navigateur, une seule fois — ${e.message}`);
+    return ouvrir(executable, attente);
+  }
+}
+
 // Dans la page. La barre : dessinée par la page, elle prend sa place dans la mise en
 // forme sur tous les systèmes (une barre flottante, celle de macOS, n'en prend pas).
 const POLICE = process.env.LARGEURS_POLICE ? `:root{--sans:${JSON.stringify(process.env.LARGEURS_POLICE)},sans-serif}` : '';
@@ -182,9 +200,10 @@ const MESURER = (barre, pied) => `(async () => {
   return mesure;
 })()`;
 
-// juger(site, pas) — { ecarts, pages, mesures, largeurs } ; lève Inconnu. pas : celui du
-// balayage, en px (PAS pour le site ; le selftest, qui vise des seuils, balaie plus large).
-async function juger(site, pas = PAS) {
+// juger(site, pas, attente) — { ecarts, pages, mesures, largeurs } ; lève Inconnu. pas :
+// celui du balayage, en px (PAS pour le site ; le selftest, qui vise des seuils, balaie
+// plus large). attente : celle du port de débogage (demarrer).
+async function juger(site, pas = PAS, attente = ATTENTE) {
   site = resolve(site);
   let pages;
   try { pages = fichiers(site, '.html'); } catch (e) { throw new Inconnu(`${site} illisible (${e.message})`); }
@@ -193,7 +212,7 @@ async function juger(site, pas = PAS) {
   if (!executable) throw new Inconnu('aucun navigateur Chromium (Chrome, Chromium, Edge, ou celui de Playwright) — variable NAVIGATEUR');
   const liste = largeurs(site, pas);
   const serveur = await servir(site);
-  const onglet = await ouvrir(executable).catch((e) => { serveur.close(); throw e; });
+  const onglet = await demarrer(executable, attente).catch((e) => { serveur.close(); throw e; });
   const ecarts = [], pieds = new Map();
   let mesures = 0, barreVue = 0;
   try {
@@ -233,9 +252,9 @@ async function juger(site, pas = PAS) {
   return { ecarts, pages: pages.length, mesures, largeurs: liste.length };
 }
 
-async function principal(site) {
+async function principal(site, attente) {
   try {
-    const { ecarts, pages, mesures, largeurs: nombre } = await juger(site);
+    const { ecarts, pages, mesures, largeurs: nombre } = await juger(site, PAS, attente);
     for (const e of ecarts) console.log(e);
     if (ecarts.length) { console.log(`verifier-largeurs : ${ecarts.length} écart(s)`); return 1; }
     console.log(`verifier-largeurs : OK (${pages} pages, ${nombre} largeurs de 320 à 1400 px, ${mesures} mesures, barre de ${BARRE} px dès ${SANS_BARRE} px)`);
@@ -262,32 +281,62 @@ async function selftest() {
     ['pied traduit sur deux lignes, pas le français', page('', 'footer nav{width:1300px;max-width:100%}'), ['PIED']],
     ['pied sur deux lignes dans les deux langues : admis', page('', 'footer nav{width:1300px;max-width:100%}'), [], page('', 'footer nav{width:1300px;max-width:100%}')],
   ];
-  let echecs = 0;
+  // Un cas que le navigateur n'a pas laissé juger est INCONNU, pas ÉCHEC : compté à
+  // part, il rend 2 (coprofirst-site#231 : un démarrage raté de Chromium rendait 1, comme
+  // un vrai défaut). Après lui, les cas qui ont besoin du navigateur ne sont pas lancés.
+  let echecs = 0, inconnus = 0, muet = null;
   const verdict = (libelle, obtenu, attendu) => {
     const ok = JSON.stringify(obtenu) === JSON.stringify(attendu);
     echecs += !ok;
     console.log(`  ${ok ? 'ok    ' : 'ÉCHEC '}  ${libelle} → ${JSON.stringify(obtenu)}`);
   };
+  const nonJuge = (libelle, e) => {
+    if (!(e instanceof Inconnu)) throw e;
+    const premier = muet === null;
+    inconnus += 1; muet ??= e.message;
+    console.log(`  INCONNU ${libelle} → ${premier ? e.message : `non lancé (${muet})`}`);
+  };
+  // Un faux navigateur : un script qui compte ses lancements, puis fait corps.
+  const faux = (nom, corps) => {
+    const chemin = join(t, nom);
+    writeFileSync(chemin, `#!/bin/sh\necho x >> '${chemin}.lancements'\n${corps}\n`, { mode: 0o755 });
+    return { chemin, lancements: () => (existsSync(`${chemin}.lancements`) ? readFileSync(`${chemin}.lancements`, 'utf8').split('\n').length - 1 : 0) };
+  };
+  const avecNavigateur = async (chemin, action) => {
+    const garde = process.env.NAVIGATEUR;
+    process.env.NAVIGATEUR = chemin;
+    try { return await action(); } finally { if (garde === undefined) delete process.env.NAVIGATEUR; else process.env.NAVIGATEUR = garde; }
+  };
+  const BUS = `echo '[ERROR:bus.cc(407)] Failed to connect to the bus' >&2`;  // le journal du raté du runner
   try {
     for (const [libelle, html, attendu, source = page('<p>Accueil.</p>')] of cas) {
       const site = join(t, String(cas.findIndex((c) => c[0] === libelle)));
       mkdirSync(join(site, 'en'), { recursive: true });
       writeFileSync(join(site, 'index.html'), source);
       writeFileSync(join(site, 'en', 'index.html'), html);  // la page traduite, dans son dossier de langue
-      let obtenu;
-      try { obtenu = [...new Set((await juger(site, 60)).ecarts.map((e) => e.split(/\s+/)[0]))]; }
-      catch (e) { if (!(e instanceof Inconnu)) throw e; obtenu = [`INCONNU : ${e.message}`]; }
-      verdict(libelle, obtenu, attendu);
+      if (muet) { nonJuge(libelle, new Inconnu(muet)); continue; }
+      try { verdict(libelle, [...new Set((await juger(site, 60)).ecarts.map((e) => e.split(/\s+/)[0]))], attendu); }
+      catch (e) { nonJuge(libelle, e); }
     }
     mkdirSync(join(t, 'vide'));
     verdict('dossier sans page → INCONNU', await principal(join(t, 'vide')), 2);
-    const garde = process.env.NAVIGATEUR;
-    process.env.NAVIGATEUR = join(t, 'absent');
-    verdict('navigateur introuvable → INCONNU, jamais OK', await principal(join(t, '0')), 2);
-    if (garde === undefined) delete process.env.NAVIGATEUR; else process.env.NAVIGATEUR = garde;
+    verdict('navigateur introuvable → INCONNU, jamais OK', await avecNavigateur(join(t, 'absent'), () => principal(join(t, '0'))), 2);
+    // Muet à chaque lancement : relancé une fois, puis INCONNU — ni OK, ni écart.
+    const toujours = faux('toujours-muet', `${BUS}\nexec sleep 30`);
+    verdict('navigateur toujours muet → une relance, puis INCONNU', [await avecNavigateur(toujours.chemin, () => principal(join(t, '0'), 1500)), toujours.lancements()], [2, 2]);
+    // Le raté du runner : muet au premier lancement, puis le vrai navigateur — la page est jugée.
+    const vrai = cheminNavigateur(RACINE);
+    if (muet || !vrai) nonJuge('premier démarrage raté → relancé, puis jugé', new Inconnu(muet || 'aucun navigateur Chromium'));
+    else {
+      const unefois = faux('rate-une-fois', `if [ ! -e '${join(t, 'rate')}' ]; then touch '${join(t, 'rate')}'; ${BUS}; exit 1; fi\nexec '${vrai}' "$@"`);
+      try { verdict('premier démarrage raté → relancé, puis jugé', [(await avecNavigateur(unefois.chemin, () => juger(join(t, '0'), 60))).ecarts, unefois.lancements()], [[], 2]); }
+      catch (e) { nonJuge('premier démarrage raté → relancé, puis jugé', e); }
+    }
   } finally { rmSync(t, { recursive: true, force: true }); }
-  console.log(echecs === 0 ? 'selftest : OK' : `selftest : ${echecs} ÉCHEC(S)`);
-  return echecs === 0 ? 0 : 1;
+  if (echecs) { console.log(`selftest : ${echecs} ÉCHEC(S)${inconnus ? `, ${inconnus} cas non jugé(s)` : ''}`); return 1; }
+  if (inconnus) { console.log(`selftest : INCONNU — ${inconnus} cas non jugé(s), rien n'est vert`); return 2; }
+  console.log('selftest : OK');
+  return 0;
 }
 
 const args = process.argv.slice(2);
