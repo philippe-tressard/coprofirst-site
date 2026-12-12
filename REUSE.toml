@@ -61,10 +61,10 @@ SPDX-FileCopyrightText = "2026 Philippe TRESSARD"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
 
 # Le JSON n'admet pas de commentaire : l'en-tête ne peut pas y vivre.
-# site/contenu.json : extrait de index.html par scripts/contenu-accueil.py.
+# site/contenu.json, site/en/contenu.json : extraits de leur index.html par scripts/contenu-accueil.py.
 # traductions/en.json : les textes anglais des pages de site/en/ (scripts/pages-anglaises.py).
 [[annotations]]
-path = [".claude/settings.json", ".claude/launch.json", "site/contenu.json", "traductions/en.json"]
+path = [".claude/settings.json", ".claude/launch.json", "site/contenu.json", "site/en/contenu.json", "traductions/en.json"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Philippe TRESSARD"
 SPDX-License-Identifier = "AGPL-3.0-or-later"

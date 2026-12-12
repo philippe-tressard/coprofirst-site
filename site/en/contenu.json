@@ -1,0 +1,495 @@
+{
+ "format": 1,
+ "adresse": "https://coprofirst.fr/en/",
+ "langue": "en",
+ "sections": [
+  {
+   "id": "heros",
+   "titre": "Your building, finally in order.",
+   "textes": [
+    "Reports tracked, documents filed, maintenance log kept, neighbours informed. Open-source software for French co-owned buildings (copropriétés), installed by your residence or hosted for it — on a computer and on a phone alike.",
+    "Installing it takes a Linux server with Docker. A paid, hosted offer is being considered. The application itself is in French."
+   ],
+   "points": [
+    "Signed images, amd64 and arm64",
+    "Data on the server you choose",
+    "AI off by default",
+    "REUSE-compliant licensing"
+   ],
+   "liens": [
+    {
+     "texte": "Open source · AGPL-3.0 →",
+     "adresse": "https://github.com/philippe-tressard/coprofirst"
+    },
+    {
+     "texte": "Try the demo →",
+     "adresse": "https://coprofirst.fr/en/demo.html"
+    },
+    {
+     "texte": "Install CoproFirst",
+     "adresse": "https://github.com/philippe-tressard/coprofirst/blob/main/deploiement/standard/LISEZMOI.md"
+    },
+    {
+     "texte": "Version 3.149.3 · 12/12/2026",
+     "adresse": "https://github.com/philippe-tressard/coprofirst/releases/tag/v3.149.3"
+    }
+   ],
+   "images": [
+    {
+     "id": "capture-ordinateur",
+     "image": "../captures/affaires-ordinateur.jpg?v=0db8d103",
+     "largeur": 1180,
+     "hauteur": 740,
+     "description": "The “Mes affaires” (My cases) screen of the CoproFirst demo on a computer, in French: the residence menu, the search box, the filters by type and by status, then the list of news items and cases."
+    },
+    {
+     "id": "capture-telephone",
+     "image": "../captures/affaires-telephone.jpg?v=020e8802",
+     "largeur": 390,
+     "hauteur": 780,
+     "description": "The same “Mes affaires” screen on a phone."
+    }
+   ]
+  },
+  {
+   "id": "fonctions",
+   "surtitre": "Features",
+   "titre": "Designed for the real life of a building",
+   "textes": [
+    "Every screen answers a question residents are already asking."
+   ],
+   "elements": [
+    {
+     "id": "demande",
+     "titre": "“What's happening with my request?”",
+     "textes": [
+      "Every case reads in three stages, which unfold one after the other."
+     ]
+    },
+    {
+     "id": "documents",
+     "titre": "Documents",
+     "textes": [
+      "Everyone reads what concerns them, according to their profile."
+     ]
+    },
+    {
+     "id": "point-syndic",
+     "titre": "The review meeting with the managing agent, minutes included",
+     "textes": [
+      "During the meeting, the co-owners' council takes the minutes case by case. Those present then approve them, each through a personal link."
+     ]
+    },
+    {
+     "id": "bilan-ag",
+     "titre": "Review for the general meeting",
+     "textes": [
+      "Average time by category, reminders sent to the managing agent, slowest contractors."
+     ]
+    },
+    {
+     "id": "badges",
+     "titre": "Access fobs",
+     "textes": [
+      "Request one, declare one, hand one to your tenant for the length of the lease."
+     ]
+    },
+    {
+     "id": "carnet",
+     "titre": "Maintenance log",
+     "textes": [
+      "Built from contracts and closed cases, with nothing typed twice."
+     ]
+    },
+    {
+     "id": "communaute",
+     "titre": "Community",
+     "textes": [
+      "Ideas, polls, classified ads — between residents."
+     ]
+    },
+    {
+     "id": "affiches",
+     "titre": "Hall notices",
+     "textes": [
+      "A PDF in the right format, ready to pin up."
+     ]
+    },
+    {
+     "id": "fil-courriels",
+     "titre": "An email thread becomes a case",
+     "textes": [
+      "A member of the co-owners' council forwards the thread they received: each message becomes a follow-up to the case, dated and signed by its author."
+     ]
+    },
+    {
+     "id": "telephone",
+     "titre": "On the web, on iPhone, soon on Android",
+     "textes": [
+      "In the browser, on a computer and on a phone alike, where CoproFirst installs under your residence's name and logo. On iPhone, iPad, Apple Watch and Apple TV, the app can also be downloaded from the App Store; the Android one is on its way."
+     ],
+     "points": [
+      "iPhone",
+      "iPhone Duo",
+      "iPad",
+      "Apple Watch",
+      "Apple TV"
+     ]
+    },
+    {
+     "id": "conservation",
+     "titre": "What is kept, and for how long",
+     "textes": [
+      "If the residence turns it on, a closed case loses its attachments and its authors' names after 2, 5 or 10 financial years depending on its category, and keeps its text. An account inactive for two years gets a warning, then is deleted."
+     ]
+    },
+    {
+     "id": "installations",
+     "titre": "One installation, one or several co-owned buildings",
+     "textes": [
+      "Each residence can have its own installation. A shared installation serves several, each in its own database, with its own files and legal texts, seeing nothing of the others."
+     ],
+     "points": [
+      "residence.example.com",
+      "75015-les-tilleuls.example.com",
+      "69003-le-parc.example.com"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pour-qui",
+   "surtitre": "Who it's for",
+   "titre": "A place for everyone",
+   "textes": [
+    "The application shows each person what concerns them — and nothing more."
+   ],
+   "elements": [
+    {
+     "id": "coproprietaire",
+     "etiquette": "Co-owner",
+     "titre": "Your property, your documents, your neighbours",
+     "textes": [
+      "Owner-occupier"
+     ],
+     "points": [
+      "Report a problem and follow it until it is resolved",
+      "Your residence's meeting minutes, co-ownership rules and property reports",
+      "Access fobs and car park remotes"
+     ]
+    },
+    {
+     "id": "copro-bailleur",
+     "etiquette": "Landlord",
+     "titre": "Let your flat without chasing after keys",
+     "textes": [
+      "Co-owner who lets their property"
+     ],
+     "points": [
+      "Leases, tenants, handover inventory and documents",
+      "Hand the access fobs to the tenant for the length of the lease, get them back when they leave",
+      "The building's news, just like an owner-occupier"
+     ]
+    },
+    {
+     "id": "mandataire",
+     "etiquette": "Letting agent",
+     "titre": "The agency finally has the right contact",
+     "textes": [
+      "Agency or property manager letting on behalf of a co-owner"
+     ],
+     "points": [
+      "Receive what the co-owners' council sends to landlords",
+      "Read, without acting in the owner's name: the co-owners' council can give them an extra role",
+      "An account in their own name, separate from the owner's"
+     ]
+    },
+    {
+     "id": "locataire",
+     "etiquette": "Tenant",
+     "titre": "Kept informed like any neighbour",
+     "textes": [
+      "Tenant"
+     ],
+     "points": [
+      "Outages, breakdowns and works in your block",
+      "The access fobs your landlord hands over to you",
+      "Ideas, polls and classified ads"
+     ]
+    },
+    {
+     "id": "aidant",
+     "etiquette": "Carer",
+     "titre": "Look out for a relative, without speaking for them",
+     "textes": [
+      "Carer for a resident"
+     ],
+     "points": [
+      "Read what is sent to the person you care for, for as long as they wish",
+      "The co-owners' council opens the delegation at their request, and they can withdraw it",
+      "The carer reads; they do not act on the person's behalf"
+     ]
+    },
+    {
+     "id": "conseil-syndical",
+     "etiquette": "Co-owners' council",
+     "titre": "Fewer reminders, more decisions",
+     "textes": [
+      "Co-owners' council"
+     ],
+     "points": [
+      "Tracking of open cases, by category and by block, exportable as a PDF",
+      "The review meeting with the managing agent: minutes taken live, approved by those present",
+      "The kanban board of ongoing matters and a review of the financial year, with figures, for the general meeting"
+     ]
+    },
+    {
+     "id": "syndic",
+     "etiquette": "Managing agent",
+     "titre": "Clear requests, in the right place",
+     "textes": [
+      "Managing agent"
+     ],
+     "points": [
+      "Cases vetted by the co-owners' council",
+      "Your email replies added to the case thread",
+      "The minutes of the meeting with the co-owners' council, to approve through a link"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ia",
+   "surtitre": "✨ AI assistant — optional",
+   "titre": "The assistant that reads the texts nobody reads",
+   "textes": [
+    "Co-ownership rules, contracts, email threads: it suggests, a person reviews and decides. Off until the residence turns it on."
+   ],
+   "points": [
+    "Off by default",
+    "Call limits, per month and per hour",
+    "Assisted text marked ✨",
+    "Your provider, your key"
+   ],
+   "elements": [
+    {
+     "id": "questions-reglement",
+     "titre": "Questions about the rules",
+     "textes": [
+      "Asked from the “Ma résidence” (My residence) screen, a reasoned answer: each extract it quotes is looked up in the text, and the screen says whether it was found there. An indicative opinion, not a legal document."
+     ]
+    },
+    {
+     "id": "resume-affaires",
+     "titre": "Summary of open cases",
+     "textes": [
+      "For the co-owners' council's tracking and the reminder to the managing agent: one or two sentences per case, drawn from everything in it, with no names at all."
+     ]
+    },
+    {
+     "id": "fusion-affaires",
+     "titre": "Merging related cases",
+     "textes": [
+      "Two reports about the same need? The assistant suggests the title and the description; the oldest case absorbs the others and stays open."
+     ]
+    },
+    {
+     "id": "synthese-affaire",
+     "titre": "Summary of a closed case",
+     "textes": [
+      "Charts in working days, a narrative, the difficulties, a suggested improvement. The co-owners' council approves it, and it joins the log."
+     ]
+    },
+    {
+     "id": "synthese-contrat",
+     "titre": "Contract summary",
+     "textes": [
+      "Contract, amendments, general terms: everything is read, and any file left unread is named."
+     ]
+    },
+    {
+     "id": "reponses-syndic",
+     "titre": "The managing agent's replies",
+     "textes": [
+      "The email received becomes a readable follow-up in the thread — the original stays available."
+     ]
+    },
+    {
+     "id": "reprise-description",
+     "titre": "A description to tidy up",
+     "textes": [
+      "For the co-owners' council, a suggestion appears under the field. Apply it, or ignore it: the choice is theirs."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "demo",
+   "surtitre": "Online demo",
+   "titre": "Try it without installing anything",
+   "textes": [
+    "A fictional residence, open to everyone — in French, like the application. Pick a role: its login details are published, and there is no account to create.",
+    "Fictional data, wiped every night. No email, WhatsApp message or call to the AI assistant is actually sent from it.",
+    "At demo.coprofirst.fr"
+   ],
+   "liens": [
+    {
+     "texte": "demo.coprofirst.fr",
+     "adresse": "https://demo.coprofirst.fr/auth/connexion"
+    }
+   ],
+   "elements": [
+    {
+     "id": "conseil-syndical",
+     "titre": "Co-owners' council",
+     "adresse": "https://coprofirst.fr/en/demo.html#conseil-syndical",
+     "textes": [
+      "Review of the financial year, contractors, notices"
+     ]
+    },
+    {
+     "id": "coproprietaire",
+     "titre": "Co-owner",
+     "adresse": "https://coprofirst.fr/en/demo.html#coproprietaire",
+     "textes": [
+      "Report, follow up, request an access fob"
+     ]
+    },
+    {
+     "id": "locataire",
+     "titre": "Tenant",
+     "adresse": "https://coprofirst.fr/en/demo.html#locataire",
+     "textes": [
+      "Outages, works, access fobs handed over"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "questions",
+   "surtitre": "Questions",
+   "titre": "Frequently asked questions",
+   "textes": [
+    "What people ask before installing CoproFirst in their residence."
+   ],
+   "elements": [
+    {
+     "id": "presentation",
+     "titre": "What is CoproFirst?",
+     "textes": [
+      "A web application for managing a French co-owned building (copropriété), on the side of the residents and of the co-owners' council (conseil syndical): reports tracked until they are resolved, documents filed by profile, a maintenance log, access fobs, a community for neighbours. It is open-source software, released under the AGPL-3.0-or-later licence. The application itself is in French."
+     ]
+    },
+    {
+     "id": "public",
+     "titre": "Who is it for?",
+     "textes": [
+      "The whole residence: co-owners who live there or let their property, tenants, letting agents, carers for a resident, the co-owners' council and the managing agent (syndic). Each person sees only what concerns them."
+     ]
+    },
+    {
+     "id": "cout",
+     "titre": "How much does CoproFirst cost?",
+     "textes": [
+      "The software is free of charge, with no licence fee: its code, its images and its installation archives are public, and its licence lets you use it, study it, modify it and redistribute it. The residence still pays for the server that hosts it and, if it turns it on, the AI assistant, billed by the provider it chooses, with its own key.",
+      "Installed from the published images, it starts in limited mode, with 5 active accounts, until its registration with the CoproFirst registry has been approved: see “How do I install it?”.",
+      "For a building that does not want to run a server, a paid, hosted offer is being considered: nothing is on sale yet."
+     ]
+    },
+    {
+     "id": "installation",
+     "titre": "How do I install it?",
+     "textes": [
+      "On a Linux server (amd64 or arm64) with Docker and Docker Compose (2.24 or later), from the images published for each version, behind HTTPS access, with an address to send email from. The step-by-step guide is in the repository, in French: installing CoproFirst.",
+      "An installation made from these images first runs in limited mode: 5 active accounts at most, not counting its two technical accounts, with no automatic updates and no registry services. Its operator registers it with the CoproFirst registry from the administration screens; once the registration is approved, the limit is lifted. Registration sends the contact details of the installation's administrator and, every night, a report on its state — never any resident's data.",
+      "One installation serves one co-owned building, or several: a shared installation gives each its own database, files and legal texts, seeing nothing of the others."
+     ],
+     "liens": [
+      {
+       "texte": "installing CoproFirst",
+       "adresse": "https://github.com/philippe-tressard/coprofirst/blob/main/deploiement/standard/LISEZMOI.md"
+      }
+     ]
+    },
+    {
+     "id": "competences",
+     "titre": "Do I need technical skills?",
+     "textes": [
+      "To install it, yes: administering a Linux server, running Docker containers on it and putting HTTPS access in front. To use it, no: it is a website, which anyone can install on their phone from the browser, and an iPhone app on the App Store — soon for Android."
+     ]
+    },
+    {
+     "id": "donnees",
+     "titre": "Where is the residence's data?",
+     "textes": [
+      "On the server chosen for it: the residence's own, which installs and hosts the application, or that of a host serving several co-owned buildings, each in its own database. The installation guide explains how to keep a backup copied off the machine."
+     ]
+    },
+    {
+     "id": "syndic",
+     "titre": "What about the managing agent?",
+     "textes": [
+      "CoproFirst is the tool of the residents and of the co-owners' council. The managing agent (syndic) receives requests vetted by the co-owners' council, and can reply simply by email: the reply is added to the case thread. After a meeting with the co-owners' council, the agent approves its minutes through a link."
+     ]
+    },
+    {
+     "id": "assistant-ia",
+     "titre": "Is the AI assistant compulsory?",
+     "textes": [
+      "No. It stays off until the residence turns it on, use by use, with a limit on calls. It suggests; a person reviews and decides, and any assisted text is marked ✨."
+     ]
+    },
+    {
+     "id": "essai",
+     "titre": "Can I try it before installing it?",
+     "textes": [
+      "Yes: the online demo opens a fictional residence under three public accounts — co-owners' council, co-owner, tenant — with no sign-up. Its data starts from scratch every night. The demo is in French."
+     ],
+     "liens": [
+      {
+       "texte": "the online demo",
+       "adresse": "https://coprofirst.fr/en/demo.html"
+      }
+     ]
+    },
+    {
+     "id": "editeur",
+     "titre": "Who publishes it?",
+     "textes": [
+      "Philippe Tressard, in a non-professional capacity. The code is public, and contributions are welcome: the GitHub repository."
+     ],
+     "liens": [
+      {
+       "texte": "the GitHub repository",
+       "adresse": "https://github.com/philippe-tressard/coprofirst"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pied",
+   "textes": [
+    "CoproFirst — Trademark application no. 5307183 · AGPL-3.0-or-later licence"
+   ],
+   "liens": [
+    {
+     "texte": "contact@coprofirst.fr",
+     "adresse": "mailto:contact@coprofirst.fr"
+    },
+    {
+     "texte": "Source code",
+     "adresse": "https://github.com/philippe-tressard/coprofirst"
+    },
+    {
+     "texte": "Legal notice (FR)",
+     "adresse": "https://coprofirst.fr/mentions-legales.html"
+    },
+    {
+     "texte": "Privacy (FR)",
+     "adresse": "https://coprofirst.fr/confidentialite.html"
+    }
+   ]
+  }
+ ]
+}

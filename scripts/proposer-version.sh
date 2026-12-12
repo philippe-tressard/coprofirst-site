@@ -7,9 +7,10 @@
 #
 # CoproFirst publie une dizaine de releases par jour : la mettre à jour à la main ne
 # tient pas le rythme. Lancé chaque heure par .github/workflows/version-produit.yml :
-#   1. part de main, lance `version-produit.py --ecrire` (page ET lastmod), puis
-#      `contenu-accueil.py --ecrire` : contenu.json est la projection de la page, et
-#      la CI refuse une page qu'il ne rend plus (coprofirst-site#42) ;
+#   1. part de main, lance `version-produit.py --ecrire` (page ET lastmod),
+#      `pages-anglaises.py --ecrire`, puis `contenu-accueil.py --ecrire` : chaque
+#      contenu.json est la projection de l'accueil de sa langue, et la CI refuse une
+#      page qu'il ne rend plus (coprofirst-site#42, #243) ;
 #   2. rien n'a changé → rien ; sinon un commit sur la branche du robot, BRANCHE ;
 #   3. la branche porte déjà exactement ce contenu → rien (pas une CI par heure pour
 #      rien) ; sinon elle est reconstruite depuis main et poussée (--force-with-lease :
@@ -135,10 +136,11 @@ proposer() {
   essayer git fetch -q origin main
   git switch -q -C "$BRANCHE" origin/main
   python3 scripts/version-produit.py --ecrire
-  python3 scripts/contenu-accueil.py --ecrire
   # La page anglaise est générée de l'accueil : sans ce geste, la PR « version »
   # serait rouge à chaque release (pages-anglaises.py, DIVERGE ; coprofirst-site#198).
   python3 scripts/pages-anglaises.py --ecrire
+  # Après elle : site/en/contenu.json est la projection de la page anglaise (#243).
+  python3 scripts/contenu-accueil.py --ecrire
   if git diff --quiet; then
     echo "proposer-version : l'accueil affiche déjà la dernière release — rien à proposer"
     return 0
@@ -211,7 +213,6 @@ selftest() {
     done
     printf '</section>\n</body></html>\n'
   } > "$t/clone/site/index.html"
-  python3 "$t/clone/scripts/contenu-accueil.py" --ecrire >/dev/null
   # Les pages anglaises du dépôt jetable : une démo, une 404 (pages_du_site.py,
   # PAGES_D_ERREUR), un sitemap qui liste les deux premières, et un catalogue qui
   # garde chaque texte tel quel (la traduction n'est pas le sujet ici).
@@ -225,6 +226,7 @@ selftest() {
     | python3 -c 'import json, sys; print(json.dumps({"identiques": list(json.load(sys.stdin)["en"]), "textes": {}}))' > "$t/catalogue.json"
   mv "$t/catalogue.json" "$t/clone/traductions/en.json"
   python3 "$t/clone/scripts/pages-anglaises.py" --ecrire >/dev/null
+  python3 "$t/clone/scripts/contenu-accueil.py" --ecrire >/dev/null  # après la page anglaise (#243)
   # Un run en attente tel que l'API le rend : relevé sur la PR coprofirst-site#82 le
   # 11/11/2026 (run 43006428811, champs lus par le filtre), commit remplacé par celui
   # du gh simulé. Le jeu inventé auparavant portait `status: action_required` : le
@@ -334,6 +336,9 @@ MOCK
   case "$(git -C "$t/origin.git" show "auto/version-produit:site/contenu.json")" in *"Version 1.2.0"*)
     echo "  ok      contenu.json suit la page" ;;
     *) echo "  ÉCHEC   contenu.json ne porte pas 1.2.0 : la CI de la PR refuserait la page"; echecs=$((echecs + 1)) ;; esac
+  case "$(git -C "$t/origin.git" show "auto/version-produit:site/en/contenu.json")" in *"Version 1.2.0"*)
+    echo "  ok      en/contenu.json suit la page anglaise (coprofirst-site#243)" ;;
+    *) echo "  ÉCHEC   en/contenu.json ne porte pas 1.2.0 : la CI de la PR refuserait la page"; echecs=$((echecs + 1)) ;; esac
   case "$(git -C "$t/origin.git" show "auto/version-produit:site/sitemap.xml")" in *"<lastmod>2026-01-01"*)
     echo "  ÉCHEC   lastmod de l'accueil pas avancé"; echecs=$((echecs + 1)) ;; *) echo "  ok      lastmod avancé" ;; esac
   # Une PR à jour mais sans ses checks (approbation ratée au passage précédent) est

@@ -16,8 +16,8 @@ y renvoie. Le détail de chaque contrôle est dans l'**en-tête de son script**.
 | Vous avez modifié… | Lancer, puis committer le résultat |
 |---|---|
 | un CSS, un JS ou une capture | `python3 scripts/empreintes.py --ecrire` (cache de 4 h de Cloudflare) |
-| `site/index.html` (texte, empreinte, version) | `python3 scripts/contenu-accueil.py --ecrire` |
-| un texte de l'accueil ou de la démo | sa traduction dans `traductions/en.json`, puis `python3 scripts/pages-anglaises.py --ecrire` |
+| `site/index.html` (texte, empreinte, version) | `pages-anglaises.py --ecrire`, puis `python3 scripts/contenu-accueil.py --ecrire` |
+| un texte de l'accueil ou de la démo | sa traduction dans `traductions/en.json`, puis `python3 scripts/pages-anglaises.py --ecrire`, puis `contenu-accueil.py --ecrire` |
 | une page | avancer son `lastmod` dans `site/sitemap.xml` |
 | ajouté une page | la déclarer dans `sitemap.xml` et `llms.txt`, balises de tête recopiées d'une voisine |
 | une couleur | `python3 scripts/verifier-css.py` (contrastes des quatre modes) |
@@ -131,7 +131,7 @@ refuse le dièse nu ; `--en-ligne` rend rouge un renvoi à un ticket supprimé).
   locataire) publiés par `site/demo.html`, repris de `api/app/demo/personnages.py` de
   CoproFirst ; l'administrateur n'en est pas un. `verifier-comptes-demo.py` les
   compare chaque jour.
-- **Les apps** lisent `site/contenu.json`, projection de `index.html` : un
+- **Les apps** lisent `site/contenu.json` et `en/contenu.json`, projections de l'accueil : un
   `data-contenu` ne se renomme ni ne se retire sans ticket dans coprofirst-ios et
   coprofirst-android (`CONTRAT_APP`). `confidentialite.html#t-application`, commune aux
   deux apps, est la politique que citent l'App Store et Google Play : une permission,
