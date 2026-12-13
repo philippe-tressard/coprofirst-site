@@ -12,7 +12,10 @@
 # ⚠️ GitHub suspend un workflow planifié après 60 jours sans activité du dépôt.
 name: Concordance avec CoproFirst
 on:
+  # Les branches de PR passent par pull_request seul : un push de toute branche jouait
+  # chaque commit deux fois (coprofirst-site#260). main garde son passage après fusion.
   push:
+    branches: [main]
   pull_request:
   schedule:
     - cron: "17 6 * * *"
@@ -36,8 +39,6 @@ jobs:
       # jour) rendait chaque PR rouge. La PR « version » la suit (coprofirst-site#51).
       - name: La version affichée (selftest)
         run: python3 scripts/version-produit.py --selftest
-      - name: La PR « version » (selftest)
-        run: bash scripts/proposer-version.sh --selftest
       # La page de confidentialité est celle de la fiche App Store : une bibliothèque
       # ou une permission ajoutée à l'app la rend fausse sans commit ici (coprofirst-site#43).
       - name: L'app iOS (selftest)

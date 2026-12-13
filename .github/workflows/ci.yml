@@ -5,7 +5,10 @@
 # Actions épinglées par SHA, outils par version : la CI se rejoue à l'identique.
 name: CI
 on:
+  # Les branches de PR passent par pull_request seul : un push de toute branche jouait
+  # chaque commit deux fois (coprofirst-site#260). main garde son passage après fusion.
   push:
+    branches: [main]
   pull_request:
 
 permissions:
