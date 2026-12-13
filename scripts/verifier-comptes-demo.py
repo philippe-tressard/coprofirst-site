@@ -8,7 +8,9 @@
 # La page recopie à la main les identifiants et mots de passe de
 # `api/app/demo/personnages.py` de CoproFirst (dépôt public, branche main). Si
 # l'application change un compte, la page devient fausse sans que rien d'autre ne
-# le signale : ce contrôle compare les deux, compte par compte.
+# le signale : ce contrôle compare les deux, compte par compte. Et le NOMBRE de ces
+# comptes, que l'accueil, llms.txt et les pages anglaises écrivent en lettres
+# (« trois comptes publics », coprofirst-site#258) : LIEUX_NOMBRE.
 #
 # Pourquoi en CI et pas en pre-commit : la source vit dans un AUTRE dépôt, et la
 # dérive naît là-bas. Un pre-commit ne la verrait qu'au prochain commit du site, et
@@ -29,6 +31,7 @@
 #         python3 scripts/verifier-comptes-demo.py --selftest
 import argparse
 import ast
+import re
 import sys
 import tempfile
 from html.parser import HTMLParser
@@ -187,6 +190,25 @@ def comparer(source: dict[str, str], page: dict[str, str]) -> list[str]:
     return ecarts
 
 
+# Le nombre de comptes publics, en lettres : chaque lieu le dit, et aucun autre nombre.
+EN_LETTRES = {2: ("deux", "two"), 3: ("trois", "three"), 4: ("quatre", "four"), 5: ("cinq", "five")}
+LIEUX_NOMBRE = ("index.html", "llms.txt", "demo.html", "en/index.html", "en/demo.html")
+
+
+def ecarts_nombre(n: int, textes: dict[str, str]) -> list[str]:
+    """Fonction PURE : {lieu: texte} → un écart par ligne."""
+    if n not in EN_LETTRES:
+        return [f"NOMBRE   {n} comptes publics : aucune écriture en lettres (EN_LETTRES)"]
+    ecarts = []
+    for lieu, texte in textes.items():
+        mot = EN_LETTRES[n][lieu.startswith("en/")]
+        vus = re.findall(r"(\w+) public accounts" if lieu.startswith("en/") else r"(\w+) comptes publics", texte)
+        if not vus:
+            ecarts.append(f"NOMBRE   site/{lieu} ne dit plus « {mot} … » : le retirer de LIEUX_NOMBRE, ou le redire")
+        ecarts += [f"NOMBRE   site/{lieu} : « {v} », la démo en a {n} (« {mot} »)" for v in vus if v != mot]
+    return ecarts
+
+
 # ── Autotest ────────────────────────────────────────────────────────────────────
 
 
@@ -264,6 +286,16 @@ def selftest() -> int:
          reelle.replace(f"<code>{adresse}</code>", "<code>autre@demo.coprofirst.fr</code>", 1), "EN TROP MANQUE"),
     ]
     echecs = 0
+    textes = {"index.html": "sous trois comptes publics", "en/demo.html": "three public accounts"}
+    for nom, n, t, attendu in (
+            ("nombre conforme", 3, textes, ""), ("un compte de plus", 4, textes, "NOMBRE NOMBRE"),
+            ("lieu muet", 3, {**textes, "llms.txt": "des comptes"}, "NOMBRE"),
+            ("nombre hors table", 9, textes, "NOMBRE"),
+            ("pages réelles", 3, {l: (RACINE / "site" / l).read_text(encoding="utf-8") for l in LIEUX_NOMBRE}, "")):
+        obtenu = " ".join(e.split()[0] for e in ecarts_nombre(n, t))
+        echecs += obtenu != attendu
+        print(f"  {'ok   ' if obtenu == attendu else 'ÉCHEC'}   {nom} : «{obtenu}»"
+              + ("" if obtenu == attendu else f", attendu «{attendu}»"))
     for nom, src, page, attendu in cas:
         obtenu = _verdict(src, page)
         echecs += obtenu != attendu
@@ -300,10 +332,15 @@ def main() -> int:
     except Illisible as e:
         print(f"INCONNU : {e} — rien n'a été comparé")
         return INCONNU
-    ecarts = comparer(source, page)
+    try:
+        textes = {lieu: lire(str(RACINE / "site" / lieu)) for lieu in LIEUX_NOMBRE}
+    except Illisible as e:
+        print(f"INCONNU : {e} — le nombre de comptes n'a pas été comparé")
+        return INCONNU
+    ecarts = comparer(source, page) + ecarts_nombre(len(source), textes)
     if ecarts:
         print("\n".join(ecarts))
-        print(f"verifier-comptes-demo : {len(ecarts)} écart(s) — corriger site/demo.html "
+        print(f"verifier-comptes-demo : {len(ecarts)} écart(s) — corriger site/ "
               f"d'après {options.source}")
         return ECART
     print(f"verifier-comptes-demo : OK ({len(page)} comptes, source : {options.source})")
