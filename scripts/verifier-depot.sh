@@ -129,6 +129,35 @@ juger_rythme() {
   return 0
 }
 
+# juger_workflows <racine> — fonction PURE (coprofirst-site#260) : un commit de branche
+# de PR ne joue chaque workflow qu'une fois. Un workflow qui écoute pull_request ne
+# porte pas un push sans branches (il jouait deux fois chaque commit). Et un selftest
+# que scripts/controles.sh lance déjà (la CI joue controles.sh --selftest) ne se
+# rejoue pas dans un workflow, sauf PRÉALABLE déclaré : le robot de version rejoue le
+# sien avant d'agir, dans un passage planifié où controles.sh ne tourne pas. Une
+# exception qui ne sert plus fait échouer.
+PREALABLES='version-produit.yml:proposer-version.sh'
+juger_workflows() {
+  local r="$1" f nom s e
+  for f in "$r"/.github/workflows/*.yml; do
+    [ -f "$f" ] || continue
+    nom=${f##*/}
+    if grep -q '^  pull_request:' "$f" && grep -A1 '^  push:' "$f" | sed -n 2p | grep -qv '^    branches:'; then
+      echo "DECLENCHE .github/workflows/$nom (push sans branches et pull_request : deux passages par commit de PR — push: branches: [main])"
+    fi
+    for s in $(grep -oE 'scripts/[a-z_.-]+ --selftest' "$f" | sed 's/ --selftest//; s|scripts/||'); do
+      [ "$s" != controles.sh ] && grep -qF "scripts/$s" "$r/scripts/controles.sh" || continue
+      [[ " $PREALABLES " == *" $nom:$s "* ]] \
+        || echo "DOUBLON  .github/workflows/$nom (scripts/$s --selftest : scripts/controles.sh le lance déjà)"
+    done
+  done
+  for e in $PREALABLES; do
+    grep -qF "scripts/${e#*:} --selftest" "$r/.github/workflows/${e%%:*}" 2>/dev/null \
+      || echo "DOUBLON  $e (préalable déclaré qui ne sert plus : le retirer de PREALABLES)"
+  done
+  return 0
+}
+
 # ipv4_publiques <chemin> — fonction PURE : chaque adresse IPv4 qui n'est ni de boucle
 # locale, ni privée (RFC 1918), ni 0.0.0.0. Une adresse publique dans ce dépôt public
 # désigne une machine — l'origine du site derrière Cloudflare, par exemple : la cible
@@ -327,6 +356,18 @@ selftest() {
   attendre "DEPENDANCES " juger_dependances recopie
   printf 'reuse==1\n' > "complet/.github/requirements-ci.txt"
   attendre "DEPENDANCES " juger_dependances complet
+  # Déclencheurs et selftests rejoués (coprofirst-site#260).
+  mkdir -p wf/scripts wf/.github/workflows
+  printf 'bash scripts/proposer-version.sh --selftest\nbash scripts/a.sh --selftest\n' > wf/scripts/controles.sh
+  printf 'on:\n  push:\n    branches: [main]\n  pull_request:\n  run: bash scripts/controles.sh --selftest\n' > wf/.github/workflows/ci.yml
+  printf 'on:\n  schedule:\njobs:\n  run: bash scripts/proposer-version.sh --selftest\n' > wf/.github/workflows/version-produit.yml
+  attendre "" juger_workflows wf
+  printf 'on:\n  push:\n  pull_request:\n  run: bash scripts/b.sh --selftest\n' > wf/.github/workflows/x.yml
+  attendre "DECLENCHE " juger_workflows wf
+  printf 'on:\n  pull_request:\n  run: bash scripts/a.sh --selftest\n' > wf/.github/workflows/x.yml
+  attendre "DOUBLON " juger_workflows wf
+  printf 'on:\n  schedule:\n' > wf/.github/workflows/version-produit.yml; rm wf/.github/workflows/x.yml
+  attendre "DOUBLON " juger_workflows wf
   # Branchement des contrôles (coprofirst-site#130).
   mkdir -p "branche/scripts" "branche/.github/workflows"
   : > "branche/scripts/verifier-a.sh"; : > "branche/scripts/verifier-b.py"
@@ -361,7 +402,7 @@ nb=$(git ls-files | wc -l)
 ecarts=$(git ls-files -s | while read -r mode _ _ f; do
            juger_fichier "$f" "$mode"; juger_longueur "$f"
            [[ "$f" == site/* && -f "$f" ]] && juger_publie "$f"
-         done; juger_site; juger_csp "$(csp_du_caddyfile)"; juger_dependances "$racine"; juger_branchement "$racine"; juger_consignes "$racine"; juger_rythme .github/workflows/version-produit.yml; git ls-files | juger_declares)
+         done; juger_site; juger_csp "$(csp_du_caddyfile)"; juger_dependances "$racine"; juger_branchement "$racine"; juger_consignes "$racine"; juger_workflows "$racine"; juger_rythme .github/workflows/version-produit.yml; git ls-files | juger_declares)
 if [ -n "$ecarts" ]; then
   echo "$ecarts"
   echo "verifier-depot : $(echo "$ecarts" | wc -l) écart(s) sur $nb fichiers"
