@@ -154,7 +154,9 @@ deployer() {
     echo $commit > $DISTANT.nouveau/COMMIT
     rm -rf $DISTANT && mv $DISTANT.nouveau $DISTANT
     cd $DISTANT && docker compose -f deploiement/compose.yaml up -d --build --remove-orphans
-    docker image prune -f >/dev/null" < "$archive"
+    docker image inspect coprofirst-site:courant --format '{{index .Config.Labels \"fr.coprofirst.projet\"}}' | grep -qx coprofirst-site \\
+      || echo '⚠️ image sans étiquette fr.coprofirst.projet : la purge ne nettoie plus rien'
+    docker image prune -f --filter label=fr.coprofirst.projet=coprofirst-site >/dev/null" < "$archive"
 }
 
 # verifier_avis — avis.json n'est pas dans le commit : on compare ce que le conteneur
