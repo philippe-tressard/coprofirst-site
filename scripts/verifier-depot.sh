@@ -135,7 +135,8 @@ juger_rythme() {
 # que scripts/controles.sh lance déjà (la CI joue controles.sh --selftest) ne se
 # rejoue pas dans un workflow, sauf PRÉALABLE déclaré : le robot de version rejoue le
 # sien avant d'agir, dans un passage planifié où controles.sh ne tourne pas. Une
-# exception qui ne sert plus fait échouer.
+# exception qui ne sert plus fait échouer. Lit les deux écritures de « on: », en bloc
+# et en liste sur une ligne ; une table en ligne (on: {push: …}) n'est pas lue.
 PREALABLES='version-produit.yml:proposer-version.sh'
 juger_workflows() {
   local r="$1" f nom s e
@@ -144,6 +145,8 @@ juger_workflows() {
     nom=${f##*/}
     if grep -q '^  pull_request:' "$f" && grep -A1 '^  push:' "$f" | sed -n 2p | grep -qv '^    branches:'; then
       echo "DECLENCHE .github/workflows/$nom (push sans branches et pull_request : deux passages par commit de PR — push: branches: [main])"
+    elif grep -qE '^on: *\[.*\bpush\b' "$f" && grep -qE '^on: *\[.*\bpull_request\b' "$f"; then
+      echo "DECLENCHE .github/workflows/$nom (on: [push, pull_request] : deux passages par commit de PR — push: branches: [main])"
     fi
     for s in $(grep -oE 'scripts/[a-z_.-]+ --selftest' "$f" | sed 's/ --selftest//; s|scripts/||'); do
       [ "$s" != controles.sh ] && grep -qF "scripts/$s" "$r/scripts/controles.sh" || continue
@@ -363,6 +366,8 @@ selftest() {
   printf 'on:\n  schedule:\njobs:\n  run: bash scripts/proposer-version.sh --selftest\n' > wf/.github/workflows/version-produit.yml
   attendre "" juger_workflows wf
   printf 'on:\n  push:\n  pull_request:\n  run: bash scripts/b.sh --selftest\n' > wf/.github/workflows/x.yml
+  attendre "DECLENCHE " juger_workflows wf
+  printf 'on: [pull_request, push]\n' > wf/.github/workflows/x.yml
   attendre "DECLENCHE " juger_workflows wf
   printf 'on:\n  pull_request:\n  run: bash scripts/a.sh --selftest\n' > wf/.github/workflows/x.yml
   attendre "DOUBLON " juger_workflows wf
