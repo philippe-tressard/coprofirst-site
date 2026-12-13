@@ -19,7 +19,8 @@
 # Et, par son module scripts/regles-site.sh, ce que la page publiée doit à la loi et à
 # ses visiteurs (standards/14 §3, §4, §9) :
 #   - les pages Mentions légales et Confidentialité existent ;
-#   - chaque page du site y renvoie, sans lien mort (`href="#"`), avec le même pied ;
+#   - chaque page du site y renvoie, sans lien mort (`href="#"`), avec le même pied et
+#     la même partie commune d'en-tête (marque, bouton de thème) ;
 #   - aucune ressource chargée depuis un autre site (police, script, traceur) : ni par
 #     une page, ni par une feuille de style, ni par un script, ni par un SVG ; et la
 #     politique de sécurité du contenu (CSP) du Caddyfile ne nomme que le site ;

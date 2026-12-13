@@ -104,10 +104,30 @@ juger_page() {
 # pied <chemin> — le pied de page, sans la marque de la page courante.
 pied() { sed -n '/<footer>/,/<\/footer>/p' "$1" | sed 's/ aria-current="page"//'; }
 
+# entete <chemin> — la partie commune de l'en-tête (coprofirst-site#263) : le lien de
+# marque, adresses neutralisées (404.html les écrit en absolu), et le bouton de thème.
+# La navigation diffère à dessein (sommaire de l'accueil, lien « English » de l'accueil
+# et de la démo) : elle n'est pas comparée.
+entete() {
+  local h; h=$(sed -n '/<header>/,/<\/header>/p' "$1" | tr '\n' ' ')
+  # Jusqu'au premier </a> : la marque s'écrive-t-elle sur une ligne ou sur plusieurs.
+  grep -oE '<a class="marque"([^<]|<[^/]|</[^a])*</a>' <<< "$h" | sed -E 's/ (href|src)="[^"]*"//g; s/> +/>/g; s/ +</</g'
+  grep -o '<button class="btn-theme".*</svg></button>' <<< "$h"
+}
+
+# juger_communs <page> <référence> — fonction PURE : la page porte le même pied et la
+# même partie commune d'en-tête que la référence de son dossier.
+juger_communs() {
+  [ "$(pied "$1")" = "$(pied "$2")" ] || echo "PIED     $1 (pied de page différent de $2)"
+  grep -q 'class="marque"' <<< "$(entete "$1")" || echo "ENTETE   $1 (pas de lien de marque dans <header>)"
+  [ "$(entete "$1")" = "$(entete "$2")" ] || echo "ENTETE   $1 (marque ou bouton de thème différent de $2)"
+  return 0
+}
+
 # juger_site — les pages obligatoires existent, chaque page est conforme, et toutes
-# portent le même pied de page (un site statique sans build le recopie : ce contrôle
-# empêche les copies de diverger). Un pied par langue : les pages d'un dossier
-# (site/, site/en/ — générées par pages-anglaises.py) se comparent entre elles.
+# portent le même pied et la même partie commune d'en-tête (un site statique sans build
+# les recopie : ce contrôle empêche les copies de diverger). Par langue : les pages d'un
+# dossier (site/, site/en/ — générées par pages-anglaises.py) se comparent entre elles.
 juger_site() {
   local f ref="" dossier=""
   for f in site/mentions-legales.html site/confidentialite.html; do
@@ -117,12 +137,31 @@ juger_site() {
     [ -f "$f" ] || continue
     juger_page "$f"
     if [ "$(dirname "$f")" != "$dossier" ]; then dossier=$(dirname "$f"); ref="$f"
-    elif [ "$(pied "$f")" != "$(pied "$ref")" ]; then echo "PIED     $f (pied de page différent de $ref)"; fi
+    else juger_communs "$f" "$ref"; fi
   done
 }
 
 # selftest_site — les cas des règles ci-dessus, dans le dossier jetable de selftest().
 selftest_site() {
+  # Pied et en-tête communs (coprofirst-site#263) : la navigation peut différer, pas le
+  # bouton de thème, la marque ni le pied.
+  local bouton='<button class="btn-theme" type="button" data-bascule-theme><svg class="i-soleil"></svg><svg class="i-lune"></svg></button>'
+  local marque='<a class="marque" href="./" aria-label="Accueil">'
+  haut() { printf '<header>\n%s\n<img src="%s" alt="">\nCoproFirst\n</a>\n<nav>%s%s</nav>\n</header>\n<footer>%s</footer>\n' "${3:-$marque}" "${4:-logo.svg}" "$1" "$bouton" "$2"; }
+  haut '<a href="#x">X</a>' 'pied' > ref.html
+  haut '<a href="en/">English</a>' 'pied' '<a class="marque" href="/" aria-label="Accueil">' /logo.svg > autre-nav.html
+  haut '' 'pied' | sed 's/i-lune/i-nuit/' > autre-bouton.html
+  haut '' 'pied' '<a class="marque" href="./" aria-label="Retour">' > autre-marque.html
+  haut '' 'autre pied' > autre-pied.html
+  haut '' 'pied' '<a class="logo" href="./">' > sans-marque.html
+  attendre "" juger_communs autre-nav.html ref.html
+  attendre "ENTETE " juger_communs autre-bouton.html ref.html
+  attendre "ENTETE " juger_communs autre-marque.html ref.html
+  attendre "PIED " juger_communs autre-pied.html ref.html
+  attendre "ENTETE ENTETE " juger_communs sans-marque.html ref.html
+  awk '/class="marque"/ { printf "%s", $0; next } /<img/ { printf "%s", $0; next } /^CoproFirst$/ { printf "%s", $0; next } 1' \
+    autre-nav.html > une-ligne.html # la même marque, écrite sur une ligne
+  attendre "" juger_communs une-ligne.html ref.html
   # Règles d'une page publiée
   local theme='<script src="theme.js?v=1"></script><button data-bascule-theme></button>'
   local liens='<a href="mentions-legales.html">M</a><a href="confidentialite.html">C</a>'"$theme"

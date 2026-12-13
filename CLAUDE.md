@@ -63,7 +63,7 @@ refuse le dièse nu ; `--en-ligne` rend rouge un renvoi à un ticket supprimé).
   `404.html`), feuilles `commun.css`, `document.css`, `accueil.css`, scripts
   `theme.js`, `accueil.js`, `demo.js`. Aucun script en ligne : la CSP n'admet que
   `'self'`. L'en-tête et le pied se recopient dans chaque page (`verifier-depot.sh`
-  exige des pieds identiques).
+  les compare, navigation exceptée).
 - **Anglais** (02/12/2026, coprofirst-site#198) : `site/en/` (accueil, démo, 404 servie
   sous `/en/`) est **généré**, jamais retouché ; les avis n'y sont pas. Pas d'autre langue
   tant que l'application n'est qu'en français.
