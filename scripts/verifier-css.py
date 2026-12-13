@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Philippe TRESSARD
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""verifier-css.py — trois règles des feuilles de style que l'œil laisse passer.
+"""verifier-css.py — quatre règles des feuilles de style que l'œil laisse passer.
 
 1. CONTRASTES. Les couleurs sont des jetons de commun.css,
    redéfinis par le thème clair et par « contraste élevé » (prefers-contrast:
@@ -19,6 +19,11 @@
 
 3. FLOU. Un matériau translucide (backdrop-filter) a son
    repli plein sous « transparence réduite » (prefers-reduced-transparency).
+
+4. ORPHELINS (coprofirst-site#264). Toute classe d'un sélecteur est posée par une
+   page (attribut class) ou par un script du site (une chaîne : classList, querySelector),
+   et tout jeton défini (--x:) est lu (var(--x)) par une feuille, une page ou un script.
+   `.btn-or`, `--bleu-nuit` et `--pa-ia` dormaient ainsi dans commun.css.
 
   python3 scripts/verifier-css.py            0 conforme, 1 écart, 2 INCONNU
   python3 scripts/verifier-css.py --selftest
@@ -153,6 +158,34 @@ def ecarts_transparence(css: str, nom: str) -> list:
             "reduce) qui pose backdrop-filter:none" for s in sorted(floutes - replis)]
 
 
+RE_CHAINE = re.compile(r"""(["'`])((?:\\.|(?!\1).)*)\1""", re.S)
+RE_CLASSE = re.compile(r"\.(-?[A-Za-z_][\w-]*)")
+RE_DEFINI = re.compile(r"(?<![\w-])(--[\w-]+)\s*:")
+RE_LU = re.compile(r"var\(\s*(--[\w-]+)")
+
+
+def ecarts_orphelins(css: str, pages: list, scripts: list) -> list:
+    """Classes de sélecteur que rien ne pose, jetons définis que rien ne lit.
+    css : les feuilles mises bout à bout ; pages, scripts : leurs textes."""
+    css = RE_COMMENTAIRE.sub("", css)
+    selecteurs = " ".join(sel for sel, _ in RE_REGLE.findall(css))
+    selecteurs = re.sub(r"\[[^\]]*\]", "", selecteurs)  # [href$=".pdf"] n'est pas une classe
+    poses = set()
+    for p in pages:
+        for valeur in re.findall(r'class="([^"]*)"', p):
+            poses.update(valeur.split())
+    for js in scripts:
+        #  Les commentaires d'abord : leur apostrophe (« l'onglet ») ouvrirait une chaîne.
+        js = re.sub(r"(?m)(^|[^:\\'\"])//.*$", r"\1", RE_COMMENTAIRE.sub("", js))
+        for _, chaine in RE_CHAINE.findall(js):
+            poses.update(re.findall(r"[\w-]+", chaine))
+    classes = set(RE_CLASSE.findall(selecteurs))
+    lus = set(RE_LU.findall(css + "".join(pages) + "".join(scripts)))
+    definis = set(RE_DEFINI.findall(css))
+    return ([f"ORPHELIN   .{c} : aucune page ni aucun script ne pose cette classe" for c in sorted(classes - poses)]
+            + [f"ORPHELIN   {j} : jeton défini, jamais lu par var()" for j in sorted(definis - lus)])
+
+
 def feuilles(site: Path):
     """(nom, texte) de chaque feuille du site, et des <style> des pages."""
     for f in sorted(site.glob("*.css")):
@@ -167,9 +200,15 @@ def juger(site: Path) -> list:
     if not commun.is_file():
         raise Inconnu(f"{commun} introuvable")
     ecarts = ecarts_contrastes(commun.read_text(encoding="utf-8"))
+    textes = []
     for nom, texte in feuilles(site):
         ecarts += ecarts_survol_appui(texte, nom) + ecarts_transparence(texte, nom)
-    return ecarts
+        textes.append(texte)
+    lire = lambda motif: [f.read_text(encoding="utf-8") for f in sorted(site.glob(motif))]
+    pages = lire("*.html") + lire("*/*.html")
+    if not pages:
+        raise Inconnu(f"aucune page dans {site}")
+    return ecarts + ecarts_orphelins("".join(textes), pages, lire("*.js"))
 
 
 def selftest() -> list:
@@ -209,6 +248,21 @@ def selftest() -> list:
     repli = "@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){header{backdrop-filter:none}}"
     if ecarts_transparence(flou + repli, "t"):
         echecs.append("flou : le repli (condition double) est refusé à tort")
+    #  Orphelins (coprofirst-site#264).
+    css = (":root{--a:#000;--b:#fff}.p{color:var(--a)}.v{color:var(--b)}.q:not(.r){}.s[href$=\".pdf\"]{}"
+           "@media (x){.t{}}.u{transition:opacity .2s}")
+    pages = ['<p class="p q">', '<i class="s v">']
+    scripts = ["// l'onglet\nel.classList.add('r'); q('.t'); // d'abord"]
+    if ecarts_orphelins(css, pages + ['<b class="u">'], scripts):
+        echecs.append("orphelins : des classes posées (page, script, :not, @media) sont refusées à tort"
+                      + str(ecarts_orphelins(css, pages + ['<b class="u">'], scripts)))
+    if not any(".u " in e for e in ecarts_orphelins(css, pages, scripts)):
+        echecs.append("orphelins : une classe que rien ne pose (.u) n'est pas refusée")
+    if not any("--b " in e for e in ecarts_orphelins(css.replace("var(--b)", "red"), pages, scripts)):
+        echecs.append("orphelins : un jeton jamais lu (--b) n'est pas refusé")
+    if any("--b " in e for e in ecarts_orphelins(css.replace("var(--b)", "red"), pages,
+                                                  scripts + ["s.setProperty('x','var(--b)')"])):
+        echecs.append("orphelins : un jeton lu par un script est refusé à tort")
     return echecs
 
 

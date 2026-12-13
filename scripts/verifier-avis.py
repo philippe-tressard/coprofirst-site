@@ -23,20 +23,38 @@ Un nom de résidence dans le texte est admis (choix de Philippe, 20/10/2026). Ce
 qu'il ne voit pas : le nom complet d'une personne écrit dans le texte. Cela se
 relit, avant de retenir l'avis dans l'application.
 
-Les règles de forme et la durée sont aussi celles de site/accueil.js (avisValide),
-qui écarte à l'affichage ce que ce contrôle refuse : l'un ne change pas sans l'autre.
+La forme et la durée d'un avis publiable sont aussi jugées à l'affichage par
+site/accueil.js (avisValide) : c'est la seule garde de la durée quand le site n'est
+pas redéployé. Les seuils (NOTE_PUBLIABLE, NOTE_MAX, DUREE_MAX_ANS) ne s'écrivent que
+là, et ce contrôle les y lit. Le selftest joue un jeu de cas commun par les deux
+écritures, la vraie avisValide sous node (coprofirst-site#256) : 29 février,
+date impossible, note 3, veille et jour de l'échéance.
 
 Sortie : 0 conforme, 1 écart, 2 INCONNU (fichier absent ou illisible).
 Usage : python3 scripts/verifier-avis.py [--fichier CHEMIN] | --selftest
 """
 import json
 import re
+import subprocess
 import sys
 import tempfile
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
-NOTE_PUBLIABLE, NOTE_MAX = 4, 5
+ACCUEIL = Path(__file__).resolve().parent.parent / "site" / "accueil.js"
+
+
+def regles_js(texte: str) -> dict:
+    """Les seuils d'un avis publiable, lus dans accueil.js : leur seule écriture."""
+    return {k: int(v) for k, v in re.findall(r"^const (NOTE_PUBLIABLE|NOTE_MAX|DUREE_MAX_ANS) = (\d+);\s*(?://.*)?$", texte, re.M)}
+
+
+try:
+    _REGLES = regles_js(ACCUEIL.read_text(encoding="utf-8"))
+except OSError:
+    _REGLES = {}
+# Sans les trois seuils, verifier() et selftest() rendent INCONNU, jamais OK.
+NOTE_PUBLIABLE, NOTE_MAX, DUREE_MAX_ANS = (_REGLES.get(k) for k in ("NOTE_PUBLIABLE", "NOTE_MAX", "DUREE_MAX_ANS"))
 CLES_RACINE = {"genere_le", "avis"}
 CLES_AVIS = {"titre", "texte", "note", "auteur", "role", "date"}
 COURRIEL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
@@ -45,7 +63,6 @@ TELEPHONE = re.compile(r"(?:\+33\s?|\b0)[1-9](?:[\s.-]?\d{2}){4}\b")
 AUTEUR = re.compile(r"^(?:\S+(?: \S+)* \w\.|\S+)$")
 # L'éditeur du site (mentions légales), tel que l'application le signe.
 EDITEUR = "Philippe T."
-DUREE_MAX_ANS = 2
 
 
 def perime(jour: str, aujourdhui: date) -> bool:
@@ -133,13 +150,60 @@ def lire(chemin: Path):
         raise Inconnu(f"{chemin} illisible : {e}")
 
 
+def regles_lues() -> bool:
+    if len(_REGLES) == 3:
+        return True
+    print(f"INCONNU : NOTE_PUBLIABLE, NOTE_MAX ou DUREE_MAX_ANS introuvable dans {ACCUEIL}")
+    return False
+
+
+# Le jeu de cas commun aux deux écritures : (date de l'avis, note, aujourd'hui, publiable).
+CAS_COMMUNS = [
+    ("2026-10-18", 5, "2026-10-20", True),
+    ("2026-10-18", 3, "2026-10-20", False),
+    ("2026-02-30", 5, "2026-10-20", False),   # Date.parse l'admettait
+    ("2026-13-01", 5, "2026-10-20", False),
+    ("2024-10-21", 5, "2026-10-20", True),    # veille des deux ans
+    ("2024-10-20", 5, "2026-10-20", False),   # deux ans révolus
+    ("2028-02-29", 5, "2030-02-27", True),
+    ("2028-02-29", 5, "2030-02-28", False),   # l'affichage le gardait jusqu'au 01/03
+]
+# La section des avis d'accueil.js, jouée telle quelle, l'horloge fixée à chaque cas.
+NODE = r"""
+const vm = require('vm'), fs = require('fs');
+const [chemin, cas] = [process.argv[1], JSON.parse(process.argv[2])];
+const src = fs.readFileSync(chemin, 'utf8');
+const debut = src.indexOf("// ── Avis d'utilisateurs"), fin = src.indexOf('// Texte posé par textContent');
+if (debut < 0 || fin < debut) { console.log('INCONNU'); process.exit(2); }
+console.log(JSON.stringify(cas.map(([jour, note, auj]) => {
+  const ctx = { Date: class extends Date { static now() { return Date.parse(auj + 'T12:00:00Z'); } } };
+  vm.runInNewContext(src.slice(debut, fin) + ';globalThis.r = avisValide(' + JSON.stringify(
+    { titre: 't', texte: 't', note, auteur: 'Alain G.', role: null, date: jour }) + ');', ctx);
+  return ctx.r;
+})));
+"""
+
+
+def verdicts_js(chemin: Path = ACCUEIL):
+    """avisValide sur chaque cas commun, sous node ; None si node ne l'a pas joué."""
+    try:
+        r = subprocess.run(["node", "-e", NODE, str(chemin), json.dumps(CAS_COMMUNS)],
+                           capture_output=True, text=True, timeout=30)
+        return json.loads(r.stdout) if r.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError):
+        return None
+
+
 def verifier(chemin: Path) -> int:
+    if not regles_lues():
+        return 2
     try:
         donnees = lire(chemin)
     except Inconnu as e:
         print(f"INCONNU : {e}")
         return 2
-    ecarts = juger(donnees, date.today())
+    # Le jour UTC : celui où encorePublie (accueil.js) fait tomber l'avis, à minuit UTC.
+    ecarts = juger(donnees, datetime.now(timezone.utc).date())
     for e in ecarts:
         print(e)
     if ecarts:
@@ -151,6 +215,8 @@ def verifier(chemin: Path) -> int:
 
 
 def selftest() -> int:
+    if not regles_lues():
+        return 2
     bon = {"titre": "Enfin clair", "texte": "Tout est suivi.", "note": 5,
            "auteur": "Alain G.", "role": "Copropriétaire", "date": "2026-10-18"}
     cas = [
@@ -196,6 +262,16 @@ def selftest() -> int:
                 ok = True
             echecs += not ok
             print(f"  {'ok     ' if ok else 'ÉCHEC  '} {nom} → INCONNU")
+    js = verdicts_js()
+    if js is None:
+        print("INCONNU : node n'a pas joué avisValide (site/accueil.js) — les deux écritures ne sont pas comparées")
+        return 2
+    for (jour, note, auj, attendu), vu_js in zip(CAS_COMMUNS, js):
+        bon_py = not juger({"genere_le": auj, "avis": [{**bon, "note": note, "date": jour}]}, date.fromisoformat(auj))
+        ok = bon_py == attendu == vu_js
+        echecs += not ok
+        print(f"  {'ok     ' if ok else 'ÉCHEC  '} commun {jour}, note {note}, le {auj} → Python {bon_py}, "
+              f"accueil.js {vu_js}" + ("" if ok else f", attendu {attendu}"))
     print("selftest : OK" if echecs == 0 else f"selftest : {echecs} ÉCHEC(S)")
     return 1 if echecs else 0
 
