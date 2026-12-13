@@ -17,7 +17,7 @@ addEventListener('DOMContentLoaded', () => {
   // mode : 'souris' anime ; 'clavier' et 'init' sont instantanés (un geste au clavier ne s'anime pas).
   // Quand la rangée déborde (téléphone), le bord qui cache des onglets s'estompe, et
   // l'onglet choisi revient au milieu de la rangée.
-  function initOnglets(racine, montrer = (panneau, actif) => { panneau.hidden = !actif; }) {
+  function initOnglets(racine) {
     const onglets = [...racine.querySelectorAll('.onglets:not(.copie) .onglet')];
     const copie = racine.querySelector('.onglets.copie');
     const cadre = racine.querySelector('.onglets-cadre');
@@ -36,7 +36,7 @@ addEventListener('DOMContentLoaded', () => {
         const actif = o === onglet;
         o.setAttribute('aria-selected', actif);
         o.tabIndex = actif ? 0 : -1;
-        montrer(document.getElementById(o.getAttribute('aria-controls')), actif);
+        document.getElementById(o.getAttribute('aria-controls')).hidden = !actif;
       }
       decouper(onglet);
       const anime = mode === 'souris' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -57,7 +57,6 @@ addEventListener('DOMContentLoaded', () => {
     });
     addEventListener('resize', () => { copie.style.transition = 'none'; decouper(onglets.find(o => o.tabIndex === 0)); copie.offsetWidth; copie.style.transition = ''; });
     decouper(onglets[0]);
-    return { onglets, activer };
   }
 
   initOnglets(document.getElementById('pour-qui'));
@@ -114,7 +113,7 @@ function allumerFenetre(scene) {
 }
 
 // ── Avis d'utilisateurs ─────────────────────────────────────────────────────────
-// avis.json est l'export de l'application, commité tel quel :
+// avis.json est l'export de l'application, servi tel quel :
 //   { "genere_le": "AAAA-MM-JJ", "avis": [ { titre, texte, note, auteur, role, date } ] }
 // Un avis hors format, ou de plus de DUREE_MAX_ANS ans (la durée maximale annoncée
 // par confidentialite.html#t-avis), est écarté ; sans aucun avis valide, la section
