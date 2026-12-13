@@ -1,11 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Philippe TRESSARD
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Chargé dans <head>, sans defer : la classe .js doit être posée avant le premier
-// affichage, sinon les éléments animés apparaissent puis disparaissent. Le reste
-// attend que la page soit lue. Fichier séparé plutôt qu'en ligne : la politique de
-// sécurité du serveur (deploiement/Caddyfile) n'admet que les scripts du site.
-document.documentElement.classList.add('js');
+// Chargé en defer : la classe .js, qui doit précéder le premier affichage, est posée
+// par theme.js (coprofirst-site#262). Fichier séparé plutôt qu'en ligne : la politique
+// de sécurité du serveur (deploiement/Caddyfile) n'admet que les scripts du site.
 
 addEventListener('DOMContentLoaded', () => {
   const obs = new IntersectionObserver((entrees) => {

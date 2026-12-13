@@ -9,8 +9,9 @@ et le JS sert le nouveau HTML avec l'ancien script : le 20/10/2026, la section d
 avis restait masquée chez qui avait visité le site. Avec
 `accueil.js?v=<empreinte>`, l'adresse change quand le fichier change, et le
 navigateur charge la nouvelle version ; le serveur ignore la requête après « ? ».
-Les captures du héros (.jpg, scripts/generer-captures.mjs) suivent la même règle :
-une capture refaite garde son nom, son adresse change.
+Les captures du héros (.jpg et .webp, scripts/generer-captures.mjs) suivent la même
+règle : une capture refaite garde son nom, son adresse change — chaque adresse d'un
+srcset comprise (coprofirst-site#262).
 
 L'empreinte : les 8 premiers caractères hexadécimaux du sha256 du fichier, écrite
 dans le dépôt (et non posée au déploiement) pour que le site servi reste octet
@@ -29,7 +30,10 @@ from pathlib import Path
 SITE = Path(__file__).resolve().parent.parent / "site"
 # href="x.css", src="x.js" ou src="x.jpg", locaux (ni schéma ni //), relatifs ou absolus
 # (« /x.css », dans 404.html qui répond aussi aux adresses profondes), avec ou sans ?v=…
-REFERENCE = re.compile(r'(?P<attr>href|src)="(?P<fichier>/?[^"?#:/][^"?#:]*\.(?:css|js|jpg))(?:\?v=(?P<v>[^"]*))?"')
+REFERENCE = re.compile(r'(?P<attr>href|src)="(?P<fichier>/?[^"?#:/][^"?#:]*\.(?:css|js|jpg|webp))(?:\?v=(?P<v>[^"]*))?"')
+# Dans un srcset, chaque candidat : « adresse descripteur », séparés par des virgules.
+SRCSET = re.compile(r'srcset="([^"]*)"')
+CANDIDAT = re.compile(r'(?P<fichier>/?[^\s"?#:/,][^\s"?#:,]*\.(?:jpg|webp))(?:\?v=(?P<v>[^\s",]*))?')
 
 
 def empreinte(fichier: Path) -> str:
@@ -42,17 +46,19 @@ def juger(site: Path) -> tuple[list[str], dict[Path, str]]:
     for page in sorted(site.glob("*.html")):
         texte = page.read_text(encoding="utf-8")
 
-        def remplacer(m):
+        def signer(m):
+            """L'adresse du fichier, signée de son empreinte ; un écart si elle ne l'était pas."""
             cible = site / m["fichier"].lstrip("/")
             if not cible.is_file():
                 ecarts.append(f"ABSENT   {page.name} : {m['fichier']} n'existe pas")
-                return m[0]
+                return m[0].split('="')[-1].rstrip('"')
             v = empreinte(cible)
             if m["v"] != v:
                 ecarts.append(f"VERSION  {page.name} : {m['fichier']}?v={m['v'] or '(rien)'} → attendu ?v={v}")
-            return f'{m["attr"]}="{m["fichier"]}?v={v}"'
+            return f'{m["fichier"]}?v={v}'
 
-        nouveau = REFERENCE.sub(remplacer, texte)
+        nouveau = REFERENCE.sub(lambda m: f'{m["attr"]}="{signer(m)}"', texte)
+        nouveau = SRCSET.sub(lambda s: f'srcset="{CANDIDAT.sub(signer, s[1])}"', nouveau)
         if nouveau != texte:
             corriges[page] = nouveau
     return ecarts, corriges
@@ -92,6 +98,9 @@ def selftest() -> int:
             ("fichier absent", '<script src="c.js"></script>', ["ABSENT"]),
             ("capture dans un dossier, à jour", f'<img src="d/c.jpg?v={vc}">', []),
             ("capture sans empreinte", '<img src="d/c.jpg">', ["VERSION"]),
+            ("srcset à jour", f'<source srcset="d/c.jpg?v={vc} 1x, d/c.jpg?v={vc} 2x">', []),
+            ("srcset : un candidat sans empreinte", f'<img srcset="d/c.jpg?v={vc} 390w, d/c.jpg 780w">', ["VERSION"]),
+            ("srcset : un candidat absent", '<img srcset="d/x.webp 390w">', ["ABSENT"]),
             ("adresse absolue, à jour", f'<link href="/b.css?v={vb}">', []),
             ("adresse absolue sans empreinte", '<script src="/a.js"></script>', ["VERSION"]),
             ("adresse protocolaire ignorée", '<script src="//x.example/a.js"></script>', []),

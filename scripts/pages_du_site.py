@@ -61,6 +61,15 @@ def lien(valeur: str, langue_cible: str) -> str:
     return dans_la_langue(valeur, langue_cible)  # après : « partage.png » est devenue « /partage.png »
 
 
+def adresses(balise: str, langue_cible: str) -> str:
+    """Les adresses d'une balise (href, src, et chaque candidat d'un srcset), vues de
+    site/<langue>/ par lien() : un srcset laissé relatif viserait site/en/captures/
+    (coprofirst-site#262)."""
+    balise = re.sub(r'(\s(?:href|src)=")([^"]*)', lambda m: m[1] + lien(m[2], langue_cible), balise)
+    return re.sub(r'(\ssrcset=")([^"]*)', lambda m: m[1] + ", ".join(
+        " ".join([lien(c.split()[0], langue_cible), *c.split()[1:]]) for c in m[2].split(",") if c.strip()), balise)
+
+
 def pages(site: Path) -> list[Path]:
     """Toutes les pages servies : celles de site/, puis celles de chaque langue."""
     return sorted(site.glob("*.html")) + [p for d in sorted(TRADUCTIONS) for p in sorted((site / d).glob("*.html"))]
