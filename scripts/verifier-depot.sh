@@ -144,7 +144,7 @@ juger_longueur() {
   [[ "$f" =~ $BINAIRES ]] && return 0
   [ -f "$f" ] || return 0
   for g in $GENERES; do [[ "$f" == "$g"* ]] && return 0; done
-  n=$(wc -l < "$f" | tr -d ' ')
+  n=$(awk 'END { print NR }' "$f") # wc -l oublie une dernière ligne sans saut
   if [[ " $EXCEPTIONS_LONGUEUR " == *" $f "* ]]; then
     [ "$n" -gt "$PLAFOND_LIGNES" ] || echo "LONGUEUR $f ($n lignes : exception qui ne sert plus, la retirer d'EXCEPTIONS_LONGUEUR)"
   elif [ "$n" -gt "$PLAFOND_LIGNES" ]; then
@@ -158,7 +158,7 @@ juger_longueur() {
 juger_declares() {
   local suivis e; suivis=$(cat)
   for e in $EXCEPTIONS_LONGUEUR $GENERES; do
-    grep -q "^$e" <<< "$suivis" || echo "LONGUEUR $e (déclaré dans verifier-depot.sh, absent de l'index : le retirer)"
+    awk -v e="$e" 'index($0, e) == 1 { t = 1 } END { exit !t }' <<< "$suivis" || echo "LONGUEUR $e (déclaré dans verifier-depot.sh, absent de l'index : le retirer)"
   done
   return 0
 }
@@ -268,10 +268,11 @@ selftest() {
   selftest_site
   # Longueur (coprofirst-site#259) : 501 lignes refusées ; une exception sous le plafond aussi.
   mkdir -p maquettes site/en
-  seq 500 > court.py; seq 501 > long.py; seq 501 > site/contenu.json; seq 501 > site/en/index.html
+  seq 500 > court.py; seq 501 > long.py; { seq 500; printf 501; } > sans-saut.py; seq 501 > site/contenu.json; seq 501 > site/en/index.html
   seq 501 > maquettes/E-residence-en-vitrine.html; seq 10 > maquettes/D-pastel-assistant-carrousel.html
   attendre "" juger_longueur court.py
   attendre "LONGUEUR " juger_longueur long.py
+  attendre "LONGUEUR " juger_longueur sans-saut.py
   attendre "" juger_longueur image.png
   attendre "" juger_longueur site/contenu.json
   attendre "" juger_longueur site/en/index.html
@@ -280,6 +281,7 @@ selftest() {
   printf '%s\n' maquettes/D-pastel-assistant-carrousel.html maquettes/E-residence-en-vitrine.html site/contenu.json site/en/index.html > suivis
   attendre "" juger_declares < suivis
   attendre "LONGUEUR " juger_declares < <(grep -v E-residence suivis)
+  attendre "LONGUEUR " juger_declares < <(sed 's/contenu.json/contenuXjson.bak/' suivis) # chaîne fixe
   # Dependabot et l'image Caddy (coprofirst-site#127) : un dépôt jetable par cas.
   local r
   for r in complet sans-docker sans-dependabot recopie; do
