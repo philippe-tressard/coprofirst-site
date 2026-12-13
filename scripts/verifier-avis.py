@@ -38,7 +38,7 @@ import re
 import subprocess
 import sys
 import tempfile
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 ACCUEIL = Path(__file__).resolve().parent.parent / "site" / "accueil.js"
@@ -46,7 +46,7 @@ ACCUEIL = Path(__file__).resolve().parent.parent / "site" / "accueil.js"
 
 def regles_js(texte: str) -> dict:
     """Les seuils d'un avis publiable, lus dans accueil.js : leur seule écriture."""
-    return {k: int(v) for k, v in re.findall(r"^const (NOTE_PUBLIABLE|NOTE_MAX|DUREE_MAX_ANS) = (\d+);$", texte, re.M)}
+    return {k: int(v) for k, v in re.findall(r"^const (NOTE_PUBLIABLE|NOTE_MAX|DUREE_MAX_ANS) = (\d+);\s*(?://.*)?$", texte, re.M)}
 
 
 try:
@@ -202,7 +202,8 @@ def verifier(chemin: Path) -> int:
     except Inconnu as e:
         print(f"INCONNU : {e}")
         return 2
-    ecarts = juger(donnees, date.today())
+    # Le jour UTC : celui où encorePublie (accueil.js) fait tomber l'avis, à minuit UTC.
+    ecarts = juger(donnees, datetime.now(timezone.utc).date())
     for e in ecarts:
         print(e)
     if ecarts:
