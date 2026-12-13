@@ -143,13 +143,16 @@ juger_workflows() {
   for f in "$r"/.github/workflows/*.yml; do
     [ -f "$f" ] || continue
     nom=${f##*/}
-    if grep -q '^  pull_request:' "$f" && grep -A1 '^  push:' "$f" | sed -n 2p | grep -qv '^    branches:'; then
+    # La ligne qui suit « push: », commentaires et lignes vides sautés.
+    if grep -q '^  pull_request:' "$f" && grep -q '^  push:' "$f" \
+       && ! awk '/^  push:/ { p = 1; next } p && !/^ *(#|$)/ { vu = 1; exit !/^    branches:/ } END { if (!vu) exit 1 }' "$f"; then
       echo "DECLENCHE .github/workflows/$nom (push sans branches et pull_request : deux passages par commit de PR — push: branches: [main])"
     elif grep -qE '^on: *\[.*\bpush\b' "$f" && grep -qE '^on: *\[.*\bpull_request\b' "$f"; then
       echo "DECLENCHE .github/workflows/$nom (on: [push, pull_request] : deux passages par commit de PR — push: branches: [main])"
     fi
     for s in $(grep -oE 'scripts/[a-z_.-]+ --selftest' "$f" | sed 's/ --selftest//; s|scripts/||'); do
-      [ "$s" != controles.sh ] && grep -qF "scripts/$s" "$r/scripts/controles.sh" || continue
+      # Les seules lignes de commande de controles.sh : entre guillemets, hors commentaire.
+      [ "$s" != controles.sh ] && grep -E '^ *"' "$r/scripts/controles.sh" | grep -qF "scripts/$s" || continue
       [[ " $PREALABLES " == *" $nom:$s "* ]] \
         || echo "DOUBLON  .github/workflows/$nom (scripts/$s --selftest : scripts/controles.sh le lance déjà)"
     done
@@ -369,6 +372,13 @@ selftest() {
   attendre "DECLENCHE " juger_workflows wf
   printf 'on: [pull_request, push]\n' > wf/.github/workflows/x.yml
   attendre "DECLENCHE " juger_workflows wf
+  printf 'on:\n  push:\n    # main seulement\n    branches: [main]\n  pull_request:\n' > wf/.github/workflows/x.yml
+  attendre "" juger_workflows wf
+  printf 'on:\n  pull_request:\n  push:\n' > wf/.github/workflows/x.yml
+  attendre "DECLENCHE " juger_workflows wf
+  printf 'on:\n  pull_request:\n# scripts/b.sh, cité\n  run: bash scripts/c.sh --selftest\n' > wf/.github/workflows/x.yml
+  printf '# scripts/c.sh, seulement cité\n"bash scripts/a.sh --selftest"\n' >> wf/scripts/controles.sh
+  attendre "" juger_workflows wf
   printf 'on:\n  pull_request:\n  run: bash scripts/a.sh --selftest\n' > wf/.github/workflows/x.yml
   attendre "DOUBLON " juger_workflows wf
   printf 'on:\n  schedule:\n' > wf/.github/workflows/version-produit.yml; rm wf/.github/workflows/x.yml
