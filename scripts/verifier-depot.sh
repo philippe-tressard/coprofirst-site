@@ -19,7 +19,8 @@
 # Et, par son module scripts/regles-site.sh, ce que la page publiée doit à la loi et à
 # ses visiteurs (standards/14 §3, §4, §9) :
 #   - les pages Mentions légales et Confidentialité existent ;
-#   - chaque page du site y renvoie, sans lien mort (`href="#"`), avec le même pied ;
+#   - chaque page du site y renvoie, sans lien mort (`href="#"`), avec le même pied et
+#     la même partie commune d'en-tête (marque, bouton de thème) ;
 #   - aucune ressource chargée depuis un autre site (police, script, traceur) : ni par
 #     une page, ni par une feuille de style, ni par un script, ni par un SVG ; et la
 #     politique de sécurité du contenu (CSP) du Caddyfile ne nomme que le site ;
@@ -117,6 +118,17 @@ juger_branchement() {
   return 0
 }
 
+# juger_rythme <workflow> — fonction PURE : le robot de la version affichée passe au
+# plus une fois par jour, et se lance aussi à la main. Chaque heure, il faisait 65 %
+# des commits du dépôt (coprofirst-site#261) ; workflow_dispatch rattrape une release
+# le jour d'une mise en production (accord du coordinateur, 13/12/2026).
+juger_rythme() {
+  grep -q '^  workflow_dispatch:' "$1" || echo "RYTHME   $1 : workflow_dispatch absent (la PR « version » ne se lance plus à la main)"
+  awk '/^ *- cron:/ { gsub(/"/, ""); if ($4 !~ /^[0-9]+$/) { print; exit 1 } }' "$1" >/dev/null \
+    || echo "RYTHME   $1 : un cron plus d'une fois par jour (l'heure doit être un nombre)"
+  return 0
+}
+
 # ipv4_publiques <chemin> — fonction PURE : chaque adresse IPv4 qui n'est ni de boucle
 # locale, ni privée (RFC 1918), ni 0.0.0.0. Une adresse publique dans ce dépôt public
 # désigne une machine — l'origine du site derrière Cloudflare, par exemple : la cible
@@ -197,6 +209,12 @@ juger_fichier() {
       echo "HOTE     $f ($h : domaine hors liste blanche — un hôte fictif se prend dans example.com, .test, .example ou .invalid ; un vrai domaine du site s'ajoute à DOMAINES_REELS)"
     done
   fi
+  # L'instance sert aussi la démo : une purge Docker nue détruirait ses images
+  # (standards/03 §7, claude-config#774). Les crochets : le motif ne se trouve pas ici.
+  if [[ "$f" == *.sh || "$f" == *.py || "$f" == *.yml || "$f" == *.yaml || "$f" == .githooks/* ]]; then
+    grep -nE 'docker [a-z ]*[p]rune' "$f" | grep -qv -- '--filter' \
+      && echo "PRUNE    $f (purge Docker sans --filter : l'hôte est partagé avec la démo, filtrer par label du projet)"
+  fi
   # Un script Python prouve sa syntaxe par son --selftest, lancé en CI
   if [[ "$f" == *.sh || "$f" == .githooks/* ]]; then
     bash -n "$f" 2>/dev/null || echo "SYNTAXE  $f (bash -n)"
@@ -260,6 +278,9 @@ selftest() {
   attendre "HOTE " juger_fichier hote-majuscules.html 100644
   attendre "HOTE " juger_fichier hote-imite.py 100755
   attendre "" juger_fichier hote-admis.html 100644
+  printf 'docker image pru''ne -f\n' > purge-nue.sh; printf 'docker image pru''ne -f --filter label=x=y\n' > purge-filtree.sh
+  attendre "PRUNE " juger_fichier purge-nue.sh 100755
+  attendre "" juger_fichier purge-filtree.sh 100755
   # Adresses IPv4 : publique refusée ; boucle locale, privées et versions admises.
   printf 'curl http://127.0.0.1:8080/ 192.168.1.2 10.0.0.1 172.16.0.1 0.0.0.0 v2.11.7 1.2.3.4.5\n' > "ip-admises.sh"
   printf 'HOTE=ubuntu@%s.%s.113.10\n' 203 0 > "ip-publique.sh"
@@ -282,6 +303,13 @@ selftest() {
   attendre "" juger_declares < suivis
   attendre "LONGUEUR " juger_declares < <(grep -v E-residence suivis)
   attendre "LONGUEUR " juger_declares < <(sed 's/contenu.json/contenuXjson.bak/' suivis) # chaîne fixe
+  printf 'on:\n  schedule:\n    - cron: "41 5 * * *"\n  workflow_dispatch:\n' > quotidien.yml
+  attendre "" juger_rythme quotidien.yml
+  sed 's/41 5/41 */' quotidien.yml > horaire.yml; sed 's#41 5#0 */6#' quotidien.yml > six-heures.yml
+  grep -v dispatch quotidien.yml > sans-main.yml
+  attendre "RYTHME " juger_rythme horaire.yml
+  attendre "RYTHME " juger_rythme six-heures.yml
+  attendre "RYTHME " juger_rythme sans-main.yml
   # Dependabot et l'image Caddy (coprofirst-site#127) : un dépôt jetable par cas.
   local r
   for r in complet sans-docker sans-dependabot recopie; do
@@ -333,7 +361,7 @@ nb=$(git ls-files | wc -l)
 ecarts=$(git ls-files -s | while read -r mode _ _ f; do
            juger_fichier "$f" "$mode"; juger_longueur "$f"
            [[ "$f" == site/* && -f "$f" ]] && juger_publie "$f"
-         done; juger_site; juger_csp "$(csp_du_caddyfile)"; juger_dependances "$racine"; juger_branchement "$racine"; juger_consignes "$racine"; git ls-files | juger_declares)
+         done; juger_site; juger_csp "$(csp_du_caddyfile)"; juger_dependances "$racine"; juger_branchement "$racine"; juger_consignes "$racine"; juger_rythme .github/workflows/version-produit.yml; git ls-files | juger_declares)
 if [ -n "$ecarts" ]; then
   echo "$ecarts"
   echo "verifier-depot : $(echo "$ecarts" | wc -l) écart(s) sur $nb fichiers"
