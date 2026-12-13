@@ -2,8 +2,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # La version affichée par l'accueil suit la dernière release de CoproFirst, qui en
-# publie une dizaine par jour (coprofirst-site#51) : chaque heure, une PR
-# « version » est ouverte ou mise à jour (scripts/proposer-version.sh). Qui la fusionne
+# publie une dizaine par jour (coprofirst-site#51) : chaque jour à 05:41 UTC, une PR
+# « version » est ouverte ou mise à jour (scripts/proposer-version.sh). Une fois par
+# jour, et non plus chaque heure : le robot faisait 65 % des commits du dépôt
+# (coprofirst-site#261). workflow_dispatch reste : après une mise en production, le
+# coordinateur la lance à la main pour déployer la dernière release le jour même.
+# verifier-depot.sh (RYTHME) refuse un cron plus fréquent ou le dispatch retiré. Qui la fusionne
 # et qui déploie : CLAUDE.md, « Fusion et déploiement ». Une PR qui reste ouverte est
 # le signal du retard. Le
 # contrôle ne tourne plus sur les PR des autres sujets, qu'une release faisait
@@ -14,7 +18,7 @@
 name: Version affichée
 on:
   schedule:
-    - cron: "41 * * * *"
+    - cron: "41 5 * * *"
   workflow_dispatch:
 
 permissions:
