@@ -75,7 +75,7 @@ refuse le dièse nu ; `--en-ligne` rend rouge un renvoi à un ticket supprimé).
   `loading="lazy"`). La démo suit sa vague de distribution : la version photographiée
   se lit au pied de l'application, que `generer-captures.mjs` affiche.
 - **Version affichée** : la dernière release de CoproFirst, écrite par la PR « version »
-  que le robot ouvre chaque heure (`version-produit.yml`) — jamais à la main.
+  que le robot ouvre chaque jour, ou à la demande (`version-produit.yml`) — jamais à la main.
 - **Domaine** `coprofirst.fr` ; **contact public** `contact@coprofirst.fr` ; **démo**
   `demo.coprofirst.fr`, un sous-domaine (12/10/2026).
 - **Hébergement** : Oracle Cloud (instance `coprofirst-demo`, Paris), conteneur Caddy

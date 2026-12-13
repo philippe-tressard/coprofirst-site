@@ -117,6 +117,17 @@ juger_branchement() {
   return 0
 }
 
+# juger_rythme <workflow> — fonction PURE : le robot de la version affichée passe au
+# plus une fois par jour, et se lance aussi à la main. Chaque heure, il faisait 65 %
+# des commits du dépôt (coprofirst-site#261) ; workflow_dispatch rattrape une release
+# le jour d'une mise en production (accord du coordinateur, 13/12/2026).
+juger_rythme() {
+  grep -q '^  workflow_dispatch:' "$1" || echo "RYTHME   $1 : workflow_dispatch absent (la PR « version » ne se lance plus à la main)"
+  awk '/^ *- cron:/ { gsub(/"/, ""); if ($4 !~ /^[0-9]+$/) { print; exit 1 } }' "$1" >/dev/null \
+    || echo "RYTHME   $1 : un cron plus d'une fois par jour (l'heure doit être un nombre)"
+  return 0
+}
+
 # ipv4_publiques <chemin> — fonction PURE : chaque adresse IPv4 qui n'est ni de boucle
 # locale, ni privée (RFC 1918), ni 0.0.0.0. Une adresse publique dans ce dépôt public
 # désigne une machine — l'origine du site derrière Cloudflare, par exemple : la cible
@@ -282,6 +293,13 @@ selftest() {
   attendre "" juger_declares < suivis
   attendre "LONGUEUR " juger_declares < <(grep -v E-residence suivis)
   attendre "LONGUEUR " juger_declares < <(sed 's/contenu.json/contenuXjson.bak/' suivis) # chaîne fixe
+  printf 'on:\n  schedule:\n    - cron: "41 5 * * *"\n  workflow_dispatch:\n' > quotidien.yml
+  attendre "" juger_rythme quotidien.yml
+  sed 's/41 5/41 */' quotidien.yml > horaire.yml; sed 's#41 5#0 */6#' quotidien.yml > six-heures.yml
+  grep -v dispatch quotidien.yml > sans-main.yml
+  attendre "RYTHME " juger_rythme horaire.yml
+  attendre "RYTHME " juger_rythme six-heures.yml
+  attendre "RYTHME " juger_rythme sans-main.yml
   # Dependabot et l'image Caddy (coprofirst-site#127) : un dépôt jetable par cas.
   local r
   for r in complet sans-docker sans-dependabot recopie; do
@@ -333,7 +351,7 @@ nb=$(git ls-files | wc -l)
 ecarts=$(git ls-files -s | while read -r mode _ _ f; do
            juger_fichier "$f" "$mode"; juger_longueur "$f"
            [[ "$f" == site/* && -f "$f" ]] && juger_publie "$f"
-         done; juger_site; juger_csp "$(csp_du_caddyfile)"; juger_dependances "$racine"; juger_branchement "$racine"; juger_consignes "$racine"; git ls-files | juger_declares)
+         done; juger_site; juger_csp "$(csp_du_caddyfile)"; juger_dependances "$racine"; juger_branchement "$racine"; juger_consignes "$racine"; juger_rythme .github/workflows/version-produit.yml; git ls-files | juger_declares)
 if [ -n "$ecarts" ]; then
   echo "$ecarts"
   echo "verifier-depot : $(echo "$ecarts" | wc -l) écart(s) sur $nb fichiers"
