@@ -84,7 +84,7 @@ FRONT_SUPPR = "front/src/lib/components/SuppressionCompte.svelte"
 IOS_SUPPR = "CoproFirst/Fonctions/Profil/SuppressionCompte/SectionSuppressionCompte.swift"
 ANDROID_CHAINES = "app/src/main/res/values/strings_profil.xml"
 REGLES = "api/app/utils/purge_comptes/regles.py"
-ACCUEIL, LLMS = "index.html", "llms.txt"
+ACCUEIL, LLMS, ACCUEIL_EN = "index.html", "llms.txt", "en/index.html"
 CONSERVATION = "api/app/utils/conservation_affaires.py"
 APPAIRAGE_TV = "api/app/auth/appairage_ecran.py"
 IOS_TV = "CoproFirst/Fonctions/Profil/Televisions/TextesTelevisions.swift"
@@ -179,6 +179,20 @@ FAITS = (
     *(Fait(f"conservation des affaires : {nom}", SERVEUR, CONSERVATION,
            rf'^{const} = TypeConservation\(\s*"[^"]+",\s*"[^"]+",\s*(\d+),', page, lieu, phrase)
       for nom, const, phrase in DUREES_AFFAIRES for page, lieu in LIEUX_CONSERVATION),
+    # Les nombres que l'accueil, llms.txt et l'accueil anglais écrivent en lettres
+    # (coprofirst-site#258). Les comptes publics de la démo : verifier-comptes-demo.py.
+    *(Fait(f"inactivité avant l'avertissement ({page})", SERVEUR, REGLES, r"^INACTIVITE_ANS = (\d+)$",
+           page, lieu, phrase, (("2", mot),)) for page, lieu, phrase, mot in (
+        (ACCUEIL, "contenu:conservation", "Un compte inactif depuis {} ans", "deux"),
+        (LLMS, "", "un compte inactif depuis {} ans", "deux"),
+        (ACCUEIL_EN, "contenu:conservation", "inactive for {} years", "two"))),
+    # Sans constante nommée dans CoproFirst : la phrase du guide d'installation.
+    *(Fait(f"mode limité : comptes techniques ({page})", SERVEUR, "deploiement/standard/LISEZMOI.md",
+           r"les (\w+) comptes techniques créés au démarrage", page, lieu, phrase, trad)
+      for page, lieu, phrase, trad in (
+        (ACCUEIL, "contenu:installation", "sans compter ses {} comptes techniques", ()),
+        (LLMS, "", "sans compter ses {} comptes techniques", ()),
+        (ACCUEIL_EN, "contenu:installation", "{} technical accounts", (("deux", "two"),)))),
     # Libellés et versions des pages légales
     Fait("auteur d'un compte supprimé", SERVEUR, "api/app/utils/noms.py",
          r'^ANCIEN_RESIDENT = "([^"]+)"$', SUPPR, "t-garde", "« {} »"),
