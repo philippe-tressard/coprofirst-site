@@ -103,7 +103,7 @@ juger_page() {
   # site/en/captures/, qui n'existe pas (coprofirst-site#262).
   grep -oE '<img [^>]*src="[^"]*captures/[^>]*>' "$f" | grep -qv 'srcset=' \
     && echo "CAPTURE  $f (capture sans srcset : tout écran recevrait la double densité)"
-  local u racine="${f%%site/*}site"; [[ "$f" == *site/* ]] || racine=.
+  local u racine="${f%site/*}site"; [[ "$f" == *site/* ]] || racine=.
   for u in $(grep -oE 'srcset="[^"]*"' "$f" | sed 's/^srcset="//; s/"$//' | tr ',' '\n' | awk '{print $1}' | sed 's/?.*//'); do
     case "$u" in /*) [ -f "$racine$u" ] ;; *) [ -f "$(dirname "$f")/$u" ] ;; esac \
       || echo "SRCSET   $f ($u : aucun fichier à cette adresse)"
