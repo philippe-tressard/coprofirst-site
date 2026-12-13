@@ -62,8 +62,8 @@ from zoneinfo import ZoneInfo
 
 from arbre_html import Brut, Element, Texte, lire_page
 from lecture_distante import Illisible
-from pages_du_site import (IMAGES_DE_PARTAGE, LANGUE_SOURCE, ORIGINE, PAGES_D_ERREUR, PAGES_TRADUITES, TRADUCTIONS, adresse,
-                           avancer_lastmod, dans_la_langue, lien, page_d_erreur, propres_a_la_langue)
+from pages_du_site import (IMAGES_DE_PARTAGE, LANGUE_SOURCE, ORIGINE, PAGES_D_ERREUR, PAGES_TRADUITES, TRADUCTIONS, adresse, adresses,
+                           avancer_lastmod, dans_la_langue, page_d_erreur, propres_a_la_langue)
 
 RACINE = Path(__file__).resolve().parent.parent
 OK, ECART, INCONNU = 0, 1, 2
@@ -244,7 +244,7 @@ class Traduction:
     def page(self, source: str) -> str:
         rendu = "".join(self.rendre(e) for e in lire_page(source).enfants)
         rendu = BALISE.sub(lambda b: b[0] if "data-autre-langue" in b[0] else  # son retour est déjà posé
-                           re.sub(r'(\s(?:href|src)=")([^"]*)', lambda m: m[1] + lien(m[2], self.langue), b[0]), rendu)
+                           adresses(b[0], self.langue), rendu)
         avis = (f"<!-- Générée par scripts/pages-anglaises.py depuis site/{self.nom} et "
                 f"traductions/{self.langue}.json : ne pas la modifier à la main. -->\n")
         coupe = rendu.find("<html")
@@ -387,6 +387,8 @@ def selftest() -> int:
         '<a href="./">a</a><a href="demo.html#x">a</a><a href="mentions-legales.html">a</a><a href="#x">a</a><a href="https://x.example/">a</a><a href="/y.html">a</a>',
         '<a href="./">a</a><a href="demo.html#x">a</a><a href="/mentions-legales.html">a</a><a href="#x">a</a><a href="https://x.example/">a</a><a href="/y.html">a</a>',
         identiques=["a"])
+    cas("srcset : chaque candidat depuis la racine", '<img src="c/a.jpg" srcset="c/a-1x.jpg?v=1 1x, c/a.jpg 2x">',
+        '<img src="/c/a.jpg" srcset="/c/a-1x.jpg?v=1 1x, /c/a.jpg 2x">')
     cas("élément réservé au français", '<section data-fr><p>Avis</p></section><i>fin</i>', "</p><i>fin</i>", identiques=["fin"])
     cas("lien de langue retourné (page)", '<a data-autre-langue href="en/demo.html" lang="en" hreflang="en">English</a>',
         '<a data-autre-langue href="/demo.html" lang="fr" hreflang="fr">Français</a>')

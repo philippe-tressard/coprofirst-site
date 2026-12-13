@@ -26,6 +26,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chargerPlaywright, lancer } from './navigateur.mjs';
+import { decliner } from './declinaisons-captures.mjs';
 
 const RACINE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SORTIE = join(RACINE, 'site', 'captures');
@@ -101,3 +102,5 @@ mkdirSync(SORTIE, { recursive: true });
 for (const [fichier, octets] of images) writeFileSync(join(SORTIE, fichier), octets);
 console.log(`generer-captures : ${images.map(([f, o]) => `${f} (${Math.round(o.length / 1024)} Ko)`).join(', ')}`);
 console.log(`version de la démo photographiée : ${version ?? 'INCONNUE (lien du pied introuvable)'}`);
+// Les déclinaisons que la page propose par srcset suivent leurs prises (coprofirst-site#262).
+await decliner(SORTIE);

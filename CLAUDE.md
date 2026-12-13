@@ -63,7 +63,7 @@ refuse le dièse nu ; `--en-ligne` rend rouge un renvoi à un ticket supprimé).
   `404.html`), feuilles `commun.css`, `document.css`, `accueil.css`, scripts
   `theme.js`, `accueil.js`, `demo.js`. Aucun script en ligne : la CSP n'admet que
   `'self'`. L'en-tête et le pied se recopient dans chaque page (`verifier-depot.sh`
-  exige des pieds identiques).
+  les compare, navigation exceptée).
 - **Anglais** (02/12/2026, coprofirst-site#198) : `site/en/` (accueil, démo, 404 servie
   sous `/en/`) est **généré**, jamais retouché ; les avis n'y sont pas. Pas d'autre langue
   tant que l'application n'est qu'en français.
@@ -75,7 +75,7 @@ refuse le dièse nu ; `--en-ligne` rend rouge un renvoi à un ticket supprimé).
   `loading="lazy"`). La démo suit sa vague de distribution : la version photographiée
   se lit au pied de l'application, que `generer-captures.mjs` affiche.
 - **Version affichée** : la dernière release de CoproFirst, écrite par la PR « version »
-  que le robot ouvre chaque heure (`version-produit.yml`) — jamais à la main.
+  que le robot ouvre chaque jour, ou à la demande (`version-produit.yml`) — jamais à la main.
 - **Domaine** `coprofirst.fr` ; **contact public** `contact@coprofirst.fr` ; **démo**
   `demo.coprofirst.fr`, un sous-domaine (12/10/2026).
 - **Hébergement** : Oracle Cloud (instance `coprofirst-demo`, Paris), conteneur Caddy

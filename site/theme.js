@@ -13,10 +13,14 @@
 // même, pour la page seulement.
 //
 // Seul script de toutes les pages, il porte aussi l'écouteur de toucher qui rend
-// :active à Safari sur iOS (en fin de fichier).
+// :active à Safari sur iOS (en fin de fichier), et la classe .js de la racine : seuls
+// les styles de l'accueil la lisent (entrées animées), mais elle doit être posée avant
+// le premier affichage, ce qui permet de charger accueil.js en defer
+// (coprofirst-site#262).
 (() => {
   const CLE = 'coprofirst-theme';
   const racine = document.documentElement;
+  racine.classList.add('js');
   const lire = () => {
     try { const v = localStorage.getItem(CLE); return v === 'clair' || v === 'sombre' ? v : null; } catch { return null; }
   };
