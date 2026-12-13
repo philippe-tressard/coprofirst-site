@@ -109,8 +109,9 @@ pied() { sed -n '/<footer>/,/<\/footer>/p' "$1" | sed 's/ aria-current="page"//'
 # La navigation diffère à dessein (sommaire de l'accueil, lien « English » de l'accueil
 # et de la démo) : elle n'est pas comparée.
 entete() {
-  local h; h=$(sed -n '/<header>/,/<\/header>/p' "$1")
-  sed -n '/<a class="marque"/,/<\/a>/p' <<< "$h" | sed -E 's/ (href|src)="[^"]*"//g'
+  local h; h=$(sed -n '/<header>/,/<\/header>/p' "$1" | tr '\n' ' ')
+  # Jusqu'au premier </a> : la marque s'écrive-t-elle sur une ligne ou sur plusieurs.
+  grep -oE '<a class="marque"([^<]|<[^/]|</[^a])*</a>' <<< "$h" | sed -E 's/ (href|src)="[^"]*"//g; s/> +/>/g; s/ +</</g'
   grep -o '<button class="btn-theme".*</svg></button>' <<< "$h"
 }
 
@@ -158,6 +159,9 @@ selftest_site() {
   attendre "ENTETE " juger_communs autre-marque.html ref.html
   attendre "PIED " juger_communs autre-pied.html ref.html
   attendre "ENTETE ENTETE " juger_communs sans-marque.html ref.html
+  awk '/class="marque"/ { printf "%s", $0; next } /<img/ { printf "%s", $0; next } /^CoproFirst$/ { printf "%s", $0; next } 1' \
+    autre-nav.html > une-ligne.html # la même marque, écrite sur une ligne
+  attendre "" juger_communs une-ligne.html ref.html
   # Règles d'une page publiée
   local theme='<script src="theme.js?v=1"></script><button data-bascule-theme></button>'
   local liens='<a href="mentions-legales.html">M</a><a href="confidentialite.html">C</a>'"$theme"
