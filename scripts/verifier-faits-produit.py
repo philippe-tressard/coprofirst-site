@@ -51,7 +51,6 @@
 #         python3 scripts/verifier-faits-produit.py --racine DOSSIER   (sources locales)
 #         python3 scripts/verifier-faits-produit.py --selftest
 import argparse
-import html
 import re
 import sys
 import tempfile
@@ -59,6 +58,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import contenus_compte
+from lieux_pages import normaliser, section
 from lecture_distante import Illisible, lire
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -209,12 +209,6 @@ FAITS = (
 )
 
 
-def normaliser(texte: str) -> str:
-    """Le texte lu comme un lecteur le lit : entités résolues, espaces insécables et
-    retours à la ligne ramenés à une espace."""
-    return re.sub(r"\s+", " ", html.unescape(texte).replace("\xa0", " "))
-
-
 # Un appel au catalogue de traduction du front, `{$t('Libellé')}` ou `$t("Libellé", {…})` :
 # la clé est le libellé français (coprofirst#3291, coprofirst-site#228).
 APPEL_T = re.compile(r"""\{?\s*\$t\(\s*(['"])((?:\\.|(?!\1).)*)\1\s*(?:,(?:[^()]|\([^()]*\))*)?\)\s*\}?""", re.S)
@@ -249,23 +243,6 @@ def valeur(fait: Fait, source: str) -> str:
     if v not in table:
         raise Illisible(f"{fait.depot}/{fait.source} : « {v} » sans traduction pour « {fait.nom} »")
     return table[v]
-
-
-def section(page: str, lieu: str, nom_page: str) -> str:
-    """Le texte du lieu : une section (aria-labelledby), un élément « contenu:<id> »
-    (data-contenu, jusqu'à la fermeture de sa balise), ou la page entière si vide."""
-    if not lieu:
-        return normaliser(re.sub(r"<[^>]+>", "", page))
-    if lieu.startswith("contenu:"):
-        ident = re.escape(lieu.removeprefix("contenu:"))
-        bloc = re.search(rf'<(\w+)[^>]*\bdata-contenu="{ident}"[^>]*>(.*?)</\1>', page, re.S)
-        texte = bloc.group(2) if bloc else None
-    else:
-        bloc = re.search(rf'<section aria-labelledby="{re.escape(lieu)}">(.*?)</section>', page, re.S)
-        texte = bloc.group(1) if bloc else None
-    if texte is None:
-        raise Illisible(f"{nom_page} : {lieu} introuvable")
-    return normaliser(re.sub(r"<[^>]+>", "", texte))
 
 
 # Quel côté a bougé ? (coprofirst-site#147, 24/11/2026 : deux motifs muets le même jour,
