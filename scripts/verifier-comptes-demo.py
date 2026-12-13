@@ -291,7 +291,8 @@ def selftest() -> int:
             ("nombre conforme", 3, textes, ""), ("un compte de plus", 4, textes, "NOMBRE NOMBRE"),
             ("lieu muet", 3, {**textes, "llms.txt": "des comptes"}, "NOMBRE"),
             ("nombre hors table", 9, textes, "NOMBRE"),
-            ("pages réelles", 3, {l: (RACINE / "site" / l).read_text(encoding="utf-8") for l in LIEUX_NOMBRE}, "")):
+            ("pages réelles", len(comptes_page(PAGE.read_text(encoding="utf-8"))),
+             {l: (RACINE / "site" / l).read_text(encoding="utf-8") for l in LIEUX_NOMBRE}, "")):
         obtenu = " ".join(e.split()[0] for e in ecarts_nombre(n, t))
         echecs += obtenu != attendu
         print(f"  {'ok   ' if obtenu == attendu else 'ÉCHEC'}   {nom} : «{obtenu}»"
