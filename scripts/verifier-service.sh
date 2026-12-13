@@ -46,6 +46,11 @@ curl -s -o /dev/null "http://127.0.0.1:$PORT/" || { echo "INCONNU : le conteneur
 ecarts=0
 ecart() { echo "  ÉCART   $1"; ecarts=$((ecarts + 1)); }
 
+# L'étiquette sur laquelle deployer.sh filtre sa purge (claude-config#774) : absente,
+# la purge ne nettoierait plus rien, sans un signal (standards/03 §7).
+[ "$(docker image inspect "$IMAGE" --format '{{index .Config.Labels "fr.coprofirst.projet"}}')" = coprofirst-site ] \
+  || ecart "l'image ne porte pas l'étiquette fr.coprofirst.projet=coprofirst-site (purge de deployer.sh)"
+
 # demander <nom> <chemin> [options curl…] — en-têtes dans $t/<nom>.h, corps dans $t/<nom>.c
 demander() {
   local nom=$1 chemin=$2; shift 2

@@ -209,6 +209,12 @@ juger_fichier() {
       echo "HOTE     $f ($h : domaine hors liste blanche — un hôte fictif se prend dans example.com, .test, .example ou .invalid ; un vrai domaine du site s'ajoute à DOMAINES_REELS)"
     done
   fi
+  # L'instance sert aussi la démo : une purge Docker nue détruirait ses images
+  # (standards/03 §7, claude-config#774). Les crochets : le motif ne se trouve pas ici.
+  if [[ "$f" == *.sh || "$f" == *.py || "$f" == *.yml || "$f" == *.yaml || "$f" == .githooks/* ]]; then
+    grep -nE 'docker [a-z ]*[p]rune' "$f" | grep -qv -- '--filter' \
+      && echo "PRUNE    $f (purge Docker sans --filter : l'hôte est partagé avec la démo, filtrer par label du projet)"
+  fi
   # Un script Python prouve sa syntaxe par son --selftest, lancé en CI
   if [[ "$f" == *.sh || "$f" == .githooks/* ]]; then
     bash -n "$f" 2>/dev/null || echo "SYNTAXE  $f (bash -n)"
@@ -272,6 +278,9 @@ selftest() {
   attendre "HOTE " juger_fichier hote-majuscules.html 100644
   attendre "HOTE " juger_fichier hote-imite.py 100755
   attendre "" juger_fichier hote-admis.html 100644
+  printf 'docker image pru''ne -f\n' > purge-nue.sh; printf 'docker image pru''ne -f --filter label=x=y\n' > purge-filtree.sh
+  attendre "PRUNE " juger_fichier purge-nue.sh 100755
+  attendre "" juger_fichier purge-filtree.sh 100755
   # Adresses IPv4 : publique refusée ; boucle locale, privées et versions admises.
   printf 'curl http://127.0.0.1:8080/ 192.168.1.2 10.0.0.1 172.16.0.1 0.0.0.0 v2.11.7 1.2.3.4.5\n' > "ip-admises.sh"
   printf 'HOTE=ubuntu@%s.%s.113.10\n' 203 0 > "ip-publique.sh"
