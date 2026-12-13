@@ -60,6 +60,9 @@ dépassait 500 lignes). Couleurs par jetons de commun.css, thème sombre compris
 .fenetre-barre{display:flex;align-items:center;gap:6px;padding:11px 16px;border-bottom:1px solid var(--bord);background:var(--creme-2)}
 .fenetre-barre i{width:10px;height:10px;border-radius:50%;background:var(--bord)}
 .fenetre-barre span{margin-left:10px;font:500 .74rem var(--mono);color:var(--doux);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* <picture> (WebP, JPEG en repli : coprofirst-site#262) ne fait pas de boîte : l'image se
+   dimensionne sur .capture et .ecran comme avant. */
+.capture picture,.ecran picture{display:contents}
 .capture img{display:block;width:100%;height:auto}
 .telephone{border-radius:42px;padding:11px;background:#0f1d30;box-shadow:0 40px 70px -28px var(--ombre)}
 .ecran{border-radius:32px;background:var(--creme);overflow:hidden;height:500px}

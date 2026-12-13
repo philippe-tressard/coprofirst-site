@@ -98,6 +98,16 @@ juger_page() {
   [ "$claires" = "$sombres" ] || echo "CAPTURE  $f ($claires prise(s) claire(s), $sombres sombre(s) : elles vont par paire)"
   grep 'class="vue-clair"' "$f" | grep -qv 'loading="lazy"' \
     && echo "CAPTURE  $f (prise claire sans loading=\"lazy\" : elle se télécharge même cachée)"
+  # Une capture propose ses déclinaisons (simple densité, WebP), et chaque adresse d'un
+  # srcset mène à un fichier : sous site/en/, une adresse relative viserait
+  # site/en/captures/, qui n'existe pas (coprofirst-site#262).
+  grep -oE '<img [^>]*src="[^"]*captures/[^>]*>' "$f" | grep -qv 'srcset=' \
+    && echo "CAPTURE  $f (capture sans srcset : tout écran recevrait la double densité)"
+  local u racine="${f%site/*}site"; [[ "$f" == *site/* ]] || racine=.
+  for u in $(grep -oE 'srcset="[^"]*"' "$f" | sed 's/^srcset="//; s/"$//' | tr ',' '\n' | awk '{print $1}' | sed 's/?.*//'); do
+    case "$u" in /*) [ -f "$racine$u" ] ;; *) [ -f "$(dirname "$f")/$u" ] ;; esac \
+      || echo "SRCSET   $f ($u : aucun fichier à cette adresse)"
+  done
   return 0
 }
 
@@ -194,6 +204,15 @@ selftest_site() {
   attendre "" juger_page capture-paire.html
   attendre "CAPTURE " juger_page capture-sans-sombre.html
   attendre "CAPTURE " juger_page capture-sans-lazy.html
+  mkdir -p captures en; : > captures/a-1x.webp; : > captures/a.webp
+  local jeu='srcset="captures/a-1x.webp 1x, captures/a.webp?v=1 2x"'
+  printf '%s\n' "$liens" "<picture><source $jeu><img class=\"x\" src=\"captures/a.jpg\" $jeu></picture>" > declinee.html
+  cp declinee.html en/relative.html; sed 's#captures/#/captures/#g' en/relative.html > en/absolue.html
+  attendre "" juger_page declinee.html
+  printf '%s\n' "$liens" '<img src="captures/a.jpg">' > non-declinee.html
+  attendre "CAPTURE " juger_page non-declinee.html
+  attendre "SRCSET SRCSET SRCSET SRCSET " juger_page en/relative.html
+  attendre "" juger_page en/absolue.html
   # Fichiers servis : feuilles, scripts, SVG (coprofirst-site#121), marque, avis.
   printf '%s\n' ".a{background:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E\")}" '.b{background:url(captures/a.jpg)}' > "coche.css"
   printf '%s\n' '@import url("https://tiers.example/x.css");' > "import.css"
