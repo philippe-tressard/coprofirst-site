@@ -1,0 +1,197 @@
+#!/bin/bash
+# SPDX-FileCopyrightText: 2026 Philippe TRESSARD
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# regles-site.sh — ce que le site PUBLIÉ (site/) doit à la loi et à ses visiteurs
+# (standards/14 §3, §4, §9) : pages obligatoires, pied commun, aucune ressource tierce,
+# CSP du Caddyfile, ni « ® » ni balisage d'avis. Module de scripts/verifier-depot.sh,
+# qui le charge (source) et le lance ; séparé pour que le contrôle reste sous 500
+# lignes (coprofirst-site#259). selftest_site s'appuie sur attendre(), de verifier-depot.sh.
+#
+# Ne se lance pas seul : bash scripts/verifier-depot.sh [--selftest].
+
+# Ressource tierce (standards/14 §4 : ni police externe ni traceur, donc pas de bandeau).
+# Une page la charge par une balise (juger_page) ; une feuille par url() ou @import ;
+# un SVG par href ; un script par tout appel réseau — fetch, import, sendBeacon,
+# WebSocket, .src = — d'une adresse absolue : un script du site n'a aucune raison d'en
+# écrire une (un lien vit dans la page). Les coches de commun.css, en URI data:, portent
+# « http://www.w3.org » dans leur texte sans rien charger : les motifs les épargnent.
+# Jusqu'au 23/11/2026, seules les pages étaient lues (coprofirst-site#121).
+TIERS_CSS='url\([[:space:]]*["'"'"']?(https?:)?//|@import[[:space:]]+(url\()?[[:space:]]*["'"'"']?(https?:)?//'
+TIERS_JS='["'"'"'`](https?:)?//[a-z0-9]'
+TIERS_SVG='href="(https?:)?//'
+# La marque n'est qu'une demande (n° 5307183) : « ® » serait une fausse mention
+# d'enregistrement. Le jour où elle est enregistrée (rendez-vous coprofirst#1804),
+# MARQUE_ENREGISTREE passe à oui et la règle tombe.
+MARQUE_ENREGISTREE=non
+SYMBOLE_R='®|&reg;|&#0*174;|&#x0*ae;'
+# Les avis sont choisis par l'éditeur parmi les 4 et 5 étoiles : une note balisée
+# tromperait les moteurs (CLAUDE.md, Référencement). Aucun type ni propriété d'avis.
+BALISES_AVIS='[Aa]ggregateRating|reviewCount|ratingValue|reviewRating|schema\.org/(Review|Rating)\b|"(Review|Rating)"'
+
+# juger_publie <chemin> — fonction PURE : ce qu'un fichier servi (site/) ne doit pas
+# porter, quel que soit son type. Un écart par ligne.
+juger_publie() {
+  local f="$1"
+  case "$f" in
+    *.css) grep -Eiq "$TIERS_CSS" "$f" && echo "TIERS    $f (url() ou @import vers un autre site)" ;;
+    *.js|*.mjs) grep -Eiq "$TIERS_JS" "$f" && echo "TIERS    $f (adresse absolue dans un script : tout chargement reste sur le site)" ;;
+    *.svg) grep -Eiq "$TIERS_SVG" "$f" && echo "TIERS    $f (href vers un autre site)" ;;
+  esac
+  [[ "$f" =~ $BINAIRES ]] && return 0
+  if [ "$MARQUE_ENREGISTREE" = non ]; then
+    grep -Eiq "$SYMBOLE_R" "$f" && echo "MARQUE   $f (® : la marque n'est qu'une demande, n° 5307183)"
+  fi
+  grep -Eq "$BALISES_AVIS" "$f" && echo "AVIS     $f (balisage d'avis ou de note : jamais sur ces avis choisis)"
+  return 0
+}
+
+# csp_du_caddyfile — la valeur de Content-Security-Policy que pose le Caddyfile.
+csp_du_caddyfile() { sed -n 's/.*Content-Security-Policy "\(.*\)".*/\1/p' deploiement/Caddyfile | head -1; }
+
+# juger_csp <valeur> — fonction PURE : la politique ne nomme que le site lui-même. Toute
+# source autre que 'self' et 'none' est un écart, sauf deux, déclarées : 'unsafe-inline'
+# dans style-src (les attributs style= des pages) et data: dans img-src (les coches de
+# commun.css). Une CSP élargie avec le CSS laisserait passer ce que TIERS refuse.
+juger_csp() {
+  [ -n "$1" ] || { echo "CSP      (aucune politique dans le Caddyfile)"; return 0; }
+  local d nom s
+  local -a sources
+  while IFS= read -r d; do
+    read -r nom d <<< "$d"
+    [ -n "${nom:-}" ] || continue
+    read -r -a sources <<< "$d"
+    for s in ${sources[@]+"${sources[@]}"}; do
+      case "$nom:$s" in
+        *:"'self'"|*:"'none'"|style-src:"'unsafe-inline'"|img-src:data:) ;;
+        *) echo "CSP      $nom $s (admis : 'self', 'none' ; 'unsafe-inline' en style-src, data: en img-src)" ;;
+      esac
+    done
+  done < <(tr ';' '\n' <<< "$1")
+  grep -q 'default-src' <<< "$1" || echo "CSP      (default-src absent : une source non nommée serait admise)"
+  return 0
+}
+
+# juger_page <chemin> — fonction PURE : les règles d'une page HTML publiée.
+juger_page() {
+  local f="$1"
+  grep -q 'href="#"' "$f" && echo "LIEN     $f (href=\"#\" : lien qui ne mène nulle part)"
+  grep -q 'href="/\?mentions-legales.html"' "$f" || echo "MENTIONS $f (pas de lien vers mentions-legales.html)"
+  grep -q 'href="/\?confidentialite.html"' "$f" || echo "CONFID   $f (pas de lien vers confidentialite.html)"
+  # Le thème sombre par défaut vit dans theme.js (chargé avant la feuille de style, sans
+  # quoi la page clignote) et dans l'interrupteur de l'en-tête : sans l'un ou l'autre,
+  # un visiteur reste coincé dans un thème qu'il n'a pas choisi.
+  # (en absolu « /theme.js » dans 404.html, qui répond aussi aux adresses profondes)
+  grep -q '<script src="/\?theme.js' "$f" || echo "THEME    $f (theme.js non chargé)"
+  grep -q 'data-bascule-theme' "$f" || echo "THEME    $f (pas d'interrupteur de thème)"
+  # Ressource tierce : <script src>, <link href>, <img src>, url() ou @import vers http(s).
+  # Un <link rel="canonical"> ou « alternate » désigne une adresse, il ne charge rien :
+  # il est écarté (une balise par ligne, comme dans les pages du site).
+  grep -Eiv '<link rel="(canonical|alternate)"' "$f" \
+    | grep -Eiq '<(script|img|iframe)[^>]* src="(https?:)?//|<link[^>]* href="(https?:)?//|url\((["'"'"'])?(https?:)?//|@import' \
+    && echo "TIERS    $f (ressource chargée depuis un autre site)"
+  # Les deux prises d'une capture, une par thème (coprofirst-site#33), vont par paire ;
+  # la claire porte loading="lazy" : une image en display:none se télécharge, sauf lazy.
+  local claires sombres
+  claires=$(grep -c 'class="vue-clair"' "$f" || true)
+  sombres=$(grep -c 'class="vue-sombre"' "$f" || true)
+  [ "$claires" = "$sombres" ] || echo "CAPTURE  $f ($claires prise(s) claire(s), $sombres sombre(s) : elles vont par paire)"
+  grep 'class="vue-clair"' "$f" | grep -qv 'loading="lazy"' \
+    && echo "CAPTURE  $f (prise claire sans loading=\"lazy\" : elle se télécharge même cachée)"
+  return 0
+}
+
+# pied <chemin> — le pied de page, sans la marque de la page courante.
+pied() { sed -n '/<footer>/,/<\/footer>/p' "$1" | sed 's/ aria-current="page"//'; }
+
+# juger_site — les pages obligatoires existent, chaque page est conforme, et toutes
+# portent le même pied de page (un site statique sans build le recopie : ce contrôle
+# empêche les copies de diverger). Un pied par langue : les pages d'un dossier
+# (site/, site/en/ — générées par pages-anglaises.py) se comparent entre elles.
+juger_site() {
+  local f ref="" dossier=""
+  for f in site/mentions-legales.html site/confidentialite.html; do
+    [ -f "$f" ] || echo "MANQUE   $f (page obligatoire)"
+  done
+  for f in site/*.html site/*/*.html; do
+    [ -f "$f" ] || continue
+    juger_page "$f"
+    if [ "$(dirname "$f")" != "$dossier" ]; then dossier=$(dirname "$f"); ref="$f"
+    elif [ "$(pied "$f")" != "$(pied "$ref")" ]; then echo "PIED     $f (pied de page différent de $ref)"; fi
+  done
+}
+
+# selftest_site — les cas des règles ci-dessus, dans le dossier jetable de selftest().
+selftest_site() {
+  # Règles d'une page publiée
+  local theme='<script src="theme.js?v=1"></script><button data-bascule-theme></button>'
+  local liens='<a href="mentions-legales.html">M</a><a href="confidentialite.html">C</a>'"$theme"
+  printf '%s\n' "<footer>$liens</footer>" > "bonne.html"
+  printf '%s\n' '<a href="#">x</a>' "$liens" > "morte.html"
+  printf '%s\n' '<a href="mentions-legales.html">M</a>' > "sans-confid.html"
+  printf '%s\n' "$liens" '<link rel="stylesheet" href="https://fonts.example/f.css">' > "police.html"
+  printf '%s\n' "$liens" '<script src="//traceur.example/t.js"></script>' > "traceur.html"
+  printf '%s\n' "$liens" '<a href="https://github.com/x">code</a>' > "lien-sortant.html"
+  printf '%s\n' '<a href="mentions-legales.html">M</a><a href="confidentialite.html">C</a>' > "sans-theme.html"
+  printf '%s\n' "$liens" '<link rel="canonical" href="https://coprofirst.fr/">' > "canonique.html"
+  printf '%s\n' "$liens" '<link rel="canonical" href="https://coprofirst.fr/">' '<link rel="stylesheet" href="https://fonts.example/f.css">' > "canonique-et-police.html"
+  attendre "" juger_page bonne.html
+  attendre "LIEN " juger_page morte.html
+  attendre "CONFID THEME THEME " juger_page sans-confid.html
+  attendre "TIERS " juger_page police.html
+  attendre "TIERS " juger_page traceur.html
+  attendre "" juger_page lien-sortant.html
+  attendre "THEME THEME " juger_page sans-theme.html
+  printf '%s\n' '<a href="mentions-legales.html">M</a><a href="confidentialite.html">C</a><script src="/theme.js?v=1"></script><button data-bascule-theme></button>' > "theme-absolu.html"
+  attendre "" juger_page theme-absolu.html
+  printf '%s\n' '<footer><a href="/mentions-legales.html">M</a><a href="/confidentialite.html">C</a></footer><script src="/theme.js?v=1"></script><button data-bascule-theme></button>' > "pied-absolu.html"
+  attendre "" juger_page pied-absolu.html
+  attendre "" juger_page canonique.html
+  attendre "TIERS " juger_page canonique-et-police.html
+  local paire='<img class="vue-sombre" src="a-sombre.jpg"><img class="vue-clair" src="a.jpg" loading="lazy">'
+  printf '%s\n' "$liens" "$paire" > "capture-paire.html"
+  printf '%s\n' "$liens" '<img class="vue-clair" src="a.jpg" loading="lazy">' > "capture-sans-sombre.html"
+  printf '%s\n' "$liens" '<img class="vue-sombre" src="a-sombre.jpg"><img class="vue-clair" src="a.jpg">' > "capture-sans-lazy.html"
+  attendre "" juger_page capture-paire.html
+  attendre "CAPTURE " juger_page capture-sans-sombre.html
+  attendre "CAPTURE " juger_page capture-sans-lazy.html
+  # Fichiers servis : feuilles, scripts, SVG (coprofirst-site#121), marque, avis.
+  printf '%s\n' ".a{background:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E\")}" '.b{background:url(captures/a.jpg)}' > "coche.css"
+  printf '%s\n' '@import url("https://tiers.example/x.css");' > "import.css"
+  printf '%s\n' '@import "//tiers.example/x.css";' > "import-nu.css"
+  printf '%s\n' '@font-face{font-family:F;src:url(https://cdn.example/f.woff2)}' > "police.css"
+  printf '%s\n' "const r = await fetch('avis.json', { cache: 'no-cache' }); // https://exemple sans guillemet" > "local.js"
+  printf '%s\n' 'fetch("https://tiers.example/collect");' > "collecte.js"
+  printf '%s\n' "navigator.sendBeacon(\`//tiers.example/b\`, d);" > "balise.js"
+  printf '%s\n' '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0"/></svg>' > "logo.svg"
+  printf '%s\n' '<svg xmlns="http://www.w3.org/2000/svg"><image href="https://tiers.example/i.png"/></svg>' > "image-tierce.svg"
+  printf '%s\n' '<p>CoproFirst — demande de marque n° 5307183</p>' > "marque.html"
+  printf '%s\n' '<p>CoproFirst®</p>' > "marque-r.html"
+  printf '%s\n' '<p>CoproFirst&reg;</p>' > "marque-entite.html"
+  printf '%s\n' '{"@type": "AggregateRating", "ratingValue": 5}' > "note.json"
+  printf '%s\n' '<div itemscope itemtype="https://schema.org/Review">' > "avis-micro.html"
+  printf '%s\n' '{"@type": ["Thing", "Review"]}' > "avis-ld.html"
+  attendre "" juger_publie coche.css
+  attendre "TIERS " juger_publie import.css
+  attendre "TIERS " juger_publie import-nu.css
+  attendre "TIERS " juger_publie police.css
+  attendre "" juger_publie local.js
+  attendre "TIERS " juger_publie collecte.js
+  attendre "TIERS " juger_publie balise.js
+  attendre "" juger_publie logo.svg
+  attendre "TIERS " juger_publie image-tierce.svg
+  attendre "" juger_publie marque.html
+  attendre "MARQUE " juger_publie marque-r.html
+  attendre "MARQUE " juger_publie marque-entite.html
+  attendre "AVIS " juger_publie note.json
+  attendre "AVIS " juger_publie avis-micro.html
+  attendre "AVIS " juger_publie avis-ld.html
+  # La CSP : celle du Caddyfile passe ; chaque élargissement est refusé.
+  local base="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'"
+  attendre "" juger_csp "$base"
+  attendre "CSP " juger_csp "$base; font-src 'self' https://cdn.example"
+  attendre "CSP " juger_csp "default-src 'self'; script-src 'self' 'unsafe-inline'"
+  attendre "CSP " juger_csp "default-src 'self'; img-src 'self' data: *"
+  attendre "CSP " juger_csp "script-src 'self'"
+  attendre "CSP " juger_csp ""
+}
