@@ -27,6 +27,7 @@ CONTROLES=(
   "python3 scripts/contenu-accueil.py|--selftest"
   "python3 scripts/pages-anglaises.py|--selftest"
   "python3 scripts/verifier-css.py|--selftest"
+  "python3 scripts/verifier-llms.py|--selftest"
   "python3 scripts/verifier-security-txt.py|--selftest"
   "python3 scripts/verifier-renvois.py|--selftest"
   "python3 scripts/signaler-echec-ci.py --verifier|--selftest"
