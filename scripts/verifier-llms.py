@@ -83,7 +83,10 @@ def selftest() -> list:
     except Illisible:
         pass
     #  Les fichiers réels se lisent (le contrôle lui-même dit s'ils concordent).
-    juger((SITE / "index.html").read_text(encoding="utf-8"), (SITE / "llms.txt").read_text(encoding="utf-8"))
+    try:
+        juger((SITE / "index.html").read_text(encoding="utf-8"), (SITE / "llms.txt").read_text(encoding="utf-8"))
+    except (OSError, Illisible) as exc:
+        echecs.append(f"fichiers réels illisibles : {exc}")
     return echecs
 
 
