@@ -24,7 +24,10 @@
 #   - la page ne dit plus la phrase de NOMMES ou d'ETAPES → écart, CÔTÉ PAGE.
 # Un dictionnaire introuvable, ou vide, rend INCONNU (standards/04 §1).
 #
-# Ce qu'il ne couvre pas : le sens de chaque phrase, ni CONSEQUENCES
+# Ce qu'il ne couvre pas : ce que fait une fonction qu'une ETAPE appelle, ailleurs que
+# dans SOURCE — seule SOURCE est lue ; ainsi objets_remis (api/app/utils/acces_bail.py),
+# dont le filtre sur le bail se relit à la main quand ce fichier change. Ni le sens de
+# chaque phrase, ni CONSEQUENCES
 # (api/app/utils/demande_suppression.py), le résumé que l'app et le site de la
 # résidence montrent avant la confirmation, qui se relit à la main.
 #
@@ -97,8 +100,10 @@ EFFACES = Liste("CONTENUS_PERSONNELS", "t-efface", {
     "le lien entre vous et vos badges, qui restent sur leur lot": "Les badges RESTENT sur leur lot",
     # Étape 0 : la télémétrie (#1629).
     "votre historique de navigation dans l'application": "effacer_telemetrie(session, user_id)",
-    # Étape 10 : un bail part avec les objets remis au locataire.
-    "la liste des objets remis au locataire": "RemiseObjet.bail_id == bail.id",
+    # Étape 10 : un bail part avec les objets remis au locataire. La requête vit dans
+    # acces_bail.objets_remis depuis la v3.151.6 de CoproFirst : l'ancre est l'appel que
+    # fait la suppression (une seule source lue, voir « Ce qu'il ne couvre pas »).
+    "la liste des objets remis au locataire": "for obj in objets_remis(session, bail.id):",
 })
 
 LISTES = (EFFACES, GARDES)
