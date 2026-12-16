@@ -74,7 +74,7 @@ METAS = {"description", "og:title", "og:description", "og:image:alt"}
 JSONLD = {"name", "description", "featureList", "applicationSubCategory", "operatingSystem", "softwareRequirements"}
 NOM_DE_LA_SOURCE = "Français"  # le texte du lien de langue, dans une page traduite
 # Ce qu'une page traduite ne dit plus : l'application et sa démo sont en anglais aussi (coprofirst-site#221).
-PERIME = {"en": re.compile(r"\b(?:application|app|demo)\b[^.<]{0,40}\b(?:is|are) in French\b")}
+PERIME = {"en": re.compile(r"\b(?:application|app|demo)\b[^.<]{0,40}\b(?:is|are) in French\b|\bin French, like the (?:application|app)\b", re.I)}
 # Le seul balisage qu'une traduction peut ajouter : la langue d'un mot cité (WCAG 3.1.2).
 MOT_CITE = re.compile(rf'<span lang="{LANGUE_SOURCE}">([^<]*)</span>')
 # Et le seul qu'elle peut retirer : la marque d'un mot de SA langue, cité dans la source.
@@ -416,7 +416,7 @@ def selftest() -> int:
     cas("mot cité marqué dans un attribut → BALISE", '<img alt="Un">', "", {"Un": 'One (<span lang="fr">un</span>)'}, codes=["BALISE"])
     cas("guillemet dans un attribut traduit → BALISE", '<img alt="Un">', "", {"Un": 'One" onload="x'}, codes=["BALISE"])
     cas("texte mêlé à des blocs → BLOC", "<div>Un<p>deux</p></div>", "", {"Un<p>deux</p>": "One<p>two</p>"}, codes=["BLOC"])
-    cas("application dite en français seulement → PERIME", "", "", {"Bonjour": "Hello. The demo, like the application, is in French."}, codes=["PERIME"])
+    for dit in ("The demo, like the application, is in French.", "Open to all — in French, like the app."): cas(f"« {dit} » → PERIME", "", "", {"Bonjour": dit}, codes=["PERIME"])
     cas("un guide en français, lui, peut le dire", "", "Read the guide (in French).", {"Bonjour": "Read the guide (in French)."})
     cas("balise non fermée → INCONNU", "<p>Un", "", {"Un": "One"}, codes=["INCONNU"])
 
