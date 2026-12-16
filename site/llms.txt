@@ -2,7 +2,7 @@
 
 > CoproFirst est une application web libre (AGPL-3.0-or-later) de gestion de copropriété, du côté des résidents et du conseil syndical : signalements suivis jusqu'à leur résolution, documents classés par profil, carnet d'entretien, badges d'accès, communauté entre voisins, et un assistant IA facultatif. Le logiciel est gratuit ; une résidence l'installe sur le serveur de son choix, ou se fait héberger avec d'autres sur une installation commune.
 
-Ce site (coprofirst.fr) présente le logiciel ; son code, sa documentation et ses versions sont sur GitHub. Le site est en français ; son accueil et sa page de démonstration existent aussi en anglais, sous https://coprofirst.fr/en/. L'application, sa démonstration et sa documentation ne sont qu'en français.
+Ce site (coprofirst.fr) présente le logiciel ; son code, sa documentation et ses versions sont sur GitHub. Le site est en français ; son accueil et sa page de démonstration existent aussi en anglais, sous https://coprofirst.fr/en/. L'application et sa démonstration s'affichent en français ou en anglais, au choix de chaque utilisateur ; le guide d'installation et la documentation du dépôt sont en français.
 
 Faits utiles :
 
