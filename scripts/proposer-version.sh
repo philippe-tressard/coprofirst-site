@@ -201,7 +201,7 @@ selftest() {
   # Une page qui tient le contrat de l'app iOS (CONTRAT_APP de contenu-accueil.py,
   # coprofirst-site#66) : sans elle, `contenu-accueil.py --ecrire` refuse d'écrire.
   {
-    printf '<html lang="fr"><body><p>Accueil (in French)</p>\n'
+    printf '<html lang="fr"><body><p>Accueil</p>\n'
     printf '<section data-contenu="heros"><h1>Accueil</h1><p>Texte.</p><ul><li data-version-produit><a href="x"><b>Version 1.0.0</b> · 01/01/2026</a></li></ul></section>\n'
     printf '<section data-contenu="fonctions"><h2>Fonctions</h2><p>Texte.</p>'
     for id in demande documents point-syndic badges carnet communaute; do
@@ -216,7 +216,7 @@ selftest() {
   # Les pages anglaises du dépôt jetable : une démo, une 404 (pages_du_site.py,
   # PAGES_D_ERREUR), un sitemap qui liste les deux premières, et un catalogue qui
   # garde chaque texte tel quel (la traduction n'est pas le sujet ici).
-  printf '<html lang="fr"><body><p>Démo (in French)</p></body></html>\n' > "$t/clone/site/demo.html"
+  printf '<html lang="fr"><body><p>Démo</p></body></html>\n' > "$t/clone/site/demo.html"
   printf '<html lang="fr"><body><p>Introuvable</p></body></html>\n' > "$t/clone/site/404.html"
   printf '<urlset>%s</urlset>\n' "$(for u in "" en/ en/demo.html; do printf '<url><loc>https://coprofirst.fr/%s</loc><lastmod>2026-01-01</lastmod></url>' "$u"; done)" > "$t/clone/site/sitemap.xml"
   printf '{"identiques": [], "textes": {}}\n' > "$t/clone/traductions/en.json"

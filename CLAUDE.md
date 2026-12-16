@@ -66,7 +66,7 @@ refuse le dièse nu ; `--en-ligne` rend rouge un renvoi à un ticket supprimé).
   les compare, navigation exceptée).
 - **Anglais** (02/12/2026, coprofirst-site#198) : `site/en/` (accueil, démo, 404 servie
   sous `/en/`) est **généré**, jamais retouché ; les avis n'y sont pas. Pas d'autre langue
-  tant que l'application n'est qu'en français.
+  que celles de l'application (`PERIME`, coprofirst-site#221).
 - **Thème sombre par défaut**, clair au choix du visiteur, sans égard pour le thème du
   système (21/10/2026) : `theme.js`, chargé dans `<head>`, mémorisé dans `localStorage`
   (`coprofirst-theme`). Une surface s'écrit `var(--carte)`, un texte bleu `var(--lien)`,

@@ -8,7 +8,7 @@
    "titre": "Your building, finally in order.",
    "textes": [
     "Reports tracked, documents filed, maintenance log kept, neighbours informed. Open-source software for French co-owned buildings (copropriétés), installed by your residence or hosted for it — on a computer and on a phone alike.",
-    "Installing it takes a Linux server with Docker. A paid, hosted offer is being considered. The application itself is in French."
+    "Installing it takes a Linux server with Docker. A paid, hosted offer is being considered."
    ],
    "points": [
     "Signed images, amd64 and arm64",
@@ -328,7 +328,7 @@
    "surtitre": "Online demo",
    "titre": "Try it without installing anything",
    "textes": [
-    "A fictional residence, open to everyone — in French, like the application. Pick a role: its login details are published, and there is no account to create.",
+    "A fictional residence, open to everyone. Pick a role: its login details are published, and there is no account to create.",
     "Fictional data, wiped every night. No email, WhatsApp message or call to the AI assistant is actually sent from it.",
     "At demo.coprofirst.fr"
    ],
@@ -377,7 +377,7 @@
      "id": "presentation",
      "titre": "What is CoproFirst?",
      "textes": [
-      "A web application for managing a French co-owned building (copropriété), on the side of the residents and of the co-owners' council (conseil syndical): reports tracked until they are resolved, documents filed by profile, a maintenance log, access fobs, a community for neighbours. It is open-source software, released under the AGPL-3.0-or-later licence. The application itself is in French."
+      "A web application for managing a French co-owned building (copropriété), on the side of the residents and of the co-owners' council (conseil syndical): reports tracked until they are resolved, documents filed by profile, a maintenance log, access fobs, a community for neighbours. It is open-source software, released under the AGPL-3.0-or-later licence."
      ]
     },
     {
@@ -443,7 +443,7 @@
      "id": "essai",
      "titre": "Can I try it before installing it?",
      "textes": [
-      "Yes: the online demo opens a fictional residence under three public accounts — co-owners' council, co-owner, tenant — with no sign-up. Its data starts from scratch every night. The demo is in French."
+      "Yes: the online demo opens a fictional residence under three public accounts — co-owners' council, co-owner, tenant — with no sign-up. Its data starts from scratch every night."
      ],
      "liens": [
       {

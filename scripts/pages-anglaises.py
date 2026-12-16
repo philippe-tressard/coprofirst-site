@@ -37,7 +37,7 @@ ni lien ni script — seulement <span lang="fr">…</span> autour d'un mot fran�
 un texte, pour qu'un lecteur d'écran le prononce juste, coprofirst-site#201), LANGUE (un
 mot accentué hors de ce span : un mot français cité sans sa langue ; un mot sans accent,
 « syndic », échappe à ce contrôle et se marque à la relecture ; un nom propre accentué
-n'a pas d'exception : en déclarer une ici le jour où il s'en présente un), MENTION (la page ne dit plus que l'application est en français),
+n'a pas d'exception : en déclarer une ici le jour où il s'en présente un), PERIME (la page dit encore l'application ou sa démo en français seulement),
 DIVERGE ou ABSENTE (le fichier servi n'est pas celui que donne la génération), DRAPEAU
 (une langue sans dessin : son lien, dont le mot sort du cadre, ne se verrait plus), PROPRE
 (la page garde une adresse propre au français : image de partage, vitrine App Store, coprofirst-site#215).
@@ -73,8 +73,8 @@ ATTRIBUTS = ("alt", "aria-label", "title", "placeholder", "data-quoi", "data-fai
 METAS = {"description", "og:title", "og:description", "og:image:alt"}
 JSONLD = {"name", "description", "featureList", "applicationSubCategory", "operatingSystem", "softwareRequirements"}
 NOM_DE_LA_SOURCE = "Français"  # le texte du lien de langue, dans une page traduite
-# Ce que chaque page traduite doit dire : l'application, elle, n'est qu'en français.
-MENTION = {"en": "in French"}
+# Ce qu'une page traduite ne dit plus : l'application et sa démo sont en anglais aussi (coprofirst-site#221).
+PERIME = {"en": re.compile(r"\b(?:application|app|demo)\b[^.<]{0,40}\b(?:is|are) in French\b|\bin French, like the (?:application|app)\b", re.I)}
 # Le seul balisage qu'une traduction peut ajouter : la langue d'un mot cité (WCAG 3.1.2).
 MOT_CITE = re.compile(rf'<span lang="{LANGUE_SOURCE}">([^<]*)</span>')
 # Et le seul qu'elle peut retirer : la marque d'un mot de SA langue, cité dans la source.
@@ -254,8 +254,8 @@ class Traduction:
         restes = [s for s in propres_a_la_langue(self.langue) if s in rendu]
         if restes:
             self.ecarts.append(f"PROPRE   {self.nom} : {', '.join(restes)} est propre au français (pages_du_site.propres_a_la_langue)")
-        if MENTION[self.langue] not in sans_balises(rendu) and not page_d_erreur(self.nom):  # une 404 ne décrit rien
-            self.ecarts.append(f"MENTION  {self.nom} : la page ne dit pas « {MENTION[self.langue]} » (l'application n'est qu'en français)")
+        if perime := PERIME[self.langue].search(sans_balises(rendu)):
+            self.ecarts.append(f"PERIME   {self.nom} : « {perime[0]} » (l'application et sa démo sont aussi en anglais)")
         return rendu
 
 
@@ -350,7 +350,7 @@ def principal(site: Path, traductions: Path, ecrire: bool = False, manquantes: b
 def selftest() -> int:
     echecs = 0
     tete = '<!doctype html>\n<!-- SPDX -->\n<html lang="fr"><head><title>Titre</title>{tete}</head><body>{corps}</body></html>\n'
-    textes = {"Titre": "Title", "Bonjour": "Hello (in French)"}
+    textes = {"Titre": "Title", "Bonjour": "Hello"}
 
     def rendu(corps, plus=None, tete_plus="", identiques=()):
         t = Traduction("demo.html", "en", {"textes": {**textes, **(plus or {})}, "identiques": list(identiques)})
@@ -369,7 +369,7 @@ def selftest() -> int:
         if not ok and page:
             print("          " + page.replace("\n", "\n          "))
 
-    cas("texte simple, langue et avis de génération", "", '<html lang="en"><head><title>Title</title></head><body><p>Hello (in French)</p>')
+    cas("texte simple, langue et avis de génération", "", '<html lang="en"><head><title>Title</title></head><body><p>Hello</p>')
     cas("espaces autour du texte gardés", "<p>\n  Un\n</p>", "<p>\n  One\n</p>", {"Un": "One"})
     cas("phrase à balises : une seule unité", '<p>Voir <a href="demo.html">la démo</a>.</p>', '<p>See <a href="demo.html">the demo</a>.</p>',
         {'Voir <a href="demo.html">la démo</a>.': 'See <a href="demo.html">the demo</a>.'})
@@ -416,7 +416,8 @@ def selftest() -> int:
     cas("mot cité marqué dans un attribut → BALISE", '<img alt="Un">', "", {"Un": 'One (<span lang="fr">un</span>)'}, codes=["BALISE"])
     cas("guillemet dans un attribut traduit → BALISE", '<img alt="Un">', "", {"Un": 'One" onload="x'}, codes=["BALISE"])
     cas("texte mêlé à des blocs → BLOC", "<div>Un<p>deux</p></div>", "", {"Un<p>deux</p>": "One<p>two</p>"}, codes=["BLOC"])
-    cas("page muette sur la langue de l'application → MENTION", "", "", {"Bonjour": "Hello"}, codes=["MENTION"])
+    for dit in ("The demo, like the application, is in French.", "Open to all — in French, like the app."): cas(f"« {dit} » → PERIME", "", "", {"Bonjour": dit}, codes=["PERIME"])
+    cas("un guide en français, lui, peut le dire", "", "Read the guide (in French).", {"Bonjour": "Read the guide (in French)."})
     cas("balise non fermée → INCONNU", "<p>Un", "", {"Un": "One"}, codes=["INCONNU"])
 
     # De bout en bout : --ecrire, puis le contrôle ; une phrase retouchée, une traduction orpheline, un fichier retouché.
