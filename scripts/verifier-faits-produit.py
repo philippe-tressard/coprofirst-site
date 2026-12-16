@@ -24,7 +24,8 @@
 # Un libellé du front passé par le catalogue de traduction, `{$t('Libellé')}`, se lit par
 # sa clé, qui est le libellé français : cle_traduite, pour tous les faits, sans motif
 # retouché (coprofirst-site#228). Une constante de texte iOS passée par le catalogue de
-# l'app, `Langue.texte("…")`, se lit de même par constante_swift (coprofirst-site#230) ;
+# l'app, `Langue.texte("…")`, se lit de même par constante_swift (coprofirst-site#230), et
+# le cas d'une énumération dans une propriété calculée par cas_de_swift (coprofirst-site#281) ;
 # SwiftUI traduit Text, Label et Button sans changer leur écriture. Android lit
 # res/values, le français, que values-en ne touche pas.
 #
@@ -104,6 +105,15 @@ def constante_swift(nom: str) -> str:
     Langue.texte("…") }` (coprofirst-ios#543, coprofirst-site#230). Toute autre écriture ne
     rend aucune valeur : INCONNU."""
     return rf'static (?:let {nom}\s*=\s*|var {nom}\s*:\s*String\s*\{{\s*Langue\.texte\(\s*)"([^"\\]+)"'
+
+
+def cas_de_swift(propriete: str, cas: str) -> str:
+    """Le motif d'un cas d'énumération Swift dans UNE propriété calculée, passé par le
+    catalogue : `var PROPRIETE: String { switch self { … case .CAS: Langue.texte("…") } }`
+    (GesteDeSortie de coprofirst-ios, 16/12/2026). Le même cas dans une autre propriété ne
+    compte pas ; un cas après une accolade, ou calculé autrement, ne rend rien : INCONNU."""
+    return (rf'var {propriete}\s*:\s*String\s*\{{\s*switch self\s*\{{[^}}]*?'
+            rf'case \.{cas}\s*:\s*Langue\.texte\(\s*"([^"\\]+)"\s*\)')
 
 
 FAITS = (
@@ -196,8 +206,9 @@ FAITS = (
     # Libellés et versions des pages légales
     Fait("auteur d'un compte supprimé", SERVEUR, "api/app/utils/noms.py",
          r'^ANCIEN_RESIDENT = "([^"]+)"$', SUPPR, "t-garde", "« {} »"),
-    Fait("iOS : oublier toutes les résidences", IOS, "CoproFirst/Fonctions/Profil/ProfilView.swift",
-         r'Button\("([^"]+)"\) \{ geste = \.oublierTout \}', CONFID, "t-application", "« {} »"),
+    # Le profil et la confirmation lisent GesteDeSortie.oublierTout.bouton : non vérifié ici.
+    Fait("iOS : oublier toutes les résidences", IOS, "CoproFirst/Commun/Compte/Deconnexion.swift",
+         cas_de_swift("bouton", "oublierTout"), CONFID, "t-application", "« {} »"),
     Fait("Android : oublier toutes les résidences", ANDROID, "app/src/main/res/values/strings.xml",
          r'name="sortie_oublier_bouton">([^<]+)<', CONFID, "t-application", "« {} »"),
     Fait("Android : session gardée sous biométrie", ANDROID,
@@ -391,6 +402,19 @@ def selftest() -> int:
         ("interpolation dans la clé", '    static var titre: String { Langue.texte("Mes \\(n) TV") }\n', INCONNU),
         ("homonyme plus long ignoré", '    static let titreCourt = "TV"\n    static let titre = "Mes TV"\n', OK),
     ]
+    # Le cas d'une énumération, dans UNE propriété calculée (GesteDeSortie, coprofirst-ios).
+    swift_cas = (Fait("oublier", "d", "T.swift", cas_de_swift("bouton", "oublierTout"), "p.html", "t-a", "« {} »"),)
+    page_c = '<section aria-labelledby="t-a"><li>«&nbsp;Oublier toutes les résidences&nbsp;»</li></section>'
+    enum = ('    var titre: String {{\n        switch self {{\n        case .deconnecter: Langue.texte("Partir ?")\n'
+            '        case .oublierTout: Langue.texte("Oublier toutes les résidences ?")\n        }}\n    }}\n'
+            '    var bouton: String {{\n        switch self {{\n        case .deconnecter: Langue.texte("Partir")\n'
+            '        case .oublierTout: {}\n        }}\n    }}\n')
+    cas_enum = [
+        ("cas de la propriété, pas son homonyme", enum.format('Langue.texte("Oublier toutes les résidences")'), OK),
+        ("clé changée dans le catalogue", enum.format('Langue.texte("Tout oublier")'), ECART),
+        ("cas calculé autrement", enum.format('"Oublier " + quoi'), INCONNU),
+        ("cas absent de la propriété", enum.replace("case .oublierTout: {}\n", "").format(), INCONNU),
+    ]
 
     def lecteur(srcs):
         def lire_source(_depot, chemin):
@@ -402,8 +426,10 @@ def selftest() -> int:
     echecs = 0
     cas_t = [(nom, {"t.svelte": src}, page_t, attendu) for nom, src, attendu in cas_traduits]
     cas_s = [(nom, {"T.swift": src}, page_s, attendu) for nom, src, attendu in cas_swift]
+    cas_e = [(nom, {"T.swift": src}, page_c, attendu) for nom, src, attendu in cas_enum]
     for table, (nom, srcs, pg, attendu) in ([(exemple, c) for c in cas] + [(lieux, c) for c in cas_lieux]
-                                            + [(traduit, c) for c in cas_t] + [(swift, c) for c in cas_s]):
+                                            + [(traduit, c) for c in cas_t] + [(swift, c) for c in cas_s]
+                                            + [(swift_cas, c) for c in cas_e]):
         obtenu, _, _ = verifier(table, lecteur(srcs), lambda _nom, pg=pg: pg)
         if obtenu != attendu:
             echecs += 1
@@ -435,7 +461,7 @@ def selftest() -> int:
             echecs += 1
             print(f"selftest ÉCHEC : {liste.dictionnaire} « {phrase} » absent de "
                   f"{contenus_compte.PAGE}#{liste.lieu}")
-    total = len(cas) + len(cas_lieux) + len(cas_t) + len(cas_s) + len(diagnostics) + len(FAITS) + n_listes
+    total = len(cas) + len(cas_lieux) + len(cas_t) + len(cas_s) + len(cas_e) + len(diagnostics) + len(FAITS) + n_listes
     print(f"verifier-faits-produit --selftest : {total - echecs}/{total} cas")
     return 1 if echecs else 0
 
