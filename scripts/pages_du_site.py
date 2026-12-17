@@ -29,6 +29,21 @@ PAGES_TRADUITES = ("index.html", "demo.html")
 PAGES_D_ERREUR = ("404.html",)
 # L'image de partage (og:image) de chaque langue, sous site/.
 IMAGES_DE_PARTAGE = {"fr": "partage.png", "en": "partage-en.png"}
+# Les langues du site, qui sont celles de l'application (CLAUDE.md, coprofirst-site#221).
+LANGUES_DU_SITE = {LANGUE_SOURCE, *TRADUCTIONS}
+
+
+def sans_toutes_les_langues(x) -> list[str]:
+    """Les nœuds WebSite ou SoftwareApplication d'un bloc JSON-LD dont l'inLanguage omet une langue du site."""
+    if isinstance(x, list):
+        return [n for v in x for n in sans_toutes_les_langues(v)]
+    if not isinstance(x, dict):
+        return []
+    liste = lambda v: v if isinstance(v, list) else [v]  # noqa: E731 — schema.org admet valeur seule ou liste
+    langues = {l.split("-")[0].lower() for l in liste(x.get("inLanguage")) if isinstance(l, str)}  # « fr-FR » vaut « fr »
+    vise = {"WebSite", "SoftwareApplication"} & set(t for t in liste(x.get("@type")) if isinstance(t, str))
+    ici = [f"{x['@type']} {x.get('inLanguage')!r}"] if vise and not LANGUES_DU_SITE <= langues else []
+    return ici + [n for v in x.values() for n in sans_toutes_les_langues(v)]
 
 
 def propres_a_la_langue(langue_cible: str) -> dict:
