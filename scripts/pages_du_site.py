@@ -39,9 +39,10 @@ def sans_toutes_les_langues(x) -> list[str]:
         return [n for v in x for n in sans_toutes_les_langues(v)]
     if not isinstance(x, dict):
         return []
-    langues = x.get("inLanguage")
-    langues = set(langues) if isinstance(langues, list) else {langues}
-    ici = [f"{x['@type']} {x.get('inLanguage')!r}"] if x.get("@type") in ("WebSite", "SoftwareApplication") and not LANGUES_DU_SITE <= langues else []
+    liste = lambda v: v if isinstance(v, list) else [v]  # noqa: E731 — schema.org admet valeur seule ou liste
+    langues = {l.split("-")[0].lower() for l in liste(x.get("inLanguage")) if isinstance(l, str)}  # « fr-FR » vaut « fr »
+    vise = {"WebSite", "SoftwareApplication"} & set(t for t in liste(x.get("@type")) if isinstance(t, str))
+    ici = [f"{x['@type']} {x.get('inLanguage')!r}"] if vise and not LANGUES_DU_SITE <= langues else []
     return ici + [n for v in x.values() for n in sans_toutes_les_langues(v)]
 
 

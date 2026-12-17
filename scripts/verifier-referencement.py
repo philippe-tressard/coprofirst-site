@@ -423,8 +423,10 @@ def selftest() -> int:
         (site / "404.html").unlink()
         (site / "index.html").write_text(tete(ORIGINE, '<script type="application/ld+json">{"@context":</script>'), encoding="utf-8")
         cas("JSON-LD illisible", ["JSON-LD"])
-        for langues, attendu in (('"fr"', ["LANGUES"]), ('["fr","en"]', [])):
-            bloc = '{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","inLanguage":%s}]}' % langues
+        for type_, langues, attendu in (('"SoftwareApplication"', '"fr"', ["LANGUES"]), ('"WebSite"', '["fr","en"]', []),
+                                        ('["SoftwareApplication","WebApplication"]', '"fr"', ["LANGUES"]),
+                                        ('"SoftwareApplication"', '["fr-FR",{"@type":"Language"},"en"]', [])):
+            bloc = '{"@context":"https://schema.org","@graph":[{"@type":%s,"inLanguage":%s}]}' % (type_, langues)
             (site / "index.html").write_text(tete(ORIGINE, f'<script type="application/ld+json">{bloc}</script>'), encoding="utf-8")
             cas(f"application déclarée en {langues}", attendu)
         (site / "index.html").write_text(tete(ORIGINE), encoding="utf-8")
