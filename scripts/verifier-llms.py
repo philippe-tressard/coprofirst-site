@@ -37,8 +37,8 @@ REPRISES = (
              "l'assistant IA, facturé par le fournisseur qu'elle choisit, avec sa propre clé"),
     ("cout", "rien n'est encore proposé à la vente"),
     ("cout", "tant que son inscription au registre de CoproFirst n'est pas validée"),
-    ("questions", "sa réponse est versée au fil de l'affaire"),
-    ("conservation", "une affaire close perd ses pièces jointes et ses auteurs après 2, 5 ou 10 "
+    ("questions", "sa réponse est versée au fil du dossier"),
+    ("conservation", "un dossier clos perd ses pièces jointes et ses auteurs après 2, 5 ou 10 "
                      "exercices selon sa catégorie"),
     ("conservation", "compte inactif depuis deux ans est prévenu, puis supprimé"),
     ("installation", "5 comptes actifs au plus, sans compter ses deux comptes techniques, "

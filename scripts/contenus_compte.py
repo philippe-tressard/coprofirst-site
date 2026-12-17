@@ -50,11 +50,11 @@ class Liste:
 
 
 GARDES = Liste("CONTENUS_GARDES", "t-garde", {
-    ("ticket", "auteur_id"): "Les affaires",
+    ("ticket", "auteur_id"): "Les dossiers",
     ("ticket_evolution", "auteur_id"): "leur suivi",
     ("message_ticket", "auteur_id"): "leurs messages",
-    # Les anciens évènements, migrés en affaires (0212 de CoproFirst).
-    ("evenement", "auteur_id"): "Les affaires",
+    # Les anciens évènements, migrés en dossiers (0212 de CoproFirst).
+    ("evenement", "auteur_id"): "Les dossiers",
     ("evenement_evolution", "auteur_id"): "leur suivi",
     ("document", "publie_par_id"): "les documents publiés",
     ("diagnostic_rapport", "publie_par_id"): "les rapports de diagnostic",
@@ -161,15 +161,15 @@ def verifier(lire_source, lire_lieu, listes=LISTES) -> tuple[list[str], list[str
 def selftest() -> tuple[int, int]:
     """(cas, échecs)."""
     source = ('CONTENUS_GARDES: dict[tuple[str, str], str] = {\n'
-              '    ("ticket", "auteur_id"): "une affaire",\n'
+              '    ("ticket", "auteur_id"): "un dossier",\n'
               '    (\n        "delegation",\n        "cree_par_id",\n    ): "qui a créé une délégation",\n'
               '}\n\nCONTENUS_PERSONNELS = {\n    ("avis", "auteur_id"): "un avis",\n}\n\n'
               '    effacer_telemetrie(session, user_id)\n')
-    gardes = Liste("CONTENUS_GARDES", "g", {("ticket", "auteur_id"): "Les affaires",
+    gardes = Liste("CONTENUS_GARDES", "g", {("ticket", "auteur_id"): "Les dossiers",
                                             ("delegation", "cree_par_id"): "qui l'a créée"})
     effaces = Liste("CONTENUS_PERSONNELS", "e", {("avis", "auteur_id"): "vos avis"},
                     {"votre historique": "effacer_telemetrie(session, user_id)"})
-    textes = {"g": "Les affaires restent, comme la mention de qui l'a créée.",
+    textes = {"g": "Les dossiers restent, comme la mention de qui l'a créée.",
               "e": "vos avis ; votre historique."}
     sans_avis = source.replace('    ("avis", "auteur_id"): "un avis",\n', "")
     cas = [
@@ -179,10 +179,10 @@ def selftest() -> tuple[int, int]:
          textes, "CONTENUS_GARDES contient regle.cree_par_id"),
         ("table neuve effacée par le code", source.replace('"un avis",\n', '"un avis",\n    ("masque", "x_id"): "m",\n'),
          textes, "CONTENUS_PERSONNELS contient masque.x_id"),
-        ("table qui n'est plus gardée", source.replace('    ("ticket", "auteur_id"): "une affaire",\n', ""),
+        ("table qui n'est plus gardée", source.replace('    ("ticket", "auteur_id"): "un dossier",\n', ""),
          textes, "n'est plus dans CONTENUS_GARDES"),
-        ("page qui ne dit plus une phrase", source, {**textes, "g": textes["g"].replace("Les affaires", "Elles")},
-         "ne dit plus « Les affaires »"),
+        ("page qui ne dit plus une phrase", source, {**textes, "g": textes["g"].replace("Les dossiers", "Eux")},
+         "ne dit plus « Les dossiers »"),
         ("étape disparue du code", source.replace("effacer_telemetrie", "oublier"), textes,
          "« votre historique » repose sur"),
         ("page qui ne dit plus une étape", source, {**textes, "e": "vos avis."}, "ne dit plus « votre historique »"),

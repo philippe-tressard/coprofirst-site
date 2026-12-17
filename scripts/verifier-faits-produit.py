@@ -89,8 +89,8 @@ ACCUEIL, LLMS, ACCUEIL_EN = "index.html", "llms.txt", "en/index.html"
 CONSERVATION = "api/app/utils/conservation_affaires.py"
 APPAIRAGE_TV = "api/app/auth/appairage_ecran.py"
 IOS_TV = "CoproFirst/Fonctions/Profil/Televisions/TextesTelevisions.swift"
-# Les trois durées de conservation d'une affaire close, dites partout ensemble.
-DUREES_AFFAIRES = (("brèves", "BREVES", "{}, 5 ou 10 exercices"),
+# Les trois durées de conservation d'un dossier clos, dites partout ensemble.
+DUREES_DOSSIERS = (("brèves", "BREVES", "{}, 5 ou 10 exercices"),
                    ("pannes et entretien", "ENTRETIEN", "2, {} ou 10 exercices"),
                    ("travaux et sinistres", "TRAVAUX", "2, 5 ou {} exercices"))
 LIEUX_CONSERVATION = ((ACCUEIL, "contenu:conservation"), (LLMS, ""), ("supprimer-compte.html", "t-garde"))
@@ -186,9 +186,9 @@ FAITS = (
          r"Docker Compose \*\*(\d+\.\d+) ou plus récent", ACCUEIL, "", "Docker Compose {} ou plus récent"),
     Fait("Docker Compose minimal (llms.txt)", SERVEUR, "deploiement/standard/LISEZMOI.md",
          r"Docker Compose \*\*(\d+\.\d+) ou plus récent", LLMS, "", "Docker Compose {} ou plus récent"),
-    *(Fait(f"conservation des affaires : {nom}", SERVEUR, CONSERVATION,
+    *(Fait(f"conservation des dossiers : {nom}", SERVEUR, CONSERVATION,
            rf'^{const} = TypeConservation\(\s*"[^"]+",\s*"[^"]+",\s*(\d+),', page, lieu, phrase)
-      for nom, const, phrase in DUREES_AFFAIRES for page, lieu in LIEUX_CONSERVATION),
+      for nom, const, phrase in DUREES_DOSSIERS for page, lieu in LIEUX_CONSERVATION),
     # Les nombres que l'accueil, llms.txt et l'accueil anglais écrivent en lettres
     # (coprofirst-site#258). Les comptes publics de la démo : verifier-comptes-demo.py.
     *(Fait(f"inactivité avant l'avertissement ({page})", SERVEUR, REGLES, r"^INACTIVITE_ANS = (\d+)$",
