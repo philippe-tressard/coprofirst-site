@@ -103,7 +103,7 @@ function initCarrousel(carrousel, commandes) {
 }
 
 // ── La fenêtre qui s'allume ─────────────────────────────────────────────────────
-// Une fois, l'entrée du héros jouée : l'affaire est réglée, l'immeuble s'éclaire.
+// Une fois, l'entrée du héros jouée : le dossier est réglé, l'immeuble s'éclaire.
 function allumerFenetre(scene) {
   if (!scene) return;
   const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -37,17 +37,17 @@
    "images": [
     {
      "id": "capture-ordinateur",
-     "image": "../captures/affaires-ordinateur.jpg?v=0db8d103",
+     "image": "../captures/dossiers-ordinateur.jpg?v=fe556d46",
      "largeur": 1180,
      "hauteur": 740,
-     "description": "The “Mes affaires” (My cases) screen of the CoproFirst demo on a computer, in French: the residence menu, the search box, the filters by type and by status, then the list of news items and cases."
+     "description": "The “Mes dossiers” (My cases) screen of the CoproFirst demo on a computer, in French: the residence menu, the search box, the filters by type and by status, then the list of news items and cases."
     },
     {
      "id": "capture-telephone",
-     "image": "../captures/affaires-telephone.jpg?v=020e8802",
+     "image": "../captures/dossiers-telephone.jpg?v=62f462f1",
      "largeur": 390,
      "hauteur": 780,
-     "description": "The same “Mes affaires” screen on a phone."
+     "description": "The same “Mes dossiers” screen on a phone."
     }
    ]
   },
@@ -280,21 +280,21 @@
      ]
     },
     {
-     "id": "resume-affaires",
+     "id": "resume-dossiers",
      "titre": "Summary of open cases",
      "textes": [
       "For the co-owners' council's tracking and the reminder to the managing agent: one or two sentences per case, drawn from everything in it, with no names at all."
      ]
     },
     {
-     "id": "fusion-affaires",
+     "id": "fusion-dossiers",
      "titre": "Merging related cases",
      "textes": [
       "Two reports about the same need? The assistant suggests the title and the description; the oldest case absorbs the others and stays open."
      ]
     },
     {
-     "id": "synthese-affaire",
+     "id": "synthese-dossier",
      "titre": "Summary of a closed case",
      "textes": [
       "Charts in working days, a narrative, the difficulties, a suggested improvement. The co-owners' council approves it, and it joins the log."

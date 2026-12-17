@@ -51,7 +51,7 @@ dépassait 500 lignes). Couleurs par jetons de commun.css, thème sombre compris
 .arbre::after{content:"";position:absolute;left:0;top:0;width:52px;height:60px;border-radius:50%;background:var(--feuillage)}
 .a1{left:1.5%}.a2{left:94%;scale:.8;transform-origin:bottom}
 .sol{position:absolute;left:0;right:0;bottom:0;height:8px;border-radius:99px;background:var(--or);z-index:5}
-/* La fenêtre qui s'allume quand l'affaire est réglée : une fois, après l'entrée */
+/* La fenêtre qui s'allume quand le dossier est réglé : une fois, après l'entrée */
 .imm i.allume{transition:background-color 600ms var(--ease-out),box-shadow 600ms var(--ease-out)}
 .allumee .imm i.allume{background:var(--or-vif);box-shadow:0 0 18px 4px rgba(226,180,90,.55)}
 
@@ -118,7 +118,7 @@ section{padding:88px 0}
 .t-ciel{background:var(--ciel)}.t-lilas{background:var(--lilas)}.t-peche{background:var(--peche)}.t-menthe{background:var(--menthe)}.t-sable{background:var(--sable)}.t-blanc{background:var(--carte);border:1px solid var(--bord)}
 .tuile h3{font-size:1.2rem;margin-bottom:6px}
 .tuile p{margin:0;color:var(--texte-2);font-size:.97rem}
-/* Une affaire en trois temps */
+/* Un dossier en trois temps */
 .trois-temps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px;font-size:.84rem}
 .trois-temps div{background:var(--carte);border-radius:14px;padding:10px 12px;border:1px solid transparent}
 .trois-temps .courant{border-color:var(--bleu)}

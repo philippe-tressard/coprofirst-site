@@ -28,6 +28,10 @@ SYMBOLE_R='®|&reg;|&#0*174;|&#x0*ae;'
 # Les avis sont choisis par l'éditeur parmi les 4 et 5 étoiles : une note balisée
 # tromperait les moteurs (CLAUDE.md, Référencement). Aucun type ni propriété d'avis.
 BALISES_AVIS='[Aa]ggregateRating|reviewCount|ratingValue|reviewRating|schema\.org/(Review|Rating)\b|"(Review|Rating)"'
+# L'application dit « Dossier » depuis coprofirst v3.155.0 (coprofirst#3643) : un fichier
+# servi qui dit encore « affaire », dans son texte ou son nom, décrit un écran qui
+# n'existe plus (coprofirst-site#285). Reste vraie l'adresse affaire@ d'une résidence.
+VOCABULAIRE_PERIME='affaires?([^@]|$)'
 
 # juger_publie <chemin> — fonction PURE : ce qu'un fichier servi (site/) ne doit pas
 # porter, quel que soit son type. Un écart par ligne.
@@ -38,7 +42,9 @@ juger_publie() {
     *.js|*.mjs) grep -Eiq "$TIERS_JS" "$f" && echo "TIERS    $f (adresse absolue dans un script : tout chargement reste sur le site)" ;;
     *.svg) grep -Eiq "$TIERS_SVG" "$f" && echo "TIERS    $f (href vers un autre site)" ;;
   esac
+  printf '%s\n' "${f##*/}" | grep -Eiq "$VOCABULAIRE_PERIME" && echo "PERIME   $f (nom : l'application dit « dossier »)"
   [[ "$f" =~ $BINAIRES ]] && return 0
+  grep -Eiq "$VOCABULAIRE_PERIME" "$f" && echo "PERIME   $f (« affaire » : l'application dit « dossier », coprofirst-site#285)"
   if [ "$MARQUE_ENREGISTREE" = non ]; then
     grep -Eiq "$SYMBOLE_R" "$f" && echo "MARQUE   $f (® : la marque n'est qu'une demande, n° 5307183)"
   fi
@@ -229,6 +235,10 @@ selftest_site() {
   printf '%s\n' '{"@type": "AggregateRating", "ratingValue": 5}' > "note.json"
   printf '%s\n' '<div itemscope itemtype="https://schema.org/Review">' > "avis-micro.html"
   printf '%s\n' '{"@type": ["Thing", "Review"]}' > "avis-ld.html"
+  printf '%s\n' '<p>Chaque Affaire se lit en trois temps.</p>' > "vieux-mot.html"
+  printf '%s\n' '<p>Écrivez à affaire@residence.example.com.</p>' > "adresse.html"
+  printf '%s\n' '<p>Chaque dossier se lit en trois temps.</p>' > "dossier.html"
+  printf '%s\n' 'x' > "affaires-ordinateur.jpg"
   attendre "" juger_publie coche.css
   attendre "TIERS " juger_publie import.css
   attendre "TIERS " juger_publie import-nu.css
@@ -244,6 +254,10 @@ selftest_site() {
   attendre "AVIS " juger_publie note.json
   attendre "AVIS " juger_publie avis-micro.html
   attendre "AVIS " juger_publie avis-ld.html
+  attendre "PERIME " juger_publie vieux-mot.html
+  attendre "" juger_publie adresse.html
+  attendre "" juger_publie dossier.html
+  attendre "PERIME " juger_publie affaires-ordinateur.jpg
   # La CSP : celle du Caddyfile passe ; chaque élargissement est refusé.
   local base="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'"
   attendre "" juger_csp "$base"

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Philippe TRESSARD
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// generer-captures.mjs — photographie l'écran Affaires de la démonstration
+// generer-captures.mjs — photographie l'écran Dossiers de la démonstration
 // (demo.coprofirst.fr), sur ordinateur et sur téléphone, en thème clair ET sombre,
 // pour le héros de l'accueil (qui montre celle du thème de la page : le site est
 // sombre par défaut, un grand rectangle clair y faisait un saut de luminosité —
@@ -39,8 +39,8 @@ const APPAREILS = [
   { nom: 'telephone', viewport: { width: 390, height: 780 }, mobile: true },
 ];
 const PRISES = APPAREILS.flatMap((a) => [
-  { ...a, fichier: `affaires-${a.nom}.jpg`, sombre: false },
-  { ...a, fichier: `affaires-${a.nom}-sombre.jpg`, sombre: true },
+  { ...a, fichier: `dossiers-${a.nom}.jpg`, sombre: false },
+  { ...a, fichier: `dossiers-${a.nom}-sombre.jpg`, sombre: true },
 ]);
 
 function inconnu(message) {
