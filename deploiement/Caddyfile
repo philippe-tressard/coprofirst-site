@@ -47,6 +47,12 @@
 
 	import reponse
 
+	# Les avis d'utilisateurs : lus par l'accueil, jamais indexés. Un avis dont l'accord
+	# est retiré disparaît au prochain export ; dans l'index d'un moteur, il survivrait
+	# (coprofirst-site#288). Pas de Disallow dans robots.txt : le robot ne relirait
+	# plus l'adresse, donc jamais ce noindex. Vérifié par scripts/verifier-service.sh.
+	header /avis.json X-Robots-Tag "noindex"
+
 	# Une adresse inconnue : 404.html, avec les MÊMES en-têtes que le reste du site.
 	# Ce qui s'applique au site ne s'applique pas aux réponses d'erreur, d'où l'import
 	# répété ici. file_server garde le code 404 de l'erreur.

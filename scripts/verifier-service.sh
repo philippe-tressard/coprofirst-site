@@ -13,7 +13,11 @@
 #   - compression : gzip quand le navigateur l'accepte — page,
 #     feuille de style, 404 —, jamais sur une image JPEG, et rien sans
 #     Accept-Encoding (c'est ce que reçoit deployer.sh --verifier) ;
-#   - www.coprofirst.fr redirige vers coprofirst.fr.
+#   - www.coprofirst.fr redirige vers coprofirst.fr ;
+#   - avis.json porte X-Robots-Tag: noindex, et la page non : un avis dont l'accord est
+#     retiré ne doit pas survivre dans l'index d'un moteur (coprofirst-site#288). Le
+#     fichier n'est jamais dans l'image (deployer.sh l'envoie) : un export factice, sans
+#     avis, est copié dans le conteneur le temps du contrôle.
 # Un Caddyfile peut être valide (caddy validate) et ne pas faire ce qu'on croit :
 # l'ordre de `encode` et de `header` en est l'exemple — encode s'abstient devant
 # no-transform si l'en-tête est posé trop tôt. Seul le comportement le dit.
@@ -126,9 +130,16 @@ for f in site/*/404.html; do
 done
 [ "$langues" -gt 0 ] || ecart "aucune site/<langue>/404.html : la 404 d'une langue n'est pas vérifiée"
 
+printf '{"genere_le": "2026-01-01", "avis": []}' > "$t/avis.json"
+docker cp "$t/avis.json" "$conteneur:/srv/avis.json" >/dev/null || { echo "INCONNU : avis.json factice non copié dans le conteneur"; exit 2; }
+demander avis /avis.json
+[ "$(code avis)" = 200 ] || ecart "avis : code $(code avis), attendu 200"
+case "$(entete avis X-Robots-Tag)" in *noindex*) ;; *) ecart "avis : X-Robots-Tag sans noindex — les moteurs indexent les avis (coprofirst-site#288)" ;; esac
+[ -z "$(entete page X-Robots-Tag)" ] || ecart "page : X-Robots-Tag « $(entete page X-Robots-Tag) » — l'accueil se fermerait aux moteurs"
+
 demander www / -H "Host: www.coprofirst.fr"
 case "$(code www)" in 301|308) ;; *) ecart "www : code $(code www), attendu une redirection permanente" ;; esac
 [ "$(entete www Location)" = "https://coprofirst.fr/" ] || ecart "www : Location « $(entete www Location) »"
 
 if [ "$ecarts" -gt 0 ]; then echo "verifier-service : $ecarts écart(s)"; exit 1; fi
-echo "verifier-service : OK (page, feuille de style, image, 404 profonde, 404 de $langues langue(s), www ; avec et sans compression)"
+echo "verifier-service : OK (page, feuille de style, image, 404 profonde, 404 de $langues langue(s), www, avis.json en noindex ; avec et sans compression)"
