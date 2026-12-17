@@ -19,7 +19,9 @@
 #     mêmes dans chaque version (un renvoi à sens unique est ignoré des moteurs) ;
 #   - og:title, og:description, og:image (fichier présent, PNG 1200 × 630), twitter:card ;
 #   - aucun `noindex` ;
-#   - chaque bloc application/ld+json est du JSON valide, avec un @context schema.org.
+#   - chaque bloc application/ld+json est du JSON valide, avec un @context schema.org, et
+#     ses nœuds WebSite et SoftwareApplication déclarent en inLanguage toutes les langues
+#     du site, qui sont celles de l'application (coprofirst-site#221 : « fr » seul est faux) ;
 # Les pages d'ERREUR (pages_du_site.PAGES_D_ERREUR : 404.html et ses traductions, servies
 # par le Caddyfile) suivent la règle inverse : `noindex` obligatoire, ni canonique, ni Open Graph, ni sitemap.
 # Elles sont nommées, jamais déduites de leur `noindex` : un `noindex` oublié sur une
@@ -168,6 +170,8 @@ def juger_page(site: Path, page: Path) -> list[str]:
             continue
         if not isinstance(donnees, dict) or "schema.org" not in str(donnees.get("@context", "")):
             ecarts.append(f"JSON-LD  {nom} (bloc {i} sans @context schema.org)")
+        for noeud in pages_du_site.sans_toutes_les_langues(donnees):
+            ecarts.append(f"LANGUES  {nom} ({noeud} : attendu {sorted(pages_du_site.LANGUES_DU_SITE)}, les langues de l'application)")
     return ecarts
 
 
@@ -419,6 +423,10 @@ def selftest() -> int:
         (site / "404.html").unlink()
         (site / "index.html").write_text(tete(ORIGINE, '<script type="application/ld+json">{"@context":</script>'), encoding="utf-8")
         cas("JSON-LD illisible", ["JSON-LD"])
+        for langues, attendu in (('"fr"', ["LANGUES"]), ('["fr","en"]', [])):
+            bloc = '{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","inLanguage":%s}]}' % langues
+            (site / "index.html").write_text(tete(ORIGINE, f'<script type="application/ld+json">{bloc}</script>'), encoding="utf-8")
+            cas(f"application déclarée en {langues}", attendu)
         (site / "index.html").write_text(tete(ORIGINE), encoding="utf-8")
         (site / "robots.txt").write_text("User-agent: GPTBot\nDisallow: /\n", encoding="utf-8")
         cas("robots fermé et sans sitemap", ["ROBOTS"])
