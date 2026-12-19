@@ -11,11 +11,12 @@
 # mots qui distinguent une app (Face ID, Keystore, Google Play services…) se choisissent
 # dans chaque contrôle.
 import html
+import json
 import re
 import tempfile
 from pathlib import Path
 
-from lecture_distante import Illisible
+from lecture_distante import Illisible, lire
 
 RACINE = Path(__file__).resolve().parent.parent
 PAGE = RACINE / "site" / "confidentialite.html"
@@ -56,9 +57,9 @@ def ecarts_de_liaison(section: str, montre: str, active: bool, drapeau: str) -> 
     if texte is None:
         return [f"la section #{ANCRE} n'a pas de bloc (<h3>) qui nomme « {montre} »"]
     if active and nomme(texte, EN_SERVICE):
-        return [f"la liaison avec l'{montre} est en service ({drapeau}) : son bloc dit encore « {EN_SERVICE} »"]
+        return [f"la liaison avec la montre « {montre} » est en service ({drapeau}) : son bloc dit encore « {EN_SERVICE} »"]
     if not active and not nomme(texte, EN_SERVICE):
-        return [f"la liaison avec l'{montre} est éteinte ({drapeau}) : son bloc ne dit pas « {EN_SERVICE} »"]
+        return [f"la liaison avec la montre « {montre} » est éteinte ({drapeau}) : son bloc ne dit pas « {EN_SERVICE} »"]
     return []
 
 
@@ -99,16 +100,21 @@ def ecarts_des_permissions(cles: set[str], permissions: dict[str, str], section:
 
 def rejouer(nom: str, cas, verifier) -> int:
     """Le selftest : chaque cas est (libellé, verdict attendu, contenu de chaque source,
-    dans l'ordre des arguments de `verifier`). Plus un cas où la première source manque,
-    qui doit rendre INCONNU."""
+    dans l'ordre des arguments de `verifier`). Une source peut être un dictionnaire
+    {nom: contenu} : ses fichiers sont posés côte à côte, dans un dossier propre au cas, et
+    `verifier` reçoit le premier (un fichier qui en inclut d'autres, coprofirst-site#293).
+    Plus un cas où la première source manque, qui doit rendre INCONNU."""
     echecs = 0
     with tempfile.TemporaryDirectory() as dossier:
-        for libelle, attendu, *contenus in cas:
+        for n, (libelle, attendu, *contenus) in enumerate(cas):
             chemins = []
             for i, contenu in enumerate(contenus):
-                f = Path(dossier) / f"{i}.txt"
-                f.write_text(contenu, encoding="utf-8")
-                chemins.append(str(f))
+                fichiers = contenu if isinstance(contenu, dict) else {f"{i}.txt": contenu}
+                voisins = Path(dossier) / f"{n}-{i}"
+                voisins.mkdir()
+                for nom_fichier, texte in fichiers.items():
+                    (voisins / nom_fichier).write_text(texte, encoding="utf-8")
+                chemins.append(str(voisins / next(iter(fichiers))))
             obtenu, _ = verifier(*chemins)
             if obtenu != attendu:
                 echecs += 1
@@ -126,3 +132,78 @@ def conclure(nom: str, verdict: int, messages: list[str]) -> int:
         print(("INCONNU : " if verdict == INCONNU else "ÉCART : ") + m)
     print(f"{nom} : " + {OK: "conforme", ECART: f"{len(messages)} écart(s)", INCONNU: "INCONNU"}[verdict])
     return verdict
+
+
+# Ce que la page décrit, c'est l'app que les gens ont : chaque app se lit à sa dernière
+# étiquette vX.Y.Z, jamais à main (coprofirst-site#296 : la liaison Wear OS, allumée sur
+# main, n'était dans aucune version envoyée). Revers déclaré (standards/04 §12) : ce qui
+# change sur main ne se voit ici qu'à l'étiquette suivante — la page se met à jour à
+# l'envoi au magasin de la version qui le porte.
+VERSION = re.compile(r"refs/tags/(v(\d+)\.(\d+)\.(\d+))")
+
+
+def derniere_etiquette(reponse: str) -> str:
+    """PURE : la plus haute étiquette vX.Y.Z d'une réponse de l'API git/matching-refs/tags/v,
+    dans l'ordre des nombres ; Illisible s'il n'y en a aucune."""
+    try:
+        refs = json.loads(reponse)
+    except ValueError as e:
+        raise Illisible(f"étiquettes : réponse illisible ({e})")
+    if not isinstance(refs, list):
+        raise Illisible(f"étiquettes : réponse inattendue ({str(refs)[:80]})")
+    versions = [(tuple(map(int, m.groups()[1:])), m.group(1)) for r in refs
+                if isinstance(r, dict) and (m := VERSION.fullmatch(str(r.get("ref", ""))))]
+    if not versions:
+        raise Illisible("étiquettes : aucune version vX.Y.Z publiée")
+    return max(versions)[1]
+
+
+def source_publiee(depot: str, lecture=lire) -> str:
+    """L'adresse brute de `depot` (propriétaire/nom) à sa dernière étiquette publiée."""
+    etiquette = derniere_etiquette(lecture(f"https://api.github.com/repos/{depot}/git/matching-refs/tags/v"))
+    return f"https://raw.githubusercontent.com/{depot}/{etiquette}/"
+
+
+def completer(args, depot: str, chemins: dict[str, str]) -> None:
+    """Chaque source que la ligne de commande ne donne pas se lit dans `depot`, à sa dernière
+    étiquette publiée (un seul appel à l'API, et seulement s'il en manque une)."""
+    manquantes = [cle for cle in chemins if getattr(args, cle) is None]
+    if manquantes:
+        base = source_publiee(depot)
+        for cle in manquantes:
+            setattr(args, cle, base + chemins[cle])
+
+
+def selftest() -> int:
+    """La dernière étiquette publiée d'une app (coprofirst-site#296) : l'ordre est celui des
+    nombres, pas des lettres ; ce qui n'est pas vX.Y.Z ne compte pas ; rien de lisible → Illisible."""
+    def refs(*noms: str) -> str:
+        return json.dumps([{"ref": f"refs/tags/{n}", "object": {"type": "tag"}} for n in noms])
+
+    echecs = []
+    for libelle, entree, attendu in [
+        ("ordre des nombres", refs("v0.8.173", "v0.8.336", "v0.8.40"), "v0.8.336"),
+        ("mineure avant correctif", refs("v1.9.9", "v1.10.0", "v1.3.0"), "v1.10.0"),
+        ("autres étiquettes ignorées", refs("v0.8.1", "v0.9.0-rc1", "vieux", "archive/v9.9.9"), "v0.8.1"),
+        ("aucune étiquette de version", refs("archive/worktree-x"), None),
+        ("réponse vide", "[]", None),
+        ("réponse illisible", "<html>", None),
+        ("réponse qui n'est pas une liste", '{"message": "Not Found"}', None),
+    ]:
+        try:
+            obtenu = derniere_etiquette(entree)
+        except Illisible:
+            obtenu = None
+        if obtenu != attendu:
+            echecs.append(f"{libelle} — attendu {attendu}, obtenu {obtenu}")
+    if source_publiee("p/d", lambda _: refs("v1.2.3")) != "https://raw.githubusercontent.com/p/d/v1.2.3/":
+        echecs.append("source_publiee ne lit pas le dépôt à son étiquette")
+    for e in echecs:
+        print(f"selftest ÉCHEC : {e}")
+    print(f"section_apps --selftest : {8 - len(echecs)}/8 cas")
+    return 1 if echecs else 0
+
+
+if __name__ == "__main__":
+    import sys
+    sys.exit(selftest() if sys.argv[1:] == ["--selftest"] else 2)

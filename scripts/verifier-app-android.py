@@ -10,7 +10,8 @@
 # section « Sécurité des données » de coprofirst-android (docs/play-store/
 # securite-des-donnees.md) exige qu'elle dise la même chose que l'app (standards/14
 # §3 bis). Ces affirmations se lisent dans le dépôt de l'app (philippe-tressard/
-# coprofirst-android, public, branche main) :
+# coprofirst-android, public), à sa dernière étiquette publiée vX.Y.Z — l'app que
+# les gens ont, pas la branche main (coprofirst-site#296) :
 #
 #   1. les permissions : les <uses-permission> des manifestes du téléphone ET de la
 #      montre sont EXACTEMENT les clés de PERMISSIONS, et la section nomme chacune ;
@@ -53,10 +54,17 @@ import re
 import sys
 
 from lecture_distante import Illisible, lire
-from section_apps import (ECART, INCONNU, OK, PAGE, conclure, ecarts_de_liaison, ecarts_des_permissions,
+from section_apps import (ECART, INCONNU, OK, PAGE, completer, conclure, ecarts_de_liaison, ecarts_des_permissions,
                           ecarts_des_tiers, nomme, rejouer, section_application)
 
-DEPOT = "https://raw.githubusercontent.com/philippe-tressard/coprofirst-android/main/"
+DEPOT = "philippe-tressard/coprofirst-android"
+# Chaque source, lue dans DEPOT à sa dernière étiquette publiée (section_apps.completer).
+CHEMINS = {
+    "telephone": "app/src/main/AndroidManifest.xml",
+    "montre": "montre/src/main/AndroidManifest.xml",
+    "composants": "app/src/main/tiers/composants.json",
+    "liaison": "partage/src/main/kotlin/fr/coprofirst/app/fonctions/notifications/montre/LiaisonMontre.kt",
+}
 
 # Chaque permission des deux manifestes, et le mot qui la nomme dans la section.
 PERMISSIONS = {
@@ -228,16 +236,17 @@ def selftest() -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--telephone", default=DEPOT + "app/src/main/AndroidManifest.xml")
-    parser.add_argument("--montre", default=DEPOT + "montre/src/main/AndroidManifest.xml")
-    parser.add_argument("--composants", default=DEPOT + "app/src/main/tiers/composants.json")
-    parser.add_argument("--liaison", default=DEPOT + "partage/src/main/kotlin/fr/coprofirst/app/fonctions/"
-                                                    "notifications/montre/LiaisonMontre.kt")
+    for cle in CHEMINS:
+        parser.add_argument(f"--{cle}")
     parser.add_argument("--page", default=str(PAGE))
     parser.add_argument("--selftest", action="store_true")
     args = parser.parse_args()
     if args.selftest:
         return selftest()
+    try:
+        completer(args, DEPOT, CHEMINS)
+    except Illisible as e:
+        return conclure("verifier-app-android", INCONNU, [str(e)])
     return conclure("verifier-app-android",
                     *verifier(args.telephone, args.montre, args.composants, args.liaison, args.page))
 
