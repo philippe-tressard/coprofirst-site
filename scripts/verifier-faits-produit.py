@@ -217,6 +217,9 @@ FAITS = (
          "Sur Android {} et suivants", API_ANDROID),
     Fait("Android : version minimale", ANDROID, "build.gradle.kts",
          r"^\s*defaultConfig\.minSdk = (\d+)$", CONFID, "t-application", "Sur Android {} à 10", API_ANDROID),
+    # L'avis de foi des pages traduites (coprofirst-site#223) : la phrase de l'application, ses deux morceaux.
+    *(Fait(f"avis de foi ({n})", SERVEUR, "api/app/utils/textes_legaux/publication.py", r'_AVIS_FRANCAIS: \{\s*"en": ' + m, ACCUEIL_EN,
+           "", phrase) for n, m, phrase in (("début", '"([^"]+)"', "{} translation"), ("fin", r'"[^"]*"\s*"([^"]+)"', "English {}"))),
 )
 
 
@@ -237,16 +240,14 @@ def cle_traduite(v: str, fait: Fait) -> str:
                         f"à une clé écrite en clair, pour « {fait.nom} »")
     cle = appel.group(2)
     if re.search(r"\\[^'\"\\]", cle):  # \n, \u2019… : une séquence que JS lirait autrement
-        raise Illisible(f"{fait.depot}/{fait.source} : « {cle} » porte une séquence d'échappement "
-                        f"non lue, pour « {fait.nom} »")
+        raise Illisible(f"{fait.depot}/{fait.source} : « {cle} » porte une séquence d'échappement non lue, pour « {fait.nom} »")
     return re.sub(r"\\(.)", r"\1", cle)
 
 
 def valeur(fait: Fait, source: str) -> str:
     trouvees = re.findall(fait.motif, source, re.M)
     if len(trouvees) != 1:
-        raise Illisible(f"{fait.depot}/{fait.source} : {len(trouvees)} valeur(s) pour « {fait.nom} » "
-                        "(une attendue)")
+        raise Illisible(f"{fait.depot}/{fait.source} : {len(trouvees)} valeur(s) pour « {fait.nom} » (une attendue)")
     v = cle_traduite(normaliser(trouvees[0]).strip(), fait)
     if not fait.traduction:
         return v
@@ -390,7 +391,6 @@ def selftest() -> int:
         ("appel à paramètres suivi d'une expression", r"<h3>{$t('L\'avis du jour', { n })} {f(x)}</h3>", INCONNU),
         ("séquence d'échappement non lue", r"<h3>{$t('L\u2019avis du jour')}</h3>", INCONNU),
     ]
-
     # Une constante de texte iOS, en clair ou passée par le catalogue (coprofirst-site#230).
     swift = (Fait("rubrique", "d", "T.swift", constante_swift("titre"), "p.html", "t-a", "« {} »"),)
     page_s = '<section aria-labelledby="t-a"><li>Ouvrez «&nbsp;Mes TV&nbsp;».</li></section>'

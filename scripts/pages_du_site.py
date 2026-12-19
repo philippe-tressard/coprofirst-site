@@ -31,6 +31,10 @@ PAGES_D_ERREUR = ("404.html",)
 IMAGES_DE_PARTAGE = {"fr": "partage.png", "en": "partage-en.png"}
 # Les langues du site, qui sont celles de l'application (CLAUDE.md, coprofirst-site#221).
 LANGUES_DU_SITE = {LANGUE_SOURCE, *TRADUCTIONS}
+# L'avis d'une page traduite qui renvoie à une page en français seulement : la phrase de
+# l'application, à sa clé française (coprofirst publication._AVIS_FRANCAIS, coprofirst#3303 ;
+# verifier-faits-produit.py compare sa traduction). Le français fait foi (coprofirst-site#223).
+AVIS_FRANCAIS = "Ce texte est affiché en français, la version qui fait foi : sa traduction n'est pas encore publiée."
 
 
 def sans_toutes_les_langues(x) -> list[str]:
@@ -130,6 +134,25 @@ def fichier_du_site(site: Path, url: str):
     return site / (chemin + "index.html" if chemin == "" or chemin.endswith("/") else chemin)
 
 
+def sans_avis_de_foi(rendu: str, avis: str) -> list[str]:
+    """Fonction PURE : les pages en français seulement auxquelles une page traduite renvoie
+    sans montrer l'avis — aucun élément sans `hidden` qui commence par lui ; [] sinon."""
+    seules = {p for p in re.findall(r'href="/?([\w-]+\.html)', rendu) if p not in (*PAGES_TRADUITES, *PAGES_D_ERREUR)}
+    visible = re.search(r"<\w+(?![^>]*\shidden[\s>=])[^>]*>\s*" + re.escape(avis), rendu)
+    return [] if visible else sorted(seules)
+
+
+DESSIN = '[hreflang="{0}"]::before{{background-image:url("drapeau-{0}.svg")}}'  # la règle de commun.css
+
+
+def drapeaux(site: Path) -> list[str]:
+    """Chaque langue a son drapeau, dans commun.css et dans site/ (pages-anglaises.py, écart
+    DRAPEAU). Lève OSError (feuille illisible)."""
+    feuille = (site / "commun.css").read_text(encoding="utf-8")
+    return [f"DRAPEAU  {x} : commun.css n'a pas « {DESSIN.format(x)} », ou site/drapeau-{x}.svg manque — le lien de langue ne se verrait plus"
+            for x in (LANGUE_SOURCE, *TRADUCTIONS) if DESSIN.format(x) not in feuille or not (site / f"drapeau-{x}.svg").is_file()]
+
+
 def avancer_lastmod(sitemap: str, adresse_de_page: str, jour: str) -> str:
     """Fonction PURE : le sitemap dont le lastmod de cette adresse vaut au moins `jour`
     (AAAA-MM-JJ). Jamais reculé : un lastmod plus récent reste tel quel."""
@@ -171,6 +194,13 @@ def selftest() -> int:
     cas("fichier de l'accueil anglais", fichier_du_site(site, ORIGINE + "en/"), site / "en" / "index.html")
     cas("fichier d'une page, ancre et requête ôtées", fichier_du_site(site, ORIGINE + "en/demo.html?x=1#cs"), site / "en" / "demo.html")
     cas("adresse hors du site", fichier_du_site(site, "https://example.com/"), None)
+    liens = '<a href="/mentions-legales.html">M</a><a href="/demo.html">D</a><a href="https://x.example/c.html">X</a>'
+    cas("avis de foi : lien vers une page en français seulement, sans avis", sans_avis_de_foi(liens + '<a href="confidentialite.html#t">C</a>', "Avis."),
+        ["confidentialite.html", "mentions-legales.html"])
+    cas("avis de foi : avis caché, ou seulement cité dans une phrase", [sans_avis_de_foi(liens + a, "Avis.") for a in (
+        '<p data-traduction hidden>Avis.</p>', '<p class="x" hidden="">Avis.</p>', "<p>Voir : Avis.</p>")], [["mentions-legales.html"]] * 3)
+    cas("avis de foi : avis visible, ou aucun lien en français seulement", [sans_avis_de_foi(liens + '<p data-traduction class="pied-foi">\n Avis.</p>', "Avis."),
+        sans_avis_de_foi('<a href="demo.html">D</a><a href="/404.html">E</a>', "Avis.")], [[], []])
     carte = f"<url><loc>{ORIGINE}</loc><lastmod>2026-01-01</lastmod></url><url><loc>{ORIGINE}en/</loc><lastmod>2026-01-05</lastmod></url>"
     cas("lastmod avancé, l'autre intact", avancer_lastmod(carte, ORIGINE, "2026-01-03"), carte.replace("2026-01-01", "2026-01-03"))
     cas("lastmod jamais reculé", avancer_lastmod(carte, ORIGINE + "en/", "2026-01-03"), carte)
