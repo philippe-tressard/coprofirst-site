@@ -217,9 +217,9 @@ FAITS = (
          "Sur Android {} et suivants", API_ANDROID),
     Fait("Android : version minimale", ANDROID, "build.gradle.kts",
          r"^\s*defaultConfig\.minSdk = (\d+)$", CONFID, "t-application", "Sur Android {} à 10", API_ANDROID),
-    # L'avis de foi des pages traduites (coprofirst-site#223) : la phrase de l'application, ses deux morceaux.
-    *(Fait(f"avis de foi ({n})", SERVEUR, "api/app/utils/textes_legaux/publication.py", r'_AVIS_FRANCAIS: \{\s*"en": ' + m, ACCUEIL_EN,
-           "", phrase) for n, m, phrase in (("début", '"([^"]+)"', "{} translation"), ("fin", r'"[^"]*"\s*"([^"]+)"', "English {}"))),
+    # L'avis de foi dit « the authoritative version » comme l'app ; sa phrase s'en écarte (pages_du_site.AVIS_FRANCAIS).
+    Fait("avis de foi", SERVEUR, "api/app/utils/textes_legaux/publication.py", r'_AVIS_FRANCAIS: \{\s*"en": "[^",]+, ([^":]+):',
+         ACCUEIL_EN, "", "Legal texts are in French, {}."),
 )
 
 
