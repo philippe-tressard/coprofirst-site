@@ -38,6 +38,8 @@ SELFTESTS_SEULS=(
   "python3 scripts/verifier-avis.py --selftest"
   "python3 scripts/recuperer-avis.py --selftest"
   "python3 scripts/lecture_distante.py --selftest"
+  # La dernière étiquette publiée des apps, que lisent verifier-app-* (coprofirst-site#296).
+  "python3 scripts/section_apps.py --selftest"
   "bash scripts/verifier-public.sh --selftest"
   # La garde qui refuse une copie autre qu'origin/main (coprofirst-site#217).
   "bash deploiement/deployer.sh --selftest"
