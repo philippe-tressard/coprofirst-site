@@ -20,6 +20,9 @@ from lecture_distante import Illisible, lire
 
 RACINE = Path(__file__).resolve().parent.parent
 PAGE = RACINE / "site" / "confidentialite.html"
+# L'accueil montre les appareils de chaque app, une liste `ul.appareils` chacune,
+# distinguée par `data-app` (ios, android) : l'ordre des listes n'y joue pas.
+ACCUEIL = RACINE / "site" / "index.html"
 ANCRE = "t-application"
 OK, ECART, INCONNU = 0, 1, 2
 # Ce que le bloc d'une montre dit tant que sa liaison est éteinte.
@@ -37,6 +40,18 @@ def section_application(texte: str) -> str:
     if not bloc:
         raise Illisible(f"confidentialite.html : section #{ANCRE} introuvable")
     return html.unescape(bloc.group(1)).replace("\xa0", " ")
+
+
+def appareils_accueil(texte: str, app: str) -> list[str]:
+    """Les noms de la liste `ul.appareils[data-app=<app>]` de l'accueil, dans l'ordre."""
+    listes = re.findall(rf'<ul class="appareils" data-app="{re.escape(app)}"[^>]*>(.*?)</ul>', texte, re.S)
+    if len(listes) != 1:
+        raise Illisible(f'index.html : {len(listes)} liste(s) ul.appareils[data-app="{app}"], une attendue')
+    noms = [html.unescape(re.sub(r"<[^>]+>", "", li)).replace("\xa0", " ").strip()
+            for li in re.findall(r"<li>(.*?)</li>", listes[0], re.S)]
+    if not noms:
+        raise Illisible(f'index.html : liste des appareils « {app} » vide (forme changée ?)')
+    return noms
 
 
 def bloc(section: str, mot: str) -> str | None:

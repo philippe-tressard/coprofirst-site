@@ -33,8 +33,8 @@
 #      liaison iPhone ↔ Apple Watch : tant que `LiaisonMontre.active` (MessageLiaison.swift)
 #      est éteint, le bloc « Apple Watch » dit « pas encore en service » ; allumé, il ne le
 #      dit plus — comme Wear OS côté Android (coprofirst-site#124) ;
-#   5. les appareils que montre l'accueil (site/index.html, la liste `.appareils` de la
-#      tuile « telephone ») : « iPhone » toujours, « iPad » si une TARGETED_DEVICE_FAMILY
+#   5. les appareils que montre l'accueil (site/index.html, la liste `ul.appareils`
+#      `data-app="ios"` de la tuile « telephone ») : « iPhone » toujours, « iPad » si une TARGETED_DEVICE_FAMILY
 #      de project.yml contient 2, « Apple Watch » si l'app a une cible watchOS ;
 #      « iPhone Duo », un iPhone, est admis sans plus ; « Apple TV », admise s'il y a une
 #      cible tvOS, n'est jamais exigée : construite n'est pas publiée (la 1.2 est sortie
@@ -69,14 +69,13 @@
 #         python3 scripts/verifier-app-ios.py --dependances X --projet Y --page Z --lecture W --liaison V --accueil A
 #         python3 scripts/verifier-app-ios.py --selftest
 import argparse
-import html
 import re
 import sys
 from pathlib import Path
 
 from lecture_distante import Illisible, lire
-from section_apps import (ECART, INCONNU, OK, PAGE, RACINE, completer, conclure, ecarts_de_liaison, ecarts_des_permissions,
-                          ecarts_des_tiers, nomme, rejouer, section_application)
+from section_apps import (ACCUEIL, ECART, INCONNU, OK, PAGE, appareils_accueil, completer, conclure, ecarts_de_liaison,
+                          ecarts_des_permissions, ecarts_des_tiers, nomme, rejouer, section_application)
 
 DEPOT = "philippe-tressard/coprofirst-ios"
 # Chaque source, lue dans DEPOT à sa dernière étiquette publiée (section_apps.completer).
@@ -106,7 +105,6 @@ TIERS_ADMIS = {
 APPAREILS = {"watchOS": "Apple Watch", "tvOS": "Apple TV"}
 
 # Les noms admis dans la liste des appareils de l'accueil (point 5 de l'en-tête).
-ACCUEIL = RACINE / "site" / "index.html"
 APPAREILS_ACCUEIL = {"iPhone", "iPhone Duo", "iPad", "Apple Watch", "Apple TV"}
 
 
@@ -189,18 +187,6 @@ def plateformes(texte: str) -> set[str]:
     return set(re.findall(r"^\s*platform:\s*(\w+)\s*$", texte, re.M))
 
 
-def appareils_accueil(texte: str) -> list[str]:
-    """Les noms de la liste `.appareils` de l'accueil, dans l'ordre."""
-    bloc = re.search(r'<ul class="appareils"[^>]*>(.*?)</ul>', texte, re.S)
-    if not bloc:
-        raise Illisible("index.html : liste des appareils (ul.appareils) introuvable")
-    noms = [html.unescape(re.sub(r"<[^>]+>", "", li)).replace("\xa0", " ").strip()
-            for li in re.findall(r"<li>(.*?)</li>", bloc.group(1), re.S)]
-    if not noms:
-        raise Illisible("index.html : liste des appareils vide (forme changée ?)")
-    return noms
-
-
 def ecarts_de_l_accueil(noms: list[str], projet: str, cibles: set[str]) -> list[str]:
     familles = re.findall(r"TARGETED_DEVICE_FAMILY:\s*\"?([\d,]+)", projet)
     exiges = {"iPhone"} | ({"iPad"} if any("2" in f.split(",") for f in familles) else set()) \
@@ -229,7 +215,7 @@ def verifier(dependances: str, projet: str, page: str, lecture: str, liaison: st
         jours = jours_max(lire(lecture))
         active = liaison_active(lire(liaison))
         section = section_application(lire(page))
-        noms = appareils_accueil(lire(accueil))
+        noms = appareils_accueil(lire(accueil), "ios")
     except Illisible as e:
         return INCONNU, [str(e)]
     cibles = plateformes(texte_projet)
@@ -256,7 +242,7 @@ def selftest() -> int:
     projet = ("    platform: iOS\n    TARGETED_DEVICE_FAMILY: \"1,2\"\n    info:\n      properties:\n        NSCameraUsageDescription: \"x\"\n"
               "        NSFaceIDUsageDescription: \"y\"\n    platform: watchOS\n    platform: tvOS\n")
     eteinte = "enum LiaisonMontre {\n    static let active = false\n}\n"
-    accueil = ('<ul class="appareils" aria-label="x"><li><svg aria-hidden="true"><rect/></svg>iPhone</li>'
+    accueil = ('<ul class="appareils" data-app="ios" aria-label="x"><li><svg aria-hidden="true"><rect/></svg>iPhone</li>'
                '<li>iPhone Duo</li><li>iPad</li><li>Apple&nbsp;Watch</li></ul>')
     lecture = "enum LectureGardee {\n    static let joursMax = 7\n    static var dureeMax: TimeInterval { 1 }\n}\n"
     page = ('<section aria-labelledby="t-application"><li>La caméra</li><li>Face&nbsp;ID</li>'
