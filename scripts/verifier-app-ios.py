@@ -156,12 +156,12 @@ def jours_max(texte: str) -> int:
 def inclusions(texte: str) -> list[str]:
     """Les fichiers du bloc `include:` de XcodeGen, `- path: x.yml` ou `- x.yml` ; chacun un nom
     nu, lu à côté de project.yml — jamais ailleurs, le chemin vient du dépôt de l'app."""
-    bloc = re.search(r"^include:(.*)\n((?:[ #].*\n|\n)*)", texte, re.M)
+    bloc = re.search(r"^include:(.*)\n((?:[ #-].*\n|\n)*)", texte, re.M)
     if not bloc:
         return []
     if bloc.group(1).split("#", 1)[0].strip():
         raise Illisible("project.yml : « include: » écrit sur une ligne (forme changée ?)")
-    elements = re.findall(r"^  - (.*)$", bloc.group(2), re.M)
+    elements = [e.split(" #", 1)[0] for e in re.findall(r"^ *- (.*)$", bloc.group(2), re.M)]
     noms = [m.group(1) for e in elements
             if (m := re.fullmatch(r"""(?:path:\s*)?["']?([\w-][\w.-]*\.ya?ml)["']?\s*""", e))]
     if not elements or len(noms) != len(elements):
@@ -335,6 +335,10 @@ def selftest() -> int:
          {"project.yml": inclure("    enable: ${ARCHIVE}\n"), "project-montre.yml": montre}, page, OK),
         ("inclusion sous forme courte (- fichier.yml)", deps,
          {"project.yml": inclure().replace("  - path: ", "  - "), "project-montre.yml": montre}, page, OK),
+        ("inclusion suivie d'un commentaire", deps,
+         {"project.yml": inclure().replace("montre.yml\n", "montre.yml  # #675\n", 1), "project-montre.yml": montre}, page, OK),
+        ("liste d'inclusions sans retrait", deps,
+         {"project.yml": inclure().replace("  - path: ", "- path: "), "project-montre.yml": montre}, page, OK),
         ("fichier inclus absent", deps, {"project.yml": inclure()}, page, INCONNU),
         ("inclusion imbriquée", deps, {"project.yml": inclure(), "project-montre.yml": montre + "include:\n  - path: x.yml\n",
                                        "x.yml": ""}, page, INCONNU),
