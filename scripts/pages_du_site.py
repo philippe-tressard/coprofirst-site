@@ -31,10 +31,12 @@ PAGES_D_ERREUR = ("404.html",)
 IMAGES_DE_PARTAGE = {"fr": "partage.png", "en": "partage-en.png"}
 # Les langues du site, qui sont celles de l'application (CLAUDE.md, coprofirst-site#221).
 LANGUES_DU_SITE = {LANGUE_SOURCE, *TRADUCTIONS}
-# L'avis d'une page traduite qui renvoie à une page en français seulement : la phrase de
-# l'application, à sa clé française (coprofirst publication._AVIS_FRANCAIS, coprofirst#3303 ;
-# verifier-faits-produit.py compare sa traduction). Le français fait foi (coprofirst-site#223).
-AVIS_FRANCAIS = "Ce texte est affiché en français, la version qui fait foi : sa traduction n'est pas encore publiée."
+# L'avis d'une page traduite qui renvoie à une page en français seulement (coprofirst-site#223).
+# Divergence DÉCLARÉE de la phrase de l'application (coprofirst publication._AVIS_FRANCAIS,
+# coprofirst#3303), décidée le 19/12/2026 : l'app la montre au-dessus d'UN texte légal (« This
+# text… »), le site sous des liens, où « This text » ne désigne rien. L'esprit reste — le français
+# fait foi — et verifier-faits-produit.py rougit si l'app cesse de dire « the authoritative version ».
+AVIS_FRANCAIS = "Les textes légaux sont en français, la version qui fait foi."
 
 
 def sans_toutes_les_langues(x) -> list[str]:
