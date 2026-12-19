@@ -180,7 +180,7 @@ class Traduction:
         if e.balise == "img":
             o = self.image(o, a.get("src", ""))
         if "data-traduction" in a:
-            o = re.sub(r"\shidden(?:=\"[^\"]*\")?(?=[\s>])", "", o)
+            o = re.sub(r'("[^"]*")|\shidden(?:="[^"]*")?(?=[\s>])', lambda m: m[1] or "", o)  # jamais dans une valeur
         for attribut in ATTRIBUTS:
             if lettres(a.get(attribut, "")):
                 o = poser(o, attribut, self.traduire(a[attribut]))
@@ -384,7 +384,7 @@ def selftest() -> int:
         '<a href="./">a</a><a href="demo.html#x">a</a><a href="/mentions-legales.html">a</a><a href="#x">a</a><a href="https://x.example/">a</a><a href="/y.html">a</a>',
         identiques=["a"], codes=["FOI"])  # sans l'avis : FOI (coprofirst-site#223)
     for marque, codes in (("data-traduction ", ()), ("", ("FOI",))): cas(f"avis de foi, <p {marque}hidden> → {codes or 'montré traduit'}",
-        f'<a href="mentions-legales.html">a</a><p {marque}hidden>{AVIS_FRANCAIS}</p>', "<p data-traduction>Avis.</p>" if marque else "", {AVIS_FRANCAIS: "Avis."}, codes, identiques=["a"])
+        f'<a href="mentions-legales.html">a</a><p {marque}class="x hidden y" hidden>{AVIS_FRANCAIS}</p>', '<p data-traduction class="x hidden y">Avis.</p>' if marque else "", {AVIS_FRANCAIS: "Avis."}, codes, identiques=["a"])
     cas("srcset : chaque candidat depuis la racine", '<img src="c/a.jpg" srcset="c/a-1x.jpg?v=1 1x, c/a.jpg 2x">',
         '<img src="/c/a.jpg" srcset="/c/a-1x.jpg?v=1 1x, /c/a.jpg 2x">')
     cas("élément réservé au français", '<section data-fr><p>Avis</p></section><i>fin</i>', "</p><i>fin</i>", identiques=["fin"])
