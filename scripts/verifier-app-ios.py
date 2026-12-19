@@ -11,7 +11,8 @@
 #
 # La page est l'adresse de confidentialité que cite la fiche App Store. Deux de ses
 # affirmations se lisent dans le dépôt de l'app (philippe-tressard/coprofirst-ios,
-# public, branche main) et deviendraient fausses sans que rien d'autre ne le dise :
+# public, à sa dernière étiquette publiée vX.Y.Z — l'app que les gens ont, pas la branche main,
+# coprofirst-site#296) et deviendraient fausses sans que rien d'autre ne le dise :
 #
 #   1. « aucun code d'un tiers autre qu'Apple » : chaque paquet de la section
 #      « Embarquées dans l'application » de DEPENDANCES.md est un apple/…, ou un
@@ -68,10 +69,17 @@ import re
 import sys
 
 from lecture_distante import Illisible, lire
-from section_apps import (ECART, INCONNU, OK, PAGE, RACINE, conclure, ecarts_de_liaison, ecarts_des_permissions,
+from section_apps import (ECART, INCONNU, OK, PAGE, RACINE, completer, conclure, ecarts_de_liaison, ecarts_des_permissions,
                           ecarts_des_tiers, nomme, rejouer, section_application)
 
-DEPOT = "https://raw.githubusercontent.com/philippe-tressard/coprofirst-ios/main/"
+DEPOT = "philippe-tressard/coprofirst-ios"
+# Chaque source, lue dans DEPOT à sa dernière étiquette publiée (section_apps.completer).
+CHEMINS = {
+    "dependances": "DEPENDANCES.md",
+    "projet": "project.yml",
+    "lecture": "CoproFirst/Session/LectureGardee/HorsLigne.swift",
+    "liaison": "CoproFirst/Fonctions/Notifications/Montre/MessageLiaison.swift",
+}
 
 # Chaque permission que l'app demande, et le mot qui la nomme dans la section.
 PERMISSIONS = {
@@ -279,16 +287,18 @@ def selftest() -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dependances", default=DEPOT + "DEPENDANCES.md")
-    parser.add_argument("--projet", default=DEPOT + "project.yml")
-    parser.add_argument("--lecture", default=DEPOT + "CoproFirst/Session/LectureGardee/HorsLigne.swift")
-    parser.add_argument("--liaison", default=DEPOT + "CoproFirst/Fonctions/Notifications/Montre/MessageLiaison.swift")
+    for cle in CHEMINS:
+        parser.add_argument(f"--{cle}")
     parser.add_argument("--page", default=str(PAGE))
     parser.add_argument("--accueil", default=str(ACCUEIL))
     parser.add_argument("--selftest", action="store_true")
     args = parser.parse_args()
     if args.selftest:
         return selftest()
+    try:
+        completer(args, DEPOT, CHEMINS)
+    except Illisible as e:
+        return conclure("verifier-app-ios", INCONNU, [str(e)])
     return conclure("verifier-app-ios", *verifier(args.dependances, args.projet, args.page, args.lecture, args.liaison, args.accueil))
 
 if __name__ == "__main__":
