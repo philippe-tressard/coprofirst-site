@@ -176,6 +176,9 @@ footer .c{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:
 .pied-marque small{display:block;font-size:.82rem}
 .pied-marque small span{white-space:nowrap}
 footer nav{display:flex;flex-wrap:wrap;gap:0 20px}
+/* L'avis que le français fait foi, sous les liens des pages traduites (coprofirst-site#223) :
+   une ligne à lui, dans le ton de la mention de marque. */
+.pied-foi{flex-basis:100%;margin:0;font-size:.82rem;line-height:1.4}
 footer nav a{display:inline-block;padding:10px 0;text-underline-offset:3px;text-decoration-color:var(--bord);transition:color 200ms ease,text-decoration-color 200ms ease}
 footer nav a[aria-current="page"]{color:var(--lien);font-weight:600;text-decoration:none}
 @media (hover:hover) and (pointer:fine){footer nav a:hover{color:var(--lien);text-decoration-color:currentColor}}

@@ -25,6 +25,7 @@ il ne passe pas en silence. Un SVG sans width ni height garde les dimensions du 
 Marques posées dans la page française :
   data-fr              l'élément n'existe qu'en français (les avis : leur mention légale
                        renvoie à une page qui n'est pas traduite) ;
+  data-traduction      l'inverse : caché (hidden) en français, montré traduit (l'avis de FOI) ;
   data-autre-langue    le lien vers l'autre langue, retourné dans la page traduite ;
                        commun.css y montre un drapeau à la place du mot, choisi par hreflang ;
   data-version-produit, translate="no", <code>, <svg>   recopiés tels quels.
@@ -40,7 +41,8 @@ mot accentué hors de ce span : un mot français cité sans sa langue ; un mot s
 n'a pas d'exception : en déclarer une ici le jour où il s'en présente un), PERIME (la page dit encore l'application ou sa démo en français seulement),
 DIVERGE ou ABSENTE (le fichier servi n'est pas celui que donne la génération), DRAPEAU
 (une langue sans dessin : son lien, dont le mot sort du cadre, ne se verrait plus), PROPRE
-(la page garde une adresse propre au français : image de partage, vitrine App Store, coprofirst-site#215).
+(la page garde une adresse propre au français : image de partage, vitrine App Store, coprofirst-site#215),
+FOI (lien vers une page en français seulement sans l'avis visible, pages_du_site.AVIS_FRANCAIS, coprofirst-site#223).
 INCONNU (2) : page française ou catalogue illisible — jamais OK faute d'avoir lu.
 
 Ce qu'il ne couvre pas (standards/04 §12) : la justesse de l'anglais, qui se relit.
@@ -62,8 +64,8 @@ from zoneinfo import ZoneInfo
 
 from arbre_html import Brut, Element, Texte, lire_page
 from lecture_distante import Illisible
-from pages_du_site import (IMAGES_DE_PARTAGE, LANGUE_SOURCE, ORIGINE, PAGES_D_ERREUR, PAGES_TRADUITES, TRADUCTIONS, adresse, adresses,
-                           avancer_lastmod, dans_la_langue, page_d_erreur, propres_a_la_langue)
+from pages_du_site import (AVIS_FRANCAIS, DESSIN, IMAGES_DE_PARTAGE, LANGUE_SOURCE, ORIGINE, PAGES_D_ERREUR, PAGES_TRADUITES, TRADUCTIONS, adresse, adresses,
+                           avancer_lastmod, dans_la_langue, page_d_erreur, propres_a_la_langue, sans_avis_de_foi, drapeaux)
 
 RACINE = Path(__file__).resolve().parent.parent
 OK, ECART, INCONNU = 0, 1, 2
@@ -177,6 +179,8 @@ class Traduction:
         o, a = e.ouvrante, e.attrs
         if e.balise == "img":
             o = self.image(o, a.get("src", ""))
+        if "data-traduction" in a:
+            o = re.sub(r'("[^"]*")|\shidden(?:="[^"]*")?(?=[\s>])', lambda m: m[1] or "", o)  # jamais dans une valeur
         for attribut in ATTRIBUTS:
             if lettres(a.get(attribut, "")):
                 o = poser(o, attribut, self.traduire(a[attribut]))
@@ -254,6 +258,8 @@ class Traduction:
         restes = [s for s in propres_a_la_langue(self.langue) if s in rendu]
         if restes:
             self.ecarts.append(f"PROPRE   {self.nom} : {', '.join(restes)} est propre au français (pages_du_site.propres_a_la_langue)")
+        if seules := sans_avis_de_foi(rendu, self.textes.get(AVIS_FRANCAIS, AVIS_FRANCAIS)):
+            self.ecarts.append(f"FOI      {self.nom} : renvoie à {', '.join(seules)} sans l'avis visible que le français fait foi")
         if perime := PERIME[self.langue].search(sans_balises(rendu)):
             self.ecarts.append(f"PERIME   {self.nom} : « {perime[0]} » (l'application et sa démo sont aussi en anglais)")
         return rendu
@@ -268,16 +274,6 @@ def lire_catalogue(chemin: Path) -> dict:
             and all(isinstance(x, str) for x in [*c["textes"], *c["textes"].values(), *c["identiques"]])):
         raise Illisible(f"{chemin.name} : attendu {{\"identiques\": [texte…], \"textes\": {{français: traduction}}}}")
     return c
-
-
-DESSIN = '[hreflang="{0}"]::before{{background-image:url("drapeau-{0}.svg")}}'  # la règle de commun.css
-
-
-def drapeaux(site: Path) -> list[str]:
-    """Chaque langue a son drapeau, dans commun.css et dans site/. Lève OSError (feuille illisible)."""
-    feuille = (site / "commun.css").read_text(encoding="utf-8")
-    return [f"DRAPEAU  {x} : commun.css n'a pas « {DESSIN.format(x)} », ou site/drapeau-{x}.svg manque — le lien de langue ne se verrait plus"
-            for x in (LANGUE_SOURCE, *TRADUCTIONS) if DESSIN.format(x) not in feuille or not (site / f"drapeau-{x}.svg").is_file()]
 
 
 def generer(site: Path, traductions: Path):
@@ -386,7 +382,9 @@ def selftest() -> int:
     cas("liens : page traduite gardée, le reste depuis la racine",
         '<a href="./">a</a><a href="demo.html#x">a</a><a href="mentions-legales.html">a</a><a href="#x">a</a><a href="https://x.example/">a</a><a href="/y.html">a</a>',
         '<a href="./">a</a><a href="demo.html#x">a</a><a href="/mentions-legales.html">a</a><a href="#x">a</a><a href="https://x.example/">a</a><a href="/y.html">a</a>',
-        identiques=["a"])
+        identiques=["a"], codes=["FOI"])  # sans l'avis : FOI (coprofirst-site#223)
+    for marque, codes in (("data-traduction ", ()), ("", ("FOI",))): cas(f"avis de foi, <p {marque}hidden> → {codes or 'montré traduit'}",
+        f'<a href="mentions-legales.html">a</a><p {marque}class="x hidden y" hidden>{AVIS_FRANCAIS}</p>', '<p data-traduction class="x hidden y">Avis.</p>' if marque else "", {AVIS_FRANCAIS: "Avis."}, codes, identiques=["a"])
     cas("srcset : chaque candidat depuis la racine", '<img src="c/a.jpg" srcset="c/a-1x.jpg?v=1 1x, c/a.jpg 2x">',
         '<img src="/c/a.jpg" srcset="/c/a-1x.jpg?v=1 1x, /c/a.jpg 2x">')
     cas("élément réservé au français", '<section data-fr><p>Avis</p></section><i>fin</i>', "</p><i>fin</i>", identiques=["fin"])
