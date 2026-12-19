@@ -25,7 +25,15 @@
 #   4. la liaison téléphone ↔ montre : tant que `LiaisonMontre.ACTIF` est éteint, le
 #      bloc « Wear OS » de la section (son <h3>) dit « pas encore en service » ; allumé,
 #      il ne le dit plus. Le bloc de l'Apple Watch ne compte pas (coprofirst-site#124). Le drapeau
-#      attend lui-même que cette page décrive la montre (sa condition 3).
+#      attend lui-même que cette page décrive la montre (sa condition 3) ;
+#   5. les appareils que l'accueil annonce pour l'app à venir (site/index.html, la liste
+#      `ul.appareils` `data-app="android"` de la tuile « telephone ») : « Téléphone »
+#      toujours ; « Wear OS » si et seulement si le manifeste de la montre déclare
+#      `android.hardware.type.watch` ; « Tablette » et « Pliable » admis sans plus (le
+#      README de l'app les décrit : barre latérale dès 600 dp, carnet du pliable déplié —
+#      ce qui ne se lit pas dans un manifeste). Tout autre nom (une TV : aucun
+#      `android.software.leanback`) est un écart tant qu'il n'est pas déclaré dans
+#      APPAREILS_ACCUEIL.
 #
 # Les durées (lecture gardée hors ligne, jeton de montre) se lisent par
 # verifier-faits-produit.py, qui tient les chiffres recopiés du produit.
@@ -54,8 +62,8 @@ import re
 import sys
 
 from lecture_distante import Illisible, lire
-from section_apps import (ECART, INCONNU, OK, PAGE, completer, conclure, ecarts_de_liaison, ecarts_des_permissions,
-                          ecarts_des_tiers, nomme, rejouer, section_application)
+from section_apps import (ACCUEIL, ECART, INCONNU, OK, PAGE, appareils_accueil, completer, conclure, ecarts_de_liaison,
+                          ecarts_des_permissions, ecarts_des_tiers, nomme, rejouer, section_application)
 
 DEPOT = "philippe-tressard/coprofirst-android"
 # Chaque source, lue dans DEPOT à sa dernière étiquette publiée (section_apps.completer).
@@ -108,6 +116,10 @@ TIERS_ADMIS = {
 }
 LIBELLES = {"LicenseRef-Android-SDK": "SDK Android"}
 
+# Les noms admis dans la liste des appareils de l'accueil (point 5 de l'en-tête).
+APPAREILS_ACCUEIL = {"Téléphone", "Pliable", "Tablette", "Wear OS"}
+MONTRE = "android.hardware.type.watch"
+
 
 def mot(nom: str) -> str:
     """« Google Play services (Wearable, Cloud Messaging) » → « Google Play services »."""
@@ -143,13 +155,28 @@ def liaison_active(texte: str) -> bool:
     return trouve[0] == "true"
 
 
-def verifier(app: str, montre: str, liste: str, liaison: str, page: str) -> tuple[int, list[str]]:
+def ecarts_de_l_accueil(noms: list[str], montre: str) -> list[str]:
+    """Point 5 de l'en-tête : `montre` est le texte du manifeste de la montre."""
+    vise_montre = re.search(rf'<uses-feature\s+android:name="{re.escape(MONTRE)}"', montre) is not None
+    exiges = {"Téléphone"} | ({"Wear OS"} if vise_montre else set())
+    ecarts = [f"l'app Android vise « {n} » : l'accueil (ul.appareils android) ne le montre pas" for n in sorted(exiges - set(noms))]
+    if "Wear OS" in noms and not vise_montre:
+        ecarts.append(f"l'accueil montre « Wear OS », que le manifeste de la montre ne vise pas ({MONTRE})")
+    ecarts += [f"l'accueil montre « {n} », absent de APPAREILS_ACCUEIL (verifier-app-android.py)"
+               for n in noms if n not in APPAREILS_ACCUEIL]
+    return ecarts
+
+
+def verifier(app: str, montre: str, liste: str, liaison: str, page: str,
+             accueil: str = str(ACCUEIL)) -> tuple[int, list[str]]:
     try:
+        texte_montre = lire(montre)
         manifestes = {"le manifeste du téléphone": application(lire(app), "app/AndroidManifest.xml"),
-                      "le manifeste de la montre": application(lire(montre), "montre/AndroidManifest.xml")}
+                      "le manifeste de la montre": application(texte_montre, "montre/AndroidManifest.xml")}
         tiers = composants(lire(liste))
         active = liaison_active(lire(liaison))
         section = section_application(lire(page))
+        noms = appareils_accueil(lire(accueil), "android")
     except Illisible as e:
         return INCONNU, [str(e)]
     cles = set().union(*(c for c, _ in manifestes.values()))
@@ -162,6 +189,7 @@ def verifier(app: str, montre: str, liste: str, liaison: str, page: str) -> tupl
     ecarts += ecarts_des_tiers(tiers, TIERS_ADMIS, section, "TIERS_ADMIS (verifier-app-android.py)",
                                mot=mot, libelle=lambda l: LIBELLES.get(l, l))
     ecarts += ecarts_de_liaison(section, "Wear OS", active, "LiaisonMontre.ACTIF")
+    ecarts += ecarts_de_l_accueil(noms, texte_montre)
     return (ECART if ecarts else OK), ecarts
 
 
@@ -169,7 +197,14 @@ def selftest() -> int:
     tel = ('<manifest>\n<uses-permission android:name="android.permission.INTERNET" />\n'
            '<uses-permission android:name="android.permission.CAMERA" />\n'
            '<application\n android:allowBackup="false"\n android:usesCleartextTraffic="false">\n</application></manifest>')
-    montre = tel.replace('<uses-permission android:name="android.permission.CAMERA" />\n', "")
+    montre = tel.replace('<uses-permission android:name="android.permission.CAMERA" />\n',
+                         '<uses-feature android:name="android.hardware.type.watch" />\n')
+    # Deux listes, iOS d'abord : celle d'Android se trouve par son data-app, pas par son rang.
+    accueil = ('<ul class="appareils" data-app="ios" aria-label="x"><li>iPhone</li><li>Apple&nbsp;TV</li></ul>'
+               '<div data-contenu-hors><ul class="appareils" data-app="android" aria-label="y">'
+               '<li><svg aria-hidden="true"><use href="#t"/></svg>Téléphone</li><li>Pliable</li><li>Tablette</li>'
+               '<li>Wear&nbsp;OS</li></ul></div>')
+    sans_montre = montre.replace('<uses-feature android:name="android.hardware.type.watch" />\n', "")
     tiers = json.dumps({"composants": [{"nom": "OkHttp", "licences": ["Apache-2.0", "MPL-2.0"]},
                                        {"nom": "Google Play services (Wearable, Cloud Messaging)",
                                         "licences": ["LicenseRef-Android-SDK"]}]})
@@ -216,6 +251,20 @@ def selftest() -> int:
         ("page sans bloc Wear OS", ECART, tel, montre, tiers, eteinte, page.replace("Wear&nbsp;OS", "connectée")),
         ("liaison allumée et page à jour", OK, tel, montre, tiers, eteinte.replace("false", "true"),
          page.replace("pas encore en service", "en service")),
+        # Les appareils de l'accueil (point 5) : 6e champ, index.html.
+        ("accueil sans Wear OS, montre visée", ECART, tel, montre, tiers, eteinte, page,
+         accueil.replace("<li>Wear&nbsp;OS</li>", "")),
+        ("accueil avec Wear OS, montre qui ne vise plus de montre", ECART, tel, sans_montre, tiers, eteinte, page, accueil),
+        ("ni montre visée ni Wear OS à l'accueil", OK, tel, sans_montre, tiers, eteinte, page,
+         accueil.replace("<li>Wear&nbsp;OS</li>", "")),
+        ("accueil sans le téléphone", ECART, tel, montre, tiers, eteinte, page, accueil.replace("Téléphone", "Phablette")),
+        ("accueil qui annonce une TV non déclarée", ECART, tel, montre, tiers, eteinte, page,
+         accueil.replace("</ul></div>", "<li>TV</li></ul></div>")),
+        ("Apple TV de la liste iOS : hors de la liste Android", OK, tel, montre, tiers, eteinte, page, accueil),
+        ("accueil sans liste Android", INCONNU, tel, montre, tiers, eteinte, page, accueil.split("<div")[0]),
+        ("accueil avec deux listes Android", INCONNU, tel, montre, tiers, eteinte, page, accueil + accueil),
+        ("liste Android vide", INCONNU, tel, montre, tiers, eteinte, page,
+         '<ul class="appareils" data-app="android"></ul>'),
         ("pas un manifeste", INCONNU, "<?xml?>", montre, tiers, eteinte, page),
         ("manifeste sans <application>", INCONNU, tel, "<manifest></manifest>", tiers, eteinte, page),
         ("composants.json d'une autre forme", INCONNU, tel, montre, '{"tiers": []}', eteinte, page),
@@ -239,6 +288,7 @@ def main() -> int:
     for cle in CHEMINS:
         parser.add_argument(f"--{cle}")
     parser.add_argument("--page", default=str(PAGE))
+    parser.add_argument("--accueil", default=str(ACCUEIL))
     parser.add_argument("--selftest", action="store_true")
     args = parser.parse_args()
     if args.selftest:
@@ -248,7 +298,7 @@ def main() -> int:
     except Illisible as e:
         return conclure("verifier-app-android", INCONNU, [str(e)])
     return conclure("verifier-app-android",
-                    *verifier(args.telephone, args.montre, args.composants, args.liaison, args.page))
+                    *verifier(args.telephone, args.montre, args.composants, args.liaison, args.page, args.accueil))
 
 
 if __name__ == "__main__":
