@@ -43,6 +43,11 @@
 #      retirer de l'accueil se déciderait ici, à la main, comme l'ajouter. Tout autre nom
 #      est un écart tant qu'il n'est pas déclaré dans APPAREILS_ACCUEIL.
 #
+# « project.yml » s'entend avec les fichiers qu'il inclut (`include:` de XcodeGen), tous,
+# conditionnels compris : les cibles de l'Apple Watch vivent dans project-montre.yml depuis
+# coprofirst-ios#688 (coprofirst-site#293). Une inclusion illisible, imbriquée ou hors du
+# dossier du projet rend INCONNU (projet_entier).
+#
 # Ce qu'il ne couvre pas (standards/04 §12) : les notifications push, qui ont leur
 # section #t-notifications, décrite par la spécification de CoproFirst
 # (specs/architecture/notifications-push.md §5, §11, §12) et dont le texte fixe et la
@@ -67,6 +72,7 @@ import argparse
 import html
 import re
 import sys
+from pathlib import Path
 
 from lecture_distante import Illisible, lire
 from section_apps import (ECART, INCONNU, OK, PAGE, RACINE, completer, conclure, ecarts_de_liaison, ecarts_des_permissions,
@@ -147,6 +153,38 @@ def jours_max(texte: str) -> int:
     return int(trouve[0])
 
 
+def inclusions(texte: str) -> list[str]:
+    """Les fichiers du bloc `include:` de XcodeGen, `- path: x.yml` ou `- x.yml` ; chacun un nom
+    nu, lu à côté de project.yml — jamais ailleurs, le chemin vient du dépôt de l'app."""
+    bloc = re.search(r"^include:(.*)\n((?:[ #].*\n|\n)*)", texte, re.M)
+    if not bloc:
+        return []
+    if bloc.group(1).split("#", 1)[0].strip():
+        raise Illisible("project.yml : « include: » écrit sur une ligne (forme changée ?)")
+    elements = re.findall(r"^  - (.*)$", bloc.group(2), re.M)
+    noms = [m.group(1) for e in elements
+            if (m := re.fullmatch(r"""(?:path:\s*)?["']?([\w-][\w.-]*\.ya?ml)["']?\s*""", e))]
+    if not elements or len(noms) != len(elements):
+        raise Illisible(f"project.yml : inclusion illisible ou hors du dossier du projet ({elements})")
+    return noms
+
+
+def projet_entier(projet: str) -> str:
+    """project.yml suivi de TOUS les fichiers qu'il inclut (coprofirst-site#293), conditionnels
+    compris : l'archive publiée les active. Les lectures de ce script sont des lignes, une
+    concaténation suffit — le lecteur de l'iOS (scripts/projet_entier.py) fusionne les blocs,
+    mais il vit dans un autre dépôt, sous une autre licence, et l'exécuter d'ici lancerait du
+    code distant. Une inclusion illisible ou qui en inclut une autre : Illisible."""
+    texte = lire(projet)
+    dossier = projet.rsplit("/", 1)[0] if projet.startswith("https://") else str(Path(projet).parent)
+    for nom in inclusions(texte):
+        inclus = lire(f"{dossier}/{nom}")
+        if re.search(r"^include:", inclus, re.M):
+            raise Illisible(f"{nom} : inclusion imbriquée, que ce script ne lit pas")
+        texte += "\n" + inclus
+    return texte
+
+
 def plateformes(texte: str) -> set[str]:
     return set(re.findall(r"^\s*platform:\s*(\w+)\s*$", texte, re.M))
 
@@ -186,7 +224,7 @@ def verifier(dependances: str, projet: str, page: str, lecture: str, liaison: st
              accueil: str = str(ACCUEIL)) -> tuple[int, list[str]]:
     try:
         paquets = paquets_embarques(lire(dependances))
-        texte_projet = lire(projet)
+        texte_projet = projet_entier(projet)
         cles = permissions(texte_projet)
         jours = jours_max(lire(lecture))
         active = liaison_active(lire(liaison))
@@ -226,6 +264,13 @@ def selftest() -> int:
             '<h3>La montre Wear&nbsp;OS</h3><p>Ailleurs.</p><h3>L\'Apple&nbsp;Watch</h3><p>Lien&nbsp;: pas encore en service.</p>'
             '<p>L\'Apple&nbsp;TV n\'est pas publiée.</p></section>'
             '<section aria-labelledby="t-droits"></section>')
+    sans_montre = projet.replace("    platform: watchOS\n", "")
+    montre = "targets:\n  CoproFirstWatch:\n    platform: watchOS\n    TARGETED_DEVICE_FAMILY: \"4\"\n"
+
+    def inclure(suite: str = "") -> str:
+        return "name: CoproFirst\ninclude:\n  - path: project-montre.yml\n" + suite + "options:\n  o: 1\n" + sans_montre
+
+    montre_incluse = {"project.yml": inclure(), "project-montre.yml": montre}
     cas = [
         ("conforme (un outil de build tiers ne compte pas)", deps, projet, page, OK),
         ("paquet tiers non déclaré", deps.replace("| apple/swift-http-types", "| firebase/firebase-ios-sdk"), projet, page, ECART),
@@ -280,6 +325,24 @@ def selftest() -> int:
          page.replace("<p>L'Apple&nbsp;TV n'est pas publiée.</p>", ""), ECART, lecture, eteinte,
          accueil.replace("</ul>", "<li>Apple&nbsp;TV</li></ul>")),
         ("accueil sans la liste", deps, projet, page, INCONNU, lecture, eteinte, "<ul></ul>"),
+        # Les inclusions de project.yml (coprofirst-site#293) : la montre vit dans project-montre.yml.
+        ("cible watchOS dans un fichier inclus", deps, montre_incluse, page, OK),
+        ("cible watchOS incluse, page et accueil sans l'Apple Watch", deps, montre_incluse,
+         page.replace("Apple&nbsp;Watch", "montre"), ECART, lecture, eteinte, accueil.replace("<li>Apple&nbsp;Watch</li>", "")),
+        ("cible watchOS incluse, liaison allumée, bloc qui dit « pas encore »", deps, montre_incluse, page, ECART,
+         lecture, eteinte.replace("false", "true")),
+        ("inclusion conditionnelle (enable:) lue aussi : l'archive publiée l'active", deps,
+         {"project.yml": inclure("    enable: ${ARCHIVE}\n"), "project-montre.yml": montre}, page, OK),
+        ("inclusion sous forme courte (- fichier.yml)", deps,
+         {"project.yml": inclure().replace("  - path: ", "  - "), "project-montre.yml": montre}, page, OK),
+        ("fichier inclus absent", deps, {"project.yml": inclure()}, page, INCONNU),
+        ("inclusion imbriquée", deps, {"project.yml": inclure(), "project-montre.yml": montre + "include:\n  - path: x.yml\n",
+                                       "x.yml": ""}, page, INCONNU),
+        ("inclusion hors du dossier du projet", deps, {"project.yml": inclure().replace("project-montre", "../montre")}, page, INCONNU),
+        ("inclusion de forme inconnue", deps, {"project.yml": inclure().replace("  - path: project-montre.yml", "  - relative: oui")},
+         page, INCONNU),
+        ("inclusion en ligne (include: [...])", deps, {"project.yml": "include: [project-montre.yml]\n" + sans_montre,
+                                                       "project-montre.yml": montre}, page, INCONNU),
     ]
     return rejouer("verifier-app-ios", [(nom, attendu, d, p, h, *(list(sources) + [lecture, eteinte, accueil][len(sources):]))
                                         for nom, d, p, h, attendu, *sources in cas], verifier)

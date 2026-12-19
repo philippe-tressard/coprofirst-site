@@ -100,16 +100,21 @@ def ecarts_des_permissions(cles: set[str], permissions: dict[str, str], section:
 
 def rejouer(nom: str, cas, verifier) -> int:
     """Le selftest : chaque cas est (libellé, verdict attendu, contenu de chaque source,
-    dans l'ordre des arguments de `verifier`). Plus un cas où la première source manque,
-    qui doit rendre INCONNU."""
+    dans l'ordre des arguments de `verifier`). Une source peut être un dictionnaire
+    {nom: contenu} : ses fichiers sont posés côte à côte, dans un dossier propre au cas, et
+    `verifier` reçoit le premier (un fichier qui en inclut d'autres, coprofirst-site#293).
+    Plus un cas où la première source manque, qui doit rendre INCONNU."""
     echecs = 0
     with tempfile.TemporaryDirectory() as dossier:
-        for libelle, attendu, *contenus in cas:
+        for n, (libelle, attendu, *contenus) in enumerate(cas):
             chemins = []
             for i, contenu in enumerate(contenus):
-                f = Path(dossier) / f"{i}.txt"
-                f.write_text(contenu, encoding="utf-8")
-                chemins.append(str(f))
+                fichiers = contenu if isinstance(contenu, dict) else {f"{i}.txt": contenu}
+                voisins = Path(dossier) / f"{n}-{i}"
+                voisins.mkdir()
+                for nom_fichier, texte in fichiers.items():
+                    (voisins / nom_fichier).write_text(texte, encoding="utf-8")
+                chemins.append(str(voisins / next(iter(fichiers))))
             obtenu, _ = verifier(*chemins)
             if obtenu != attendu:
                 echecs += 1
