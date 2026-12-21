@@ -4,6 +4,11 @@
 #
 # Armé une fois par clone : git config core.hooksPath .githooks
 racine="$(git rev-parse --show-toplevel)"
+# Retard sur origin/main : source unique dans claude-config, appelée, jamais recopiée (claude-config#836).
+BRANCHE_TRAVAIL=main
+retard_amont="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/nouveau-projet/retard-amont.sh"
+if [ -x "$retard_amont" ]; then "$retard_amont" "$BRANCHE_TRAVAIL" || exit 1
+else echo "⚠ pre-commit : $retard_amont absent — retard sur l'amont NON mesuré (INCONNU)." >&2; fi
 # La liste des contrôles hors réseau vit dans scripts/controles.sh, que la CI appelle
 # aussi (coprofirst-site#130). Le référencement y lit l'arbre de travail, pas l'index.
 bash "$racine/scripts/controles.sh" || exit 1
