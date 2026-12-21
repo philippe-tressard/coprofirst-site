@@ -55,6 +55,9 @@ bash scripts/controles.sh --selftest   # les contrôles hors réseau, leurs self
 python -m reuse lint
 ```
 
+Le `pre-commit` refuse d'abord un commit posé sur une base en retard sur `origin/main`, par
+`retard-amont.sh` de claude-config (une seule source, `ALLOW_STALE=1` pour déroger).
+
 `scripts/controles.sh` porte **la** liste des contrôles hors réseau : le `pre-commit`
 l'appelle, la CI aussi (`.github/workflows/ci.yml`, avec `reuse lint`,
 `verifier-service.sh`, qui exige Docker, et `verifier-largeurs.mjs`, qui ouvre chaque
