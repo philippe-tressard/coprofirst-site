@@ -15,6 +15,7 @@
 #
 #   1. les permissions : les <uses-permission> des manifestes du téléphone ET de la
 #      montre sont EXACTEMENT les clés de PERMISSIONS, et la section nomme chacune ;
+#      celles que l'app retire du fusionné (`tools:node="remove"`) ne sont pas demandées ;
 #   2. le manifeste : chaque <application> refuse la sauvegarde et le trafic en clair
 #      (MANIFESTE), ce que la section affirme ;
 #   3. les composants tiers embarqués (app/src/main/tiers/composants.json, confronté au
@@ -126,6 +127,17 @@ def mot(nom: str) -> str:
     return nom.split(" (", 1)[0]
 
 
+def permissions_demandees(texte: str) -> set[str]:
+    """Les <uses-permission> du manifeste, hors celles que l'app RETIRE du manifeste fusionné
+    (`tools:node="remove"`, coprofirst-android#658) : une permission retirée n'est pas demandée."""
+    cles = set()
+    for balise in re.findall(r"<uses-permission(?:-sdk-23)?\s[^>]*>", texte):
+        attributs = dict(re.findall(r'([\w:]+)\s*=\s*"([^"]*)"', balise))
+        if attributs.get("android:name") and attributs.get("tools:node") != "remove":
+            cles.add(attributs["android:name"])
+    return cles
+
+
 def application(texte: str, nom: str) -> tuple[set[str], dict[str, str]]:
     """Un manifeste : ses permissions, et les attributs de son <application>."""
     if "<manifest" not in texte:
@@ -133,8 +145,7 @@ def application(texte: str, nom: str) -> tuple[set[str], dict[str, str]]:
     balise = re.search(r"<application\b([^>]*)>", texte, re.S)
     if not balise:
         raise Illisible(f"{nom} : balise <application> introuvable")
-    cles = set(re.findall(r'<uses-permission(?:-sdk-23)?\s+android:name="([^"]+)"', texte))
-    return cles, dict(re.findall(r'(android:\w+)="([^"]*)"', balise.group(1)))
+    return permissions_demandees(texte), dict(re.findall(r'(android:\w+)="([^"]*)"', balise.group(1)))
 
 
 def composants(texte: str) -> list[tuple[str, set[str]]]:
@@ -219,6 +230,7 @@ def selftest() -> int:
     TIERS_ADMIS = {"OkHttp": {"Apache-2.0", "MPL-2.0"},
                    "Google Play services (Wearable, Cloud Messaging)": {"LicenseRef-Android-SDK"}}
     localisation = '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n'
+    retiree = '<uses-permission android:name="android.permission.USE_FINGERPRINT" tools:node="remove" />\n'
     zxing = tiers.replace('[{', '[{"nom": "ZXing", "licences": ["Apache-2.0"]}, {')
     cas = [
         ("conforme", OK, tel, montre, tiers, eteinte, page),
@@ -226,6 +238,17 @@ def selftest() -> int:
          montre, tiers, eteinte, page),
         ("permission ajoutée à la montre seule", ECART, tel, montre.replace("<application", localisation + "<application"),
          tiers, eteinte, page),
+        # tools:node="remove" : l'app RETIRE la permission du manifeste fusionné (coprofirst-android#658),
+        # elle n'est pas demandée. Seule cette valeur est ignorée, quel que soit l'ordre des attributs.
+        ("permission retirée du fusionné (tools:node=remove)", OK,
+         tel.replace("<application", retiree + "<application"), montre, tiers, eteinte, page),
+        ("permission retirée, attributs dans l'autre ordre, sur deux lignes", OK,
+         tel.replace("<application", '<uses-permission tools:node="remove"\n android:name="android.permission.USE_FINGERPRINT" />\n'
+                     + "<application"), montre, tiers, eteinte, page),
+        ("permission retirée de la montre seule", OK, tel, montre.replace("<application", retiree + "<application"),
+         tiers, eteinte, page),
+        ("permission tools:node=merge : demandée", ECART,
+         tel.replace("<application", retiree.replace('"remove"', '"merge"') + "<application"), montre, tiers, eteinte, page),
         ("permission retirée des deux manifestes", ECART, tel.replace("android.permission.CAMERA", "x"),
          montre, tiers, eteinte, page),
         ("page qui ne nomme plus la caméra", ECART, tel, montre, tiers, eteinte, page.replace("la caméra", "le QR")),
