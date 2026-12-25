@@ -123,6 +123,20 @@
      ]
     },
     {
+     "id": "plan-lots",
+     "titre": "Plan of the units",
+     "textes": [
+      "Once a floor has been drawn, the co-owners' council finds every home, cellar or parking space on it, and everyone sees where their own unit is."
+     ]
+    },
+    {
+     "id": "baux",
+     "titre": "Move-ins and leases",
+     "textes": [
+      "The co-owners' council registers the new tenant, even without an account; the unit's access fobs and remotes pass to them when they replace the previous one."
+     ]
+    },
+    {
      "id": "telephone",
      "titre": "On the web, on iPhone, soon on Android",
      "textes": [
@@ -214,6 +228,7 @@
      "points": [
       "Outages, breakdowns and works in your block",
       "The access fobs your landlord hands over to you",
+      "Your leases, the inventory and their history",
       "Ideas, polls and classified ads"
      ]
     },
@@ -276,7 +291,7 @@
      "id": "questions-reglement",
      "titre": "Questions about the rules",
      "textes": [
-      "Asked from the “Ma résidence” (My residence) screen, a reasoned answer: each extract it quotes is looked up in the text, and the screen says whether it was found there. An indicative opinion, not a legal document."
+      "Asked from the “Ma résidence” (My residence) screen, a reasoned answer based on the rules and the approved general meeting decisions: each extract it quotes is looked up in those texts, and the screen says whether it was found there. An indicative opinion, not a legal document."
      ]
     },
     {
@@ -419,10 +434,25 @@
      ]
     },
     {
+     "id": "langues",
+     "titre": "Which languages does it come in?",
+     "textes": [
+      "French or English: the device's language, or the one each person chooses in their profile. What the co-ownership writes and the legal texts stay in their own language, except the arrival instructions whose English version the co-owners' council has approved."
+     ]
+    },
+    {
+     "id": "connexion",
+     "titre": "How do you sign in?",
+     "textes": [
+      "With your email address and a password. Anyone can also add a passkey from their profile, to sign in with their device's own gesture: fingerprint, face or code. It is optional, except for a new administrator, and the password remains valid."
+     ]
+    },
+    {
      "id": "donnees",
      "titre": "Where is the residence's data?",
      "textes": [
-      "On the server chosen for it: the residence's own, which installs and hosts the application, or that of a host serving several co-owned buildings, each in its own database. The installation guide explains how to keep a backup copied off the machine."
+      "On the server chosen for it: the residence's own, which installs and hosts the application, or that of a host serving several co-owned buildings, each in its own database. The installation guide explains how to keep a backup copied off the machine.",
+      "An optional service that the residence turns on (AI assistant, WhatsApp, bug reports to the publisher) sends its provider what it needs."
      ]
     },
     {

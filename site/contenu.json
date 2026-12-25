@@ -123,6 +123,20 @@
      ]
     },
     {
+     "id": "plan-lots",
+     "titre": "Plan des lots",
+     "textes": [
+      "Une fois l'étage dessiné, le conseil y retrouve chaque logement, cave ou place, et chacun y voit où se trouve son lot."
+     ]
+    },
+    {
+     "id": "baux",
+     "titre": "Emménagements et baux",
+     "textes": [
+      "Le conseil enregistre le nouveau locataire, même sans compte ; les badges et télécommandes du lot passent à lui quand il remplace l'ancien."
+     ]
+    },
+    {
      "id": "telephone",
      "titre": "Sur le web, sur iPhone, bientôt sur Android",
      "textes": [
@@ -214,6 +228,7 @@
      "points": [
       "Coupures, pannes et travaux de votre bâtiment",
       "Les badges que votre bailleur vous confie",
+      "Vos baux, l'inventaire et leur historique",
       "Idées, sondages et petites annonces"
      ]
     },
@@ -276,7 +291,7 @@
      "id": "questions-reglement",
      "titre": "Questions au règlement",
      "textes": [
-      "Posée depuis Ma résidence, une réponse argumentée : chaque extrait cité est recherché dans le texte, et l'écran dit s'il y a été retrouvé. Un avis indicatif, pas un acte."
+      "Posée depuis Ma résidence, une réponse argumentée d'après le règlement et les décisions d'AG validées : chaque extrait cité est recherché dans ces textes, et l'écran dit s'il y a été retrouvé. Un avis indicatif, pas un acte."
      ]
     },
     {
@@ -419,10 +434,25 @@
      ]
     },
     {
+     "id": "langues",
+     "titre": "En quelles langues ?",
+     "textes": [
+      "En français ou en anglais : la langue de l'appareil, ou celle que chacun choisit dans son profil. Ce que rédige la copropriété et les textes juridiques restent dans leur langue, sauf les consignes d'arrivée dont le conseil a validé l'anglais."
+     ]
+    },
+    {
+     "id": "connexion",
+     "titre": "Comment se connecte-t-on ?",
+     "textes": [
+      "Avec son adresse électronique et un mot de passe. Chacun peut aussi ajouter une passkey depuis son profil, pour se connecter par le geste de son appareil : empreinte, visage ou code. Elle est facultative, sauf pour un nouvel administrateur, et le mot de passe reste valable."
+     ]
+    },
+    {
      "id": "donnees",
      "titre": "Où sont les données de la résidence ?",
      "textes": [
-      "Sur le serveur choisi pour elle : celui de la résidence, qui installe et héberge l'application, ou celui d'un hébergeur qui sert plusieurs copropriétés, chacune dans sa propre base. Le guide d'installation explique comment en garder une sauvegarde copiée hors de la machine."
+      "Sur le serveur choisi pour elle : celui de la résidence, qui installe et héberge l'application, ou celui d'un hébergeur qui sert plusieurs copropriétés, chacune dans sa propre base. Le guide d'installation explique comment en garder une sauvegarde copiée hors de la machine.",
+      "Un service facultatif que la résidence active (assistant IA, WhatsApp, remontée des bugs à l'éditeur) transmet à son fournisseur ce dont il a besoin."
      ]
     },
     {
