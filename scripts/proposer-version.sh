@@ -6,7 +6,8 @@
 # dans l'accueil, proposée à la fusion (coprofirst-site#51).
 #
 # CoproFirst publie une dizaine de releases par jour : la mettre à jour à la main ne
-# tient pas le rythme. Lancé chaque jour (ou à la main) par .github/workflows/version-produit.yml :
+# tient pas le rythme. Lancé par .github/workflows/version-produit.yml, chaque jour et
+# après chaque mise en production de CoproFirst (coprofirst#3753) :
 #   1. part de main, lance `version-produit.py --ecrire` (page ET lastmod),
 #      `pages-anglaises.py --ecrire`, puis `contenu-accueil.py --ecrire` : chaque
 #      contenu.json est la projection de l'accueil de sa langue, et la CI refuse une

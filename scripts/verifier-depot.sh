@@ -122,11 +122,11 @@ juger_branchement() {
 }
 
 # juger_rythme <workflow> — fonction PURE : le robot de la version affichée passe au
-# plus une fois par jour, et se lance aussi à la main. Chaque heure, il faisait 65 %
-# des commits du dépôt (coprofirst-site#261) ; workflow_dispatch rattrape une release
-# le jour d'une mise en production (accord du coordinateur, 13/12/2026).
+# plus une fois par jour, et se lance aussi à la demande. Chaque heure, il faisait 65 %
+# des commits du dépôt (coprofirst-site#261) ; par workflow_dispatch, le conducteur de
+# CoproFirst le lance après chaque mise en production (coprofirst#3753).
 juger_rythme() {
-  grep -q '^  workflow_dispatch:' "$1" || echo "RYTHME   $1 : workflow_dispatch absent (la PR « version » ne se lance plus à la main)"
+  grep -q '^  workflow_dispatch:' "$1" || echo "RYTHME   $1 : workflow_dispatch absent (le conducteur de CoproFirst ne peut plus lancer la PR « version » après une MEP)"
   awk '/^ *- cron:/ { gsub(/"/, ""); if ($4 !~ /^[0-9]+$/) { print; exit 1 } }' "$1" >/dev/null \
     || echo "RYTHME   $1 : un cron plus d'une fois par jour (l'heure doit être un nombre)"
   return 0
