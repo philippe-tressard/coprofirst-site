@@ -309,7 +309,7 @@
   "demo.coprofirst.fr · formulaire de connexion": "demo.coprofirst.fr · sign-in form",
   "Ce que la démonstration ne montre pas": "What the demo does not show",
   "L'administration du site (paramétrage, services, maintenance)&nbsp;: elle n'a pas de compte public.": "The administration of the site (settings, services, maintenance): it has no public account.",
-  "Le changement de mot de passe ou d'adresse&nbsp;: un visiteur ne peut pas fermer un compte aux autres.": "Changing a password or an email address: one visitor cannot lock the others out of an account.",
+  "Le changement de mot de passe ou d'adresse, et l'ajout d'une passkey&nbsp;: un visiteur ne peut pas fermer un compte aux autres.": "Changing a password or an email address, or adding a passkey: one visitor cannot lock the others out of an account.",
   "L'assistant IA&nbsp;: aucun appel ne part, ses propositions ✨ n'apparaissent donc pas.": "The AI assistant: no call is made, so its ✨ suggestions do not appear.",
   "Le dépôt de photos et de documents&nbsp;: un site public ne reçoit pas les fichiers de ses visiteurs.": "Uploading photos and documents: a public site does not take its visitors' files.",
   "Les profils copropriétaire bailleur, mandataire, aidant et syndic&nbsp;: aucun compte de la démo ne les porte.": "The landlord, letting agent, carer and managing agent profiles: no demo account has them.",
