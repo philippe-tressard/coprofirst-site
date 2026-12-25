@@ -444,7 +444,7 @@
      "id": "connexion",
      "titre": "How do you sign in?",
      "textes": [
-      "With your email address and a password. Anyone can also add a passkey from their profile, to sign in with their device's own gesture: fingerprint, face or code. It is optional, except for a new administrator, and the password remains valid."
+      "With your email address and a password. On a residence's website where this sign-in is enabled, a Google or Apple account also works. Anyone can also add a passkey from their profile, to sign in with their device's own gesture: fingerprint, face or code. It is optional, except for a new administrator, and the password remains valid."
      ]
     },
     {

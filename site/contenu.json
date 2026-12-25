@@ -444,7 +444,7 @@
      "id": "connexion",
      "titre": "Comment se connecte-t-on ?",
      "textes": [
-      "Avec son adresse électronique et un mot de passe. Chacun peut aussi ajouter une passkey depuis son profil, pour se connecter par le geste de son appareil : empreinte, visage ou code. Elle est facultative, sauf pour un nouvel administrateur, et le mot de passe reste valable."
+      "Avec son adresse électronique et un mot de passe. Sur le site d'une résidence où cette connexion est activée, un compte Google ou Apple convient aussi. Chacun peut aussi ajouter une passkey depuis son profil, pour se connecter par le geste de son appareil : empreinte, visage ou code. Elle est facultative, sauf pour un nouvel administrateur, et le mot de passe reste valable."
      ]
     },
     {
