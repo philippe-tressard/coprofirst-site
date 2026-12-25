@@ -19,6 +19,7 @@ pour octet celui du commit (deploiement/deployer.sh --verifier).
 
   python3 scripts/empreintes.py            contrôle (pre-commit, CI) : 0 à jour, 1 écart
   python3 scripts/empreintes.py --ecrire   met les empreintes à jour dans site/*.html
+                                           et site/app/ (site/en/ est généré)
   python3 scripts/empreintes.py --selftest
 """
 import hashlib
@@ -43,7 +44,7 @@ def empreinte(fichier: Path) -> str:
 def juger(site: Path) -> tuple[list[str], dict[Path, str]]:
     """Fonction PURE : (écarts, {page: texte corrigé}). Ne modifie rien."""
     ecarts, corriges = [], {}
-    for page in sorted(site.glob("*.html")):
+    for page in sorted([*site.glob("*.html"), *site.glob("app/*.html")]):
         texte = page.read_text(encoding="utf-8")
 
         def signer(m):
@@ -113,6 +114,14 @@ def selftest() -> int:
             ok = obtenu == attendu
             echecs += not ok
             print(f"  {'ok     ' if ok else 'ÉCHEC  '} {nom} → {obtenu}")
+        # Une page de site/app/ aussi, au premier rang de l'adresse (coprofirst-site#315).
+        (site / "p.html").unlink()
+        (site / "app").mkdir()
+        (site / "app" / "r.html").write_text('<link href="/b.css?v=00000000">', encoding="utf-8")
+        ok = [e.split()[0] for e in juger(site)[0]] == ["VERSION"]
+        echecs += not ok
+        print(f"  {'ok     ' if ok else 'ÉCHEC  '} page de site/app/, empreinte périmée")
+        (site / "app" / "r.html").unlink()
         # --ecrire corrige, puis le contrôle passe ; le contenu change → l'empreinte suit
         (site / "p.html").write_text('<script src="a.js"></script>', encoding="utf-8")
         principal(site, ecrire=True)

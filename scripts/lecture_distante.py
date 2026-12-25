@@ -5,7 +5,8 @@
 # lecture_distante.py — lire un fichier local ou une adresse https publique (sans
 # jeton, sauf celui de la CI pour l'API de GitHub), pour les contrôles qui comparent
 # le site à CoproFirst (verifier-comptes-demo.py, version-produit.py), et le code
-# HTTP d'une adresse (verifier-renvois.py). Module, pas commande.
+# HTTP d'une adresse (verifier-renvois.py) ou sa réponse sans suivre de redirection
+# (verifier-association-apps.py). Module, pas commande.
 #
 # Tout échec de lecture lève Illisible : le contrôle qui l'appelle rend INCONNU
 # (standards/04 §1), jamais un vert faute d'avoir pu lire.
@@ -16,6 +17,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from email.message import Message
 from pathlib import Path
 
 # Une erreur passagère de GitHub (500, 502, 504, push refusé, limite de débit) ne doit
@@ -39,7 +41,15 @@ class _MemeHote(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
+class _SansRedirection(urllib.request.HTTPRedirectHandler):
+    """Une redirection est rendue telle quelle (301, 302…), jamais suivie."""
+
+    def redirect_request(self, *_):
+        return None
+
+
 _OUVREUR = urllib.request.build_opener(_MemeHote)
+_OUVREUR_DIRECT = urllib.request.build_opener(_SansRedirection)
 
 
 def _requete(url: str, jeton: str | None = None) -> urllib.request.Request:
@@ -60,20 +70,20 @@ def _passagere(code: int, entetes) -> bool:
     return code >= 500 or code == 429 or (code == 403 and entetes.get("x-ratelimit-remaining") == "0")
 
 
-def _ouvrir(url: str, jeton: str | None = None) -> tuple[int, bytes]:
-    """(code, corps) d'une URL, erreurs HTTP comprises. Réessaie ce qui est passager ;
-    une erreur HTTP qui dure est rendue telle quelle, un serveur qui ne répond pas
-    lève Illisible (une réponse absente n'est pas un code)."""
-    resultat: tuple[int, bytes] | None = None
+def _ouvrir(url: str, jeton: str | None = None, ouvreur=_OUVREUR) -> tuple[int, Message, bytes]:
+    """(code, en-têtes, corps) d'une URL, erreurs HTTP comprises. Réessaie ce qui est
+    passager ; une erreur HTTP qui dure est rendue telle quelle, un serveur qui ne répond
+    pas lève Illisible (une réponse absente n'est pas un code)."""
+    resultat: tuple[int, Message, bytes] | None = None
     erreur = ""
     for essai in range(len(ATTENTES) + 1):
         if essai:
             time.sleep(ATTENTES[essai - 1])
         try:
-            with _OUVREUR.open(_requete(url, jeton), timeout=30) as reponse:
-                return reponse.status, reponse.read()
+            with ouvreur.open(_requete(url, jeton), timeout=30) as reponse:
+                return reponse.status, reponse.headers, reponse.read()
         except urllib.error.HTTPError as e:
-            resultat, erreur = (e.code, e.read()), f"HTTP {e.code}"
+            resultat, erreur = (e.code, e.headers, e.read()), f"HTTP {e.code}"
             if not _passagere(e.code, e.headers):
                 return resultat
         except ValueError as e:
@@ -91,11 +101,17 @@ def statut(url: str, jeton: str | None = None) -> int:
     return _ouvrir(url, jeton)[0]
 
 
+def reponse_directe(url: str) -> tuple[int, Message, bytes]:
+    """(code, en-têtes, corps) de l'adresse elle-même : une redirection n'est pas suivie,
+    son code est rendu."""
+    return _ouvrir(url, ouvreur=_OUVREUR_DIRECT)
+
+
 def lire(origine: str) -> str:
     """Le texte d'un fichier local ou d'une URL https. Illisible sinon."""
     try:
         if origine.startswith("https://"):
-            code, octets = _ouvrir(origine)
+            code, _, octets = _ouvrir(origine)
             if code != 200:
                 raise Illisible(f"{origine} : HTTP {code}")
         else:
@@ -161,6 +177,10 @@ def selftest() -> int:
         verifie("404 → rendu sans réessai", statut(base + "/absent") == 404 and appels["/absent"] == 1)
         verifie("redirection vers un autre hôte suivie sans jeton", statut(base + "/ailleurs") == 200)
         verifie("… jamais avec un jeton", statut(base + "/ailleurs", "secret") == 302 and entetes_vus.get("/arrivee") is None)
+        code, entetes, _ = reponse_directe(base + "/ailleurs")
+        verifie("reponse_directe : la redirection rendue, pas suivie", code == 302 and entetes["Location"].endswith("/arrivee"))
+        code, _, corps = reponse_directe(base + "/ok")
+        verifie("reponse_directe : code et corps", (code, corps) == (200, b"ok"))
         port_mort = HTTPServer(("127.0.0.1", 0), Serveur)
         adresse_morte = f"http://127.0.0.1:{port_mort.server_port}/"
         port_mort.server_close()

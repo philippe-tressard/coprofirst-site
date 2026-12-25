@@ -23,6 +23,7 @@ page `demo.html` en publie les trois comptes publics.
 | `site/mentions-legales.html`, `site/confidentialite.html` | les pages obligatoires ; la seconde est aussi la politique de confidentialité des apps iPhone et Android |
 | `site/supprimer-compte.html` | comment un résident fait supprimer son compte, avec ou sans l'app (l'adresse qu'exige Google Play) |
 | `site/404.html` | la page des adresses inconnues, servie avec le code 404 par le Caddyfile (`noindex`, hors du sitemap) |
+| `site/app/retour.html`, `site/.well-known/` | le retour de la connexion des apps par le navigateur : la page de repli, sans aucun script, et les deux fichiers d'association qui réservent son adresse aux apps CoproFirst — **générés** des identifiants de coprofirst par `scripts/verifier-association-apps.py --ecrire` ; `security.txt`, où signaler une faille |
 | `site/*.css`, `site/*.js` | styles partagés (jetons de couleur, thèmes clair et sombre), des pages de texte et de l'accueil ; `theme.js` (le thème choisi), les scripts de l'accueil et de la page Démo |
 | `site/polices/` | Fraunces, la police des titres, servie par le site (SIL Open Font License 1.1, `LICENSES/OFL-1.1.txt`) |
 | `site/captures/` | les captures réelles de la démonstration montrées par l'accueil — refaites par `scripts/generer-captures.mjs` |

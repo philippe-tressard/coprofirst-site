@@ -29,6 +29,7 @@ CONTROLES=(
   "python3 scripts/verifier-css.py|--selftest"
   "python3 scripts/verifier-llms.py|--selftest"
   "python3 scripts/verifier-security-txt.py|--selftest"
+  "python3 scripts/verifier-association-apps.py|--selftest"
   "python3 scripts/verifier-renvois.py|--selftest"
   "python3 scripts/signaler-echec-ci.py --verifier|--selftest"
   "scripts/signaler-indexnow.sh --selftest"

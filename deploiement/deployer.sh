@@ -230,7 +230,7 @@ verifier() {
   if [ "$etat_avis" -eq 2 ] || [ "$etat_public" -eq 2 ]; then
     echo "verifier : INCONNU — $n fichiers identiques au commit ${commit:0:7} à l'origine ; avis.json ou une adresse publique non vérifiés (lignes INCONNU ci-dessus)"; return 2
   fi
-  echo "verifier : OK — $n fichiers servis identiques au commit ${commit:0:7}, avis.json, et côté public, les $accueils accueils et commun.css"
+  echo "verifier : OK — $n fichiers servis identiques au commit ${commit:0:7}, avis.json, et côté public, les $accueils accueils, commun.css et le retour des apps"
 }
 
 case "${1:-}" in

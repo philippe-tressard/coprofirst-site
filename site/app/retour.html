@@ -1,0 +1,53 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 Philippe TRESSARD
+SPDX-License-Identifier: AGPL-3.0-or-later
+
+La page de repli de la connexion par le navigateur, à l'adresse /app/retour : elle ne
+s'affiche que si l'app CoproFirst n'a pas pris le lien (ordinateur, app absente). Son
+adresse peut porter un code dans son fragment : AUCUN script ici, pas même theme.js, et
+une politique à elle dans le Caddyfile (default-src 'none'). Servie dans les deux langues,
+l'adresse étant la même pour toutes les installations. Ce qu'elle doit rester :
+scripts/verifier-association-apps.py (coprofirst-site#315).
+-->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retour à l'app — CoproFirst</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Revenez dans l'app CoproFirst et recommencez la connexion.">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/commun.css?v=51e1621a">
+<link rel="stylesheet" href="/document.css?v=55160a2b">
+</head>
+<body>
+<a class="evitement" href="#contenu">Aller au contenu</a>
+<header>
+  <div class="c">
+    <a class="marque" href="/" aria-label="CoproFirst, accueil">
+      <img src="/logo.svg" alt="" width="38" height="38">
+      CoproFirst
+    </a>
+  </div>
+</header>
+
+<main id="contenu" class="document">
+  <h1>La connexion n'a pas abouti</h1>
+  <p class="chapo">Revenez dans l'app CoproFirst et recommencez la connexion.</p>
+  <p>Vous pouvez fermer cette page.</p>
+  <section lang="en" aria-labelledby="t-en">
+    <h2 id="t-en">Sign-in did not complete</h2>
+    <p>Go back to the CoproFirst app and sign in again. You can close this page.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="c">
+    <p class="pied-marque"><img src="/logo.svg" alt="" width="32" height="32"><span><b>CoproFirst</b><span class="sr"> — </span><small>Demande de marque n° 5307183 · <span>Licence AGPL-3.0-or-later</span></small></span></p>
+    <nav aria-label="Liens de pied de page"><a href="mailto:contact@coprofirst.fr">contact@coprofirst.fr</a><a href="https://github.com/philippe-tressard/coprofirst">Code source</a><a href="/mentions-legales.html">Mentions légales</a><a href="/confidentialite.html">Confidentialité</a><a data-autre-langue data-contenu-hors href="/en/" lang="en" hreflang="en">English</a></nav>
+    <p class="pied-foi" data-traduction data-contenu-hors hidden>Les textes légaux sont en français, la version qui fait foi.</p>
+  </div>
+</footer>
+</body>
+</html>

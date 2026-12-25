@@ -10,6 +10,7 @@
 }
 
 # Ce que porte toute réponse, page ou erreur : la compression et les en-têtes.
+# @site et @retour, qui se partagent les adresses, se définissent dans le bloc du site.
 (reponse) {
 	# Compression : zstd ou gzip selon le navigateur, rien sans
 	# Accept-Encoding — deployer.sh --verifier, qui n'en envoie pas, reçoit les octets
@@ -20,9 +21,6 @@
 		# réponse qui porte déjà no-transform. Vérifié sur l'image par
 		# scripts/verifier-service.sh (CI).
 		defer
-		# Seuls les fichiers du site : ni script, ni police, ni image d'ailleurs.
-		# 'unsafe-inline' pour les styles seulement (<style> et style="" de la page).
-		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'"
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
@@ -32,6 +30,14 @@
 		Cache-Control "public, max-age=300, no-transform"
 		-Server
 	}
+	# Une politique par adresse, jamais deux : les matchers s'excluent, l'ordre des
+	# en-têtes différés (« > ») n'a donc rien à départager.
+	# Seuls les fichiers du site : ni script, ni police, ni image d'ailleurs.
+	# 'unsafe-inline' pour les styles seulement (<style> et style="" de la page).
+	header @site >Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'"
+	# Le retour de la connexion des apps : aucun script, même du site — il lirait le code
+	# que porte l'adresse (coprofirst-site#315). Seuls ses feuilles, son logo, sa police.
+	header @retour >Content-Security-Policy "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 }
 
 :8080 {
@@ -42,10 +48,21 @@
 	@http header X-Forwarded-Proto http
 	redir @http https://{host}{uri} permanent
 
+	@retour path /app/retour /app/retour.html
+	@site not path /app/retour /app/retour.html
+
 	root * /srv
 	file_server
 
 	import reponse
+
+	# Le retour de la connexion des apps et les fichiers qui le leur réservent : servis
+	# à l'adresse exacte, sans redirection, en application/json (le premier n'a pas
+	# d'extension, donc aucun type par défaut). Vérifié sur l'image et chaque jour sur
+	# le site par scripts/verifier-association-apps.py (coprofirst-site#315).
+	rewrite /app/retour /app/retour.html
+	@association path /.well-known/apple-app-site-association /.well-known/assetlinks.json
+	header @association >Content-Type "application/json"
 
 	# Les avis d'utilisateurs : lus par l'accueil, jamais indexés. Un avis dont l'accord
 	# est retiré disparaît au prochain export ; dans l'index d'un moteur, il survivrait

@@ -1,0 +1,21 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "GUX8KASNTG.fr.coprofirst.app"
+        ],
+        "components": [
+          {
+            "/": "/app/retour"
+          }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": [
+      "GUX8KASNTG.fr.coprofirst.app"
+    ]
+  }
+}

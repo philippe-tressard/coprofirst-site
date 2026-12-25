@@ -84,6 +84,15 @@ jobs:
         run: python3 scripts/verifier-licence-logo.py --selftest
       - name: LicenseRef-CoproFirst-Logo contre coprofirst (main)
         run: python3 scripts/verifier-licence-logo.py
+      # Qui reçoit le retour de la connexion des apps : les identifiants de coprofirst, et
+      # eux seuls (selftest : controles.sh, coprofirst-site#315).
+      - name: Les fichiers d'association des apps contre coprofirst (main)
+        run: python3 scripts/verifier-association-apps.py --produit
+      # Le site SERVI : à la demande et chaque jour seulement — une PR ou une fusion
+      # précède son déploiement ; elles jugent l'image (verifier-service.sh, ci.yml).
+      - name: Le retour des apps servi par coprofirst.fr comme au dépôt
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: python3 scripts/verifier-association-apps.py --servi
       # Pas une concordance : une date qui passe. Sa place est dans le passage quotidien.
       - name: L'échéance de security.txt (un mois de préavis)
         run: python3 scripts/verifier-security-txt.py
