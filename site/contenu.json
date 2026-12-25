@@ -37,14 +37,14 @@
    "images": [
     {
      "id": "capture-ordinateur",
-     "image": "captures/dossiers-ordinateur.jpg?v=fe556d46",
+     "image": "captures/dossiers-ordinateur.jpg?v=63fdef14",
      "largeur": 1180,
      "hauteur": 740,
      "description": "L'écran « Mes dossiers » de la démonstration de CoproFirst sur ordinateur : le menu de la résidence, la recherche, les filtres par nature et par suivi, puis la liste des actualités et des dossiers."
     },
     {
      "id": "capture-telephone",
-     "image": "captures/dossiers-telephone.jpg?v=62f462f1",
+     "image": "captures/dossiers-telephone.jpg?v=3d3057d9",
      "largeur": 390,
      "hauteur": 780,
      "description": "Le même écran « Mes dossiers » sur un téléphone."

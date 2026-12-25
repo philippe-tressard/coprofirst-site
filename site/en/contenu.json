@@ -37,14 +37,14 @@
    "images": [
     {
      "id": "capture-ordinateur",
-     "image": "../captures/dossiers-ordinateur.jpg?v=fe556d46",
+     "image": "../captures/dossiers-ordinateur.jpg?v=63fdef14",
      "largeur": 1180,
      "hauteur": 740,
      "description": "The “Mes dossiers” (My cases) screen of the CoproFirst demo on a computer, in French: the residence menu, the search box, the filters by type and by status, then the list of news items and cases."
     },
     {
      "id": "capture-telephone",
-     "image": "../captures/dossiers-telephone.jpg?v=62f462f1",
+     "image": "../captures/dossiers-telephone.jpg?v=3d3057d9",
      "largeur": 390,
      "hauteur": 780,
      "description": "The same “Mes dossiers” screen on a phone."

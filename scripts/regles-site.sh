@@ -32,6 +32,9 @@ BALISES_AVIS='[Aa]ggregateRating|reviewCount|ratingValue|reviewRating|schema\.or
 # servi qui dit encore « affaire », dans son texte ou son nom, décrit un écran qui
 # n'existe plus (coprofirst-site#285). Reste vraie l'adresse affaire@ d'une résidence.
 VOCABULAIRE_PERIME='affaires?([^@]|$)'
+# L'écran de hall, que le conseil appairait, est coupé par le serveur (coprofirst#3185) et
+# retiré de l'app Apple TV : confidentialite.html le promettait encore le 25/12/2026.
+FONCTION_RETIREE='crans? de hall'
 
 # juger_publie <chemin> — fonction PURE : ce qu'un fichier servi (site/) ne doit pas
 # porter, quel que soit son type. Un écart par ligne.
@@ -45,6 +48,7 @@ juger_publie() {
   printf '%s\n' "${f##*/}" | grep -Eiq "$VOCABULAIRE_PERIME" && echo "PERIME   $f (nom : l'application dit « dossier »)"
   [[ "$f" =~ $BINAIRES ]] && return 0
   grep -Eiq "$VOCABULAIRE_PERIME" "$f" && echo "PERIME   $f (« affaire » : l'application dit « dossier », coprofirst-site#285)"
+  grep -Eiq "$FONCTION_RETIREE" "$f" && echo "PERIME   $f (écran de hall : retiré du produit, coprofirst#3185)"
   if [ "$MARQUE_ENREGISTREE" = non ]; then
     grep -Eiq "$SYMBOLE_R" "$f" && echo "MARQUE   $f (® : la marque n'est qu'une demande, n° 5307183)"
   fi
@@ -255,6 +259,8 @@ selftest_site() {
   printf '%s\n' '{"@type": ["Thing", "Review"]}' > "avis-ld.html"
   printf '%s\n' '<p>Chaque Affaire se lit en trois temps.</p>' > "vieux-mot.html"
   printf '%s\n' '<p>Écrivez à affaire@residence.example.com.</p>' > "adresse.html"
+  printf '%s\n' "<p>Elle sert aussi d'écran de hall.</p>" > "hall.html"
+  printf '%s\n' '<p>Affiches de hall</p>' > "affiche.html"
   printf '%s\n' '<p>Chaque dossier se lit en trois temps.</p>' > "dossier.html"
   printf '%s\n' 'x' > "affaires-ordinateur.jpg"
   attendre "" juger_publie coche.css
@@ -274,6 +280,8 @@ selftest_site() {
   attendre "AVIS " juger_publie avis-ld.html
   attendre "PERIME " juger_publie vieux-mot.html
   attendre "" juger_publie adresse.html
+  attendre "PERIME " juger_publie hall.html
+  attendre "" juger_publie affiche.html
   attendre "" juger_publie dossier.html
   attendre "PERIME " juger_publie affaires-ordinateur.jpg
   # La CSP : celle du Caddyfile passe ; chaque élargissement est refusé.

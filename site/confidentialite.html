@@ -65,7 +65,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 <main id="contenu" class="document">
   <h1>Confidentialité</h1>
   <p class="chapo">Ce site présente CoproFirst. Il ne vous demande rien et ne cherche pas à savoir qui vous êtes. Les applications pour iPhone, Android et Apple&nbsp;TV ont <a href="#t-application">leur section</a>, plus bas.</p>
-  <span class="maj">Mise à jour le 19 décembre 2026</span>
+  <span class="maj">Mise à jour le 25 décembre 2026</span>
 
   <section aria-labelledby="t-rien">
     <h2 id="t-rien">Ce que ce site ne fait pas</h2>
@@ -111,7 +111,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
   <section aria-labelledby="t-application">
     <h2 id="t-application">Les applications CoproFirst pour iPhone, Android et Apple&nbsp;TV</h2>
-    <p>Les deux applications ouvrent l'espace de <strong>votre résidence</strong>&nbsp;: elles se connectent directement au site de la résidence, dont vous saisissez l'adresse ou scannez le QR code (il n'y a pas d'annuaire des résidences). Ce que vous y lisez et y écrivez est conservé par la résidence, pas par l'application ni par l'éditeur. Son responsable de traitement, ses règles et le refus de ses statistiques de navigation sont dans sa propre politique de confidentialité, que l'application ouvre depuis votre profil (Vos droits). Sur iPhone comme sur Android, ces statistiques comptent les écrans vus et la seule classe de l'appareil (téléphone, tablette, ordinateur, montre…), jamais son modèle ni un identifiant, et rien ne part si vous les avez refusées.</p>
+    <p>Les deux applications ouvrent l'espace de <strong>votre résidence</strong>&nbsp;: elles se connectent directement au site de la résidence, dont vous saisissez l'adresse ou scannez le QR code (il n'y a pas d'annuaire des résidences). Ce que vous y lisez et y écrivez est conservé par la résidence, pas par l'application ni par l'éditeur. Une exception, coupée par défaut&nbsp;: si la résidence a activé la remontée des bugs, un dossier de la catégorie «&nbsp;Bug&nbsp;» est aussi transmis à l'éditeur, pour corriger le défaut — son texte, les réponses que vous y écrivez et votre rôle, jamais votre nom ni votre adresse, et de ses images une description au plus&nbsp;; ce qui part, chez qui et combien de temps est dans la politique de la résidence. Son responsable de traitement, ses règles et le refus de ses statistiques de navigation sont dans sa propre politique de confidentialité, que l'application ouvre depuis votre profil (Vos droits). Sur iPhone comme sur Android, ces statistiques comptent les écrans vus et la seule classe de l'appareil (téléphone, tablette, ordinateur, montre…), jamais son modèle ni un identifiant, et rien ne part si vous les avez refusées.</p>
     <p>Leur accueil lit aussi le texte de présentation de coprofirst.fr (le fichier <code>contenu.json</code>), une fois par lancement, sans cookie ni identifiant&nbsp;: c'est une visite de ce site, et ce qu'en dit <a href="#t-technique">«&nbsp;Ce qui passe malgré tout par le réseau&nbsp;»</a> vaut aussi pour les applications. La dernière lecture de ce texte est gardée sur le téléphone, pour l'afficher hors ligne.</p>
     <h3>Ce que les applications ne font pas</h3>
     <ul class="rien">
@@ -160,14 +160,13 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <h3 id="t-apple-tv">L'Apple&nbsp;TV, la TV d'un compte</h3>
     <p>Une application pour l'Apple&nbsp;TV montre, en lecture seule, ce que voit le compte d'un résident dans sa résidence&nbsp;: ses alertes non lues, le Fil et la Communauté. Elle parle directement au site de la résidence choisie (son adresse saisie, ou la démonstration)&nbsp;; il n'y a pas d'annuaire des résidences, et rien ne part vers l'éditeur.</p>
     <ul>
-      <li><strong>L'appairage.</strong> La TV affiche un code de huit lettres, valable dix minutes, que vous confirmez depuis votre profil sur l'iPhone, rubrique «&nbsp;Mes TV&nbsp;». La résidence remet alors à la TV un <strong>jeton de TV</strong> (sa portée est «&nbsp;tv&nbsp;»), qui ne fait que lire les alertes non lues, le Fil et la Communauté de ce compte&nbsp;: rien ne se publie ni ne se modifie depuis la TV, et aucun compte ne s'y crée.</li>
+      <li><strong>L'appairage.</strong> La TV affiche un code de huit lettres, valable dix minutes, que vous saisissez dans votre profil, depuis l'application du téléphone ou le site de la résidence, rubrique «&nbsp;Mes TV&nbsp;». La résidence remet alors à la TV un <strong>jeton de TV</strong> (sa portée est «&nbsp;tv&nbsp;»), qui ne fait que lire les alertes non lues, le Fil et la Communauté de ce compte&nbsp;: rien ne se publie ni ne se modifie depuis la TV, et aucun compte ne s'y crée. Une TV restée 30 jours sans rien lire perd son accès.</li>
       <li><strong>Y mettre fin.</strong> «&nbsp;Retirer&nbsp;», dans Mes TV, coupe l'accès de la TV&nbsp;: son jeton ne lit plus rien. «&nbsp;Désappairer&nbsp;», sur la TV, lui fait oublier l'adresse de la résidence et son jeton, puis afficher un nouveau code&nbsp;; pour couper l'accès lui-même, c'est «&nbsp;Retirer&nbsp;».</li>
       <li><strong>Ce que la TV garde.</strong> L'adresse de la résidence et son jeton, dans le Trousseau de l'Apple&nbsp;TV, sans synchronisation iCloud. Ce qu'elle affiche est lu en mémoire seulement et n'est pas conservé.</li>
       <li><strong>Les statistiques de visite.</strong> Comme pour l'iPhone, la résidence compte les écrans vus sur la TV, pour ses propres statistiques&nbsp;: le Fil, et la seule classe d'appareil «&nbsp;Apple&nbsp;TV&nbsp;», jamais un identifiant de l'appareil. Ces pages vues sont rattachées au compte appairé. Si vous avez refusé ces statistiques (votre profil, puis Vos droits), la TV ne le sait pas&nbsp;: c'est la résidence qui applique ce refus, et les écrans vus sur la TV ne sont pas comptés non plus.</li>
       <li><strong>Les QR codes</strong> affichés sont dessinés sur l'appareil&nbsp;: ils ne contiennent que l'adresse d'une page de la résidence, qui demande une connexion.</li>
     </ul>
     <p>Ce que la TV ne fait pas&nbsp;: aucun suivi, aucune publicité, aucune mesure d'audience pour l'éditeur, aucun achat intégré, aucune notification, aucune bibliothèque de mesure ni de rapport de plantage.</p>
-    <p>La même application peut aussi servir d'écran de hall, appairé par le conseil syndical de la résidence et non par un compte&nbsp;: cet écran n'envoie aucune page vue.</p>
     <p>Les notifications qui peuvent faire sonner le téléphone ont <a href="#t-notifications">leur section</a>, juste après celle-ci.</p>
     <p>Pour supprimer votre compte de résident, depuis l'application ou sans elle&nbsp;: <a href="supprimer-compte.html">Supprimer votre compte</a>.</p>
     <h3>Ce qu'Apple et Google savent par ailleurs</h3>

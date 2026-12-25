@@ -22,7 +22,7 @@ y renvoie. Le détail de chaque contrôle est dans l'**en-tête de son script**.
 | les clés ou l'identifiant des apps, dans coprofirst | `verifier-association-apps.py --ecrire`, jamais à la main |
 | une couleur | `python3 scripts/verifier-css.py` (contrastes des quatre modes) |
 | un en-tête, un pied, un libellé | `node scripts/verifier-largeurs.mjs` (débordement de 320 à 1400 px ; la CI le lance) |
-| une phrase qui recopie un fait du produit | l'ajouter à `FAITS` (`verifier-faits-produit.py`) |
+| une phrase qui recopie un fait du produit | l'ajouter à `FAITS` (`faits_du_produit.py`) |
 | une démo d'une autre version | `node scripts/generer-captures.mjs`, puis les empreintes |
 | le gabarit de l'image de partage | `node scripts/generer-image-partage.mjs` |
 | l'échéance de `security.txt` approche | `python3 scripts/verifier-security-txt.py --renouveler`, jamais à la main |
