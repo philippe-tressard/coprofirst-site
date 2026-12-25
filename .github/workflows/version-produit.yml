@@ -6,7 +6,9 @@
 # « version » est ouverte ou mise à jour (scripts/proposer-version.sh). Une fois par
 # jour, et non plus chaque heure : le robot faisait 65 % des commits du dépôt
 # (coprofirst-site#261). workflow_dispatch reste : après une mise en production, le
-# coordinateur la lance à la main pour déployer la dernière release le jour même.
+# conducteur de CoproFirst (scripts/poste/conduire-mep.sh) la lance lui-même, une fois
+# la release publiée (coprofirst#3753) ; s'il n'y parvient pas, son journal donne la
+# commande à rejouer.
 # verifier-depot.sh (RYTHME) refuse un cron plus fréquent ou le dispatch retiré. Qui la fusionne
 # et qui déploie : CLAUDE.md, « Fusion et déploiement ». Une PR qui reste ouverte est
 # le signal du retard. Le
