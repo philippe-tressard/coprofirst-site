@@ -113,9 +113,9 @@ FAITS = (
     Fait("jeton de TV : durée sans lecture", SERVEUR, "api/app/auth/jetons_appareil.py",
          r'"tv": Portee\((?:(?!Portee\()[\s\S])*?duree=timedelta\(days=(\d+)\),\s*glissante=True', CONFID,
          "t-application", "restée {} jours sans rien lire"),
-    Fait("jeton de TV : effacé sans lecture", SERVEUR, "api/app/auth/jetons_appareil.py",
+    Fait("jeton de TV : muet sans lecture", SERVEUR, "api/app/auth/jetons_appareil.py",
          r'"tv": Portee\((?:(?!Portee\()[\s\S])*?duree=timedelta\(days=(\d+)\),\s*glissante=True', CONFID,
-         "t-application", "après {} jours sans lecture"),
+         "t-application", "Sans lecture pendant {} jours"),
     # La page a dit « sans rien envoyer d'autre » alors que la montre comptait ses pages
     # vues depuis l'app 1.3 (coprofirst-site#330).
     Fait("Apple Watch : pages vues comptées", IOS, "CoproFirstWatch/Audience/MesureDeLaMontre.swift",
