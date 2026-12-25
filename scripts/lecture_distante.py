@@ -21,9 +21,16 @@ from email.message import Message
 from pathlib import Path
 
 # Une erreur passagère de GitHub (500, 502, 504, push refusé, limite de débit) ne doit
-# pas ouvrir un ticket « CI rouge » : trois essais, avec une attente entre eux
-# (coprofirst-site#63 : trois tickets en 36 h, chaque fois verts à la relance).
+# pas ouvrir un ticket « CI rouge » : des essais espacés (coprofirst-site#63 : trois
+# tickets en 36 h, chaque fois verts à la relance).
 ATTENTES = (2, 6)  # secondes avant le 2ᵉ et le 3ᵉ essai
+# Un serveur en panne (500 et plus, 429) l'est souvent plus de 8 secondes : deux essais
+# de plus (coprofirst-site#321 : trois tickets pour des 503, le 25/12/2026).
+ATTENTES_PANNE = (*ATTENTES, 20, 45)
+# Le total des attentes d'un passage, tous fichiers confondus : au-delà, une panne qui
+# touche chaque fichier n'est plus attendue, et le verdict reste INCONNU.
+PLAFOND_ATTENTE = 150  # secondes
+_attendu = 0.0
 HOTE_AVEC_JETON = "api.github.com"  # le seul hôte à qui un jeton d'environnement est envoyé
 
 
@@ -64,10 +71,25 @@ def _requete(url: str, jeton: str | None = None) -> urllib.request.Request:
     return urllib.request.Request(url, headers=entetes)
 
 
+def _en_panne(code: int) -> bool:
+    """Le serveur est en panne ou débordé : il mérite les attentes longues."""
+    return code >= 500 or code == 429
+
+
+def _attendre(secondes: float) -> bool:
+    """Attend, si le plafond du passage le permet encore ; False sinon."""
+    global _attendu
+    if _attendu + secondes > PLAFOND_ATTENTE:
+        return False
+    _attendu += secondes
+    time.sleep(secondes)
+    return True
+
+
 def _passagere(code: int, entetes) -> bool:
     """Un code qui vaut la peine d'un nouvel essai : serveur en panne, trop de requêtes,
     limite de débit (403 avec un quota épuisé). 404, 410, 403 ordinaire : non."""
-    return code >= 500 or code == 429 or (code == 403 and entetes.get("x-ratelimit-remaining") == "0")
+    return _en_panne(code) or (code == 403 and entetes.get("x-ratelimit-remaining") == "0")
 
 
 def _ouvrir(url: str, jeton: str | None = None, ouvreur=_OUVREUR) -> tuple[int, Message, bytes]:
@@ -76,9 +98,10 @@ def _ouvrir(url: str, jeton: str | None = None, ouvreur=_OUVREUR) -> tuple[int, 
     pas lève Illisible (une réponse absente n'est pas un code)."""
     resultat: tuple[int, Message, bytes] | None = None
     erreur = ""
-    for essai in range(len(ATTENTES) + 1):
-        if essai:
-            time.sleep(ATTENTES[essai - 1])
+    essais = 0
+    while True:
+        essais += 1
+        attentes = ATTENTES
         try:
             with ouvreur.open(_requete(url, jeton), timeout=30) as reponse:
                 return reponse.status, reponse.headers, reponse.read()
@@ -86,13 +109,17 @@ def _ouvrir(url: str, jeton: str | None = None, ouvreur=_OUVREUR) -> tuple[int, 
             resultat, erreur = (e.code, e.headers, e.read()), f"HTTP {e.code}"
             if not _passagere(e.code, e.headers):
                 return resultat
+            if _en_panne(e.code):
+                attentes = ATTENTES_PANNE
         except ValueError as e:
             raise Illisible(f"{url} : {e}")
         except OSError as e:  # URLError, délai dépassé, connexion coupée
             resultat, erreur = None, str(e)
+        if essais > len(attentes) or not _attendre(attentes[essais - 1]):
+            break
     if resultat is not None:
         return resultat
-    raise Illisible(f"{url} : {erreur} (après {len(ATTENTES) + 1} essais)")
+    raise Illisible(f"{url} : {erreur} (après {essais} essais)")
 
 
 def statut(url: str, jeton: str | None = None) -> int:
@@ -137,6 +164,8 @@ def selftest() -> int:
             code, extra = 200, {}
             if self.path == "/panne-passagere" and n <= 2:
                 code = 502
+            elif self.path == "/panne-longue" and n <= 4:
+                code = 503
             elif self.path == "/toujours-500":
                 code = 500
             elif self.path == "/limite" and n == 1:
@@ -159,8 +188,9 @@ def selftest() -> int:
     serveur = HTTPServer(("127.0.0.1", 0), Serveur)
     threading.Thread(target=serveur.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{serveur.server_port}"
-    global ATTENTES
-    ATTENTES, avant = (0, 0), ATTENTES
+    global ATTENTES, ATTENTES_PANNE, PLAFOND_ATTENTE, _attendu
+    avant = ATTENTES, ATTENTES_PANNE, PLAFOND_ATTENTE
+    ATTENTES, ATTENTES_PANNE = (0, 0), (0, 0, 0, 0)
     echecs = 0
 
     def verifie(nom, ok):
@@ -171,7 +201,14 @@ def selftest() -> int:
     try:
         verifie("200 d'emblée : un seul appel", statut(base + "/ok") == 200 and appels["/ok"] == 1)
         verifie("502 deux fois puis 200 → 200 au 3ᵉ essai", statut(base + "/panne-passagere") == 200 and appels["/panne-passagere"] == 3)
-        verifie("500 qui dure → 500 rendu après 3 essais", statut(base + "/toujours-500") == 500 and appels["/toujours-500"] == 3)
+        verifie("503 quatre fois puis 200 → 200 au 5ᵉ essai", statut(base + "/panne-longue") == 200 and appels["/panne-longue"] == 5)
+        verifie("les attentes d'une panne couvrent plus de 10 secondes", sum(avant[1]) > 10 and avant[1][:2] == avant[0])
+        verifie("500 qui dure → 500 rendu après 5 essais", statut(base + "/toujours-500") == 500 and appels["/toujours-500"] == 5)
+        # Le plafond du passage : une attente qui le dépasserait n'a pas lieu.
+        ATTENTES_PANNE, PLAFOND_ATTENTE, _attendu = (0.01, 5), 1, 0.0
+        appels.pop("/toujours-500")
+        verifie("plafond du passage atteint → plus d'attente, l'erreur est rendue", statut(base + "/toujours-500") == 500 and appels["/toujours-500"] == 2)
+        ATTENTES_PANNE, PLAFOND_ATTENTE, _attendu = (0, 0, 0, 0), avant[2], 0.0
         verifie("403 limite de débit puis 200 → réessayé", statut(base + "/limite") == 200 and appels["/limite"] == 2)
         verifie("403 ordinaire → rendu sans réessai", statut(base + "/interdit") == 403 and appels["/interdit"] == 1)
         verifie("404 → rendu sans réessai", statut(base + "/absent") == 404 and appels["/absent"] == 1)
@@ -190,7 +227,8 @@ def selftest() -> int:
         except Illisible:
             verifie("serveur injoignable → Illisible, jamais un code", True)
     finally:
-        ATTENTES = avant
+        ATTENTES, ATTENTES_PANNE, PLAFOND_ATTENTE = avant
+        _attendu = 0.0
         serveur.shutdown()
     environ = os.environ.copy()
     try:
