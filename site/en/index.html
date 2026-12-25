@@ -221,6 +221,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND ISC AND MIT
         <article data-contenu="communaute" class="tuile t-blanc revele"><h3>Community</h3><p>Ideas, polls, classified ads — between residents.</p></article>
         <article data-contenu="affiches" class="tuile t-ciel revele"><h3>Hall notices</h3><p>A PDF in the right format, ready to pin up.</p></article>
         <article data-contenu="fil-courriels" class="tuile large t-blanc revele"><h3>An email thread becomes a case</h3><p>A member of the co-owners' council forwards the thread they received: each message becomes a follow-up to the case, dated and signed by its author.</p><div class="chips" aria-hidden="true"><span>Dated</span><span>Signed</span><span>Never duplicated</span></div></article>
+        <article data-contenu="plan-lots" class="tuile moyenne t-lilas revele"><h3>Plan of the units</h3><p>Once a floor has been drawn, the co-owners' council finds every home, cellar or parking space on it, and everyone sees where their own unit is.</p></article>
+        <article data-contenu="baux" class="tuile moyenne t-peche revele"><h3>Move-ins and leases</h3><p>The co-owners' council registers the new tenant, even without an account; the unit's access fobs and remotes pass to them when they replace the previous one.</p></article>
         <!-- Où se sert CoproFirst : le web, l'app iOS (APPLI_IOS de coprofirst) et ses appareils, l'app Android en préparation et ceux qu'elle vise.
              Pictogrammes : Lucide 1.83.0 (ISC ; MIT pour la part issue de Feather) smartphone, tablet, watch, tv ; le pliable (iPhone Duo), dessiné
              pour le projet (deux volets et leur charnière). Chacun est écrit une fois, en <symbol>, et repris par <use>. Jamais les glyphes d'Apple
@@ -266,7 +268,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND ISC AND MIT
         <div class="vignette" style="background:var(--peche)" aria-hidden="true"><div><b>Water off on Thursday</b><br><small>Sent to the landlords of Block B</small></div><div><b>Message to landlords</b><br><small>Facade works: access to balconies</small></div></div>
       </div>
       <div class="panneau" role="tabpanel" id="p-loc" data-contenu="locataire" aria-labelledby="t-loc" hidden>
-        <div><h3>Kept informed like any neighbour</h3><p class="qui">Tenant</p><ul><li>Outages, breakdowns and works in your block</li><li>The access fobs your landlord hands over to you</li><li>Ideas, polls and classified ads</li></ul></div>
+        <div><h3>Kept informed like any neighbour</h3><p class="qui">Tenant</p><ul><li>Outages, breakdowns and works in your block</li><li>The access fobs your landlord hands over to you</li><li>Your leases, the inventory and their history</li><li>Ideas, polls and classified ads</li></ul></div>
         <div class="vignette" style="background:var(--menthe)" aria-hidden="true"><div><b>Water off on Thursday</b><br><small>Block B · 9 am to 12 noon</small></div><div><b>Access fob handed over</b><br><small>Until the end of the lease</small></div></div>
       </div>
       <div class="panneau" role="tabpanel" id="p-aid" data-contenu="aidant" aria-labelledby="t-aid" hidden>
@@ -290,7 +292,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND ISC AND MIT
     <div class="carrousel revele" tabindex="0" aria-label="Uses of the AI assistant, scrollable">
       <article class="carte-ia" data-contenu="questions-reglement">
         <div class="illu illu-q" aria-hidden="true"><div class="bulle-q">Am I allowed to put up a pergola?</div><div class="citation">“…without the general meeting's authorisation…”</div><div class="ok">✓ Extract found in the rules</div></div>
-        <h3>Questions about the rules</h3><p>Asked from the “<span lang="fr">Ma résidence</span>” (My residence) screen, a reasoned answer: each extract it quotes is looked up in the text, and the screen says whether it was found there. An indicative opinion, not a legal document.</p>
+        <h3>Questions about the rules</h3><p>Asked from the “<span lang="fr">Ma résidence</span>” (My residence) screen, a reasoned answer based on the rules and the approved general meeting decisions: each extract it quotes is looked up in those texts, and the screen says whether it was found there. An indicative opinion, not a legal document.</p>
       </article>
       <article class="carte-ia" data-contenu="resume-dossiers">
         <div class="illu illu-r" aria-hidden="true"><div class="ligne-r"><b>TK-0142</b> Water ingress in the car park — the managing agent is waiting for the waterproofer's quote.</div><div class="ligne-r"><b>TK-0139</b> Garage gate — part ordered, fitting scheduled.</div></div>
@@ -380,9 +382,17 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND ISC AND MIT
           <h3 itemprop="name">Do I need technical skills?</h3>
           <div itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer"><div itemprop="text"><p>To install it, yes: administering a Linux server, running Docker containers on it and putting HTTPS access in front. To use it, no: it is a website, which anyone can install on their phone from the browser, and an iPhone app on the App Store — soon for Android.</p></div></div>
         </article>
+        <article class="question revele" data-contenu="langues" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+          <h3 itemprop="name">Which languages does it come in?</h3>
+          <div itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer"><div itemprop="text"><p>French or English: the device's language, or the one each person chooses in their profile. What the co-ownership writes and the legal texts stay in their own language, except the arrival instructions whose English version the co-owners' council has approved.</p></div></div>
+        </article>
+        <article class="question revele" data-contenu="connexion" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+          <h3 itemprop="name">How do you sign in?</h3>
+          <div itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer"><div itemprop="text"><p>With your email address and a password. Anyone can also add a passkey from their profile, to sign in with their device's own gesture: fingerprint, face or code. It is optional, except for a new administrator, and the password remains valid.</p></div></div>
+        </article>
         <article class="question revele" data-contenu="donnees" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
           <h3 itemprop="name">Where is the residence's data?</h3>
-          <div itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer"><div itemprop="text"><p>On the server chosen for it: the residence's own, which installs and hosts the application, or that of a host serving several co-owned buildings, each in its own database. The installation guide explains how to keep a backup copied off the machine.</p></div></div>
+          <div itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer"><div itemprop="text"><p>On the server chosen for it: the residence's own, which installs and hosts the application, or that of a host serving several co-owned buildings, each in its own database. The installation guide explains how to keep a backup copied off the machine.</p><p>An optional service that the residence turns on (AI assistant, WhatsApp, bug reports to the publisher) sends its provider what it needs.</p></div></div>
         </article>
         <article class="question revele" data-contenu="syndic" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
           <h3 itemprop="name">What about the managing agent?</h3>
