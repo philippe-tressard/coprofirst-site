@@ -18,7 +18,7 @@ y renvoie. Le détail de chaque contrôle est dans l'**en-tête de son script**.
 | `site/index.html` (texte, empreinte, version) | `pages-anglaises.py --ecrire`, puis `python3 scripts/contenu-accueil.py --ecrire` |
 | un texte de l'accueil ou de la démo | sa traduction dans `traductions/en.json`, puis `python3 scripts/pages-anglaises.py --ecrire`, puis `contenu-accueil.py --ecrire`, et `llms.txt` si `verifier-llms.py` rougit |
 | une page | avancer son `lastmod` dans `site/sitemap.xml` |
-| ajouté une page | la déclarer dans `sitemap.xml` et `llms.txt`, balises de tête d'une voisine |
+| ajouté une page | sauf `noindex` : `sitemap.xml` et `llms.txt` ; balises de tête d'une voisine |
 | les clés ou l'identifiant des apps, dans coprofirst | `verifier-association-apps.py --ecrire`, jamais à la main |
 | une couleur | `python3 scripts/verifier-css.py` (contrastes des quatre modes) |
 | un en-tête, un pied, un libellé | `node scripts/verifier-largeurs.mjs` (débordement de 320 à 1400 px ; la CI le lance) |

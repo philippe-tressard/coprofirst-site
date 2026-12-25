@@ -119,6 +119,15 @@ selftest() {
     verifier "$c" >/dev/null; local obtenu=$?
     if [ "$obtenu" = 1 ]; then echo "  ok      /en/ en retard, le reste à jour → 1"
     else echo "  ÉCHEC   /en/ en retard → $obtenu, attendu 1"; echecs=$((echecs + 1)); fi
+    # Un fichier d'association altéré, ou une page de retour qui n'est plus la nôtre (coprofirst-site#315).
+    local altere
+    for altere in .well-known/assetlinks.json .well-known/apple-app-site-association app/retour; do
+      git cat-file -e "$c:site/app/retour.html" 2>/dev/null || break
+      lire_url() { case "$1" in "$BASE$altere") printf 'autre app' ;; *) servir "$1" ;; esac; }
+      verifier "$c" >/dev/null; obtenu=$?
+      if [ "$obtenu" = 1 ]; then echo "  ok      /$altere altéré → 1"
+      else echo "  ÉCHEC   /$altere altéré → $obtenu, attendu 1"; echecs=$((echecs + 1)); fi
+    done
     if verifier "0000000000000000000000000000000000000000" >/dev/null; then echo "  ÉCHEC   commit inconnu → 0, attendu INCONNU"; echecs=$((echecs + 1))
     else echo "  ok      commit inconnu → INCONNU, jamais OK"; fi
   fi

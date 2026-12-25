@@ -90,8 +90,9 @@ jobs:
         run: python3 scripts/verifier-association-apps.py --produit
       # Le site SERVI : à la demande et chaque jour seulement — une PR ou une fusion
       # précède son déploiement ; elles jugent l'image (verifier-service.sh, ci.yml).
+      # Même après l'échec d'une autre concordance : il garde qui reçoit les codes.
       - name: Le retour des apps servi par coprofirst.fr comme au dépôt
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
         run: python3 scripts/verifier-association-apps.py --servi
       # Pas une concordance : une date qui passe. Sa place est dans le passage quotidien.
       - name: L'échéance de security.txt (un mois de préavis)
