@@ -52,8 +52,9 @@ juger_publie() {
   return 0
 }
 
-# csp_du_caddyfile — la valeur de Content-Security-Policy que pose le Caddyfile.
-csp_du_caddyfile() { sed -n 's/.*Content-Security-Policy "\(.*\)".*/\1/p' deploiement/Caddyfile | head -1; }
+# csp_du_caddyfile — la politique du site (@site) que pose le Caddyfile ; celle de
+# /app/retour (@retour), plus fermée, est jugée par verifier-association-apps.py.
+csp_du_caddyfile() { sed -n 's/^[[:space:]]*header @site >Content-Security-Policy "\(.*\)".*/\1/p' deploiement/Caddyfile | head -1; }
 
 # juger_csp <valeur> — fonction PURE : la politique ne nomme que le site lui-même. Toute
 # source autre que 'self' et 'none' est un écart, sauf deux, déclarées : 'unsafe-inline'
@@ -78,6 +79,12 @@ juger_csp() {
   return 0
 }
 
+# Les pages SANS AUCUN script, theme.js compris (exception déclarée le 25/12/2026,
+# coprofirst-site#315) : l'adresse de /app/retour peut porter un code de connexion, qu'un
+# script lirait. Elle reste au thème par défaut, sans interrupteur. verifier-association-apps.py
+# exige qu'elle n'ait pas de script ; une exception sans fichier fait échouer (juger_site).
+PAGES_SANS_SCRIPT='site/app/retour.html'
+
 # juger_page <chemin> — fonction PURE : les règles d'une page HTML publiée.
 juger_page() {
   local f="$1"
@@ -88,8 +95,10 @@ juger_page() {
   # quoi la page clignote) et dans l'interrupteur de l'en-tête : sans l'un ou l'autre,
   # un visiteur reste coincé dans un thème qu'il n'a pas choisi.
   # (en absolu « /theme.js » dans 404.html, qui répond aussi aux adresses profondes)
-  grep -q '<script src="/\?theme.js' "$f" || echo "THEME    $f (theme.js non chargé)"
-  grep -q 'data-bascule-theme' "$f" || echo "THEME    $f (pas d'interrupteur de thème)"
+  if [[ " $PAGES_SANS_SCRIPT " != *" $f "* ]]; then
+    grep -q '<script src="/\?theme.js' "$f" || echo "THEME    $f (theme.js non chargé)"
+    grep -q 'data-bascule-theme' "$f" || echo "THEME    $f (pas d'interrupteur de thème)"
+  elif grep -qi '<script\|data-bascule-theme' "$f"; then echo "THEME    $f (script ou interrupteur dans une page déclarée sans script)"; fi
   # Ressource tierce : <script src>, <link href>, <img src>, url() ou @import vers http(s).
   # Un <link rel="canonical"> ou « alternate » désigne une adresse, il ne charge rien :
   # il est écarté (une balise par ligne, comme dans les pages du site).
@@ -155,6 +164,11 @@ juger_site() {
     if [ "$(dirname "$f")" != "$dossier" ]; then dossier=$(dirname "$f"); ref="$f"
     else juger_communs "$f" "$ref"; fi
   done
+  # Seule de son dossier, une page sans script se compare au pied d'une page du site.
+  for f in $PAGES_SANS_SCRIPT; do
+    [ -f "$f" ] || { echo "MANQUE   $f (déclarée dans PAGES_SANS_SCRIPT, absente)"; continue; }
+    [ "$(pied "$f")" = "$(pied site/404.html)" ] || echo "PIED     $f (pied de page différent de site/404.html)"
+  done
 }
 
 # selftest_site — les cas des règles ci-dessus, dans le dossier jetable de selftest().
@@ -197,6 +211,10 @@ selftest_site() {
   attendre "TIERS " juger_page traceur.html
   attendre "" juger_page lien-sortant.html
   attendre "THEME THEME " juger_page sans-theme.html
+  mkdir -p site/app; cp sans-theme.html site/app/retour.html
+  attendre "" juger_page site/app/retour.html
+  cp bonne.html site/app/retour.html
+  attendre "THEME " juger_page site/app/retour.html
   printf '%s\n' '<a href="mentions-legales.html">M</a><a href="confidentialite.html">C</a><script src="/theme.js?v=1"></script><button data-bascule-theme></button>' > "theme-absolu.html"
   attendre "" juger_page theme-absolu.html
   printf '%s\n' '<footer><a href="/mentions-legales.html">M</a><a href="/confidentialite.html">C</a></footer><script src="/theme.js?v=1"></script><button data-bascule-theme></button>' > "pied-absolu.html"

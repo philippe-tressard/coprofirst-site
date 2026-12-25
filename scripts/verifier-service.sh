@@ -14,6 +14,9 @@
 #     feuille de style, 404 —, jamais sur une image JPEG, et rien sans
 #     Accept-Encoding (c'est ce que reçoit deployer.sh --verifier) ;
 #   - www.coprofirst.fr redirige vers coprofirst.fr ;
+#   - le retour de la connexion des apps et leurs fichiers d'association : types, octets,
+#     aucune redirection, politique de la page (verifier-association-apps.py --servi, le
+#     contrôle joué chaque jour sur le site, coprofirst-site#315) ;
 #   - avis.json porte X-Robots-Tag: noindex, et la page non : un avis dont l'accord est
 #     retiré ne doit pas survivre dans l'index d'un moteur (coprofirst-site#288). Le
 #     fichier n'est jamais dans l'image (deployer.sh l'envoie) : un export factice, sans
@@ -65,13 +68,14 @@ code() { head -1 "$t/$1.hh" | cut -d' ' -f2; }
 entete() { grep -i "^$2:" "$t/$1.hh" | head -1 | cut -d' ' -f2-; }
 empreinte() { sha256sum < "$1" | cut -d' ' -f1; }
 
-# securite <nom> — les en-têtes que toute réponse doit porter
+# securite <nom> [CSP attendue, celle du site par défaut] — les en-têtes que toute
+# réponse doit porter
 securite() {
-  local nom=$1 e
+  local nom=$1 csp=${2:-$CSP} e
   for e in Content-Security-Policy Strict-Transport-Security X-Content-Type-Options Referrer-Policy Permissions-Policy; do
     [ -n "$(entete "$nom" "$e")" ] || ecart "$nom : en-tête $e absent"
   done
-  [ "$(entete "$nom" Content-Security-Policy)" = "$CSP" ] || ecart "$nom : CSP servie différente de celle du Caddyfile"
+  [ "$(entete "$nom" Content-Security-Policy)" = "$csp" ] || ecart "$nom : CSP servie différente de celle du Caddyfile"
   case "$(entete "$nom" Cache-Control)" in *no-transform*) ;; *) ecart "$nom : Cache-Control sans no-transform" ;; esac
   [ -z "$(entete "$nom" Server)" ] || ecart "$nom : en-tête Server présent"
 }
@@ -137,9 +141,21 @@ demander avis /avis.json
 case "$(entete avis X-Robots-Tag)" in *noindex*) ;; *) ecart "avis : X-Robots-Tag sans noindex — les moteurs indexent les avis (coprofirst-site#288)" ;; esac
 [ -z "$(entete page X-Robots-Tag)" ] || ecart "page : X-Robots-Tag « $(entete page X-Robots-Tag) » — l'accueil se fermerait aux moteurs"
 
+csp_retour=$(python3 scripts/verifier-association-apps.py --csp) || { echo "$csp_retour"; exit 2; }
+sortie=$(python3 scripts/verifier-association-apps.py --servi "http://127.0.0.1:$PORT/") || ecart "retour des apps : $sortie"
+# L'adresse avec extension mène aussi à la page : même politique, sans quoi elle contournerait l'autre.
+for p in /app/retour /app/retour.html; do
+  demander "retour" "$p" -H "Accept-Encoding: gzip"
+  [ "$(code retour)" = 200 ] || ecart "$p : code $(code retour), attendu 200"
+  securite retour "$csp_retour"; corps retour site/app/retour.html gzip
+done
+while read -r adresse fichier; do
+  case "$adresse" in .well-known/*) demander association "/$adresse"; securite association; corps association "site/$fichier" ;; esac
+done < <(python3 scripts/verifier-association-apps.py --adresses)
+
 demander www / -H "Host: www.coprofirst.fr"
 case "$(code www)" in 301|308) ;; *) ecart "www : code $(code www), attendu une redirection permanente" ;; esac
 [ "$(entete www Location)" = "https://coprofirst.fr/" ] || ecart "www : Location « $(entete www Location) »"
 
 if [ "$ecarts" -gt 0 ]; then echo "verifier-service : $ecarts écart(s)"; exit 1; fi
-echo "verifier-service : OK (page, feuille de style, image, 404 profonde, 404 de $langues langue(s), www, avis.json en noindex ; avec et sans compression)"
+echo "verifier-service : OK (page, feuille de style, image, 404 profonde, 404 de $langues langue(s), www, retour des apps, avis.json en noindex ; avec et sans compression)"

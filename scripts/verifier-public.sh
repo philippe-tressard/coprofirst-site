@@ -12,7 +12,8 @@
 # de chaque dossier qui porte un index.html dans le commit, « / » et « /en/ »
 # (coprofirst-site#202 : la page anglaise n'était comparée qu'à la main) — et la
 # feuille commun.css à l'adresse exacte, empreinte ?v= comprise, que l'accueil du commit
-# appelle. Chacune doit être octet pour octet celle du commit (Caddy pose no-transform :
+# appelle, et les adresses du retour de connexion des apps (verifier-association-apps.py
+# --adresses, coprofirst-site#315). Chacune doit être octet pour octet celle du commit (Caddy pose no-transform :
 # Cloudflare ne réécrit rien). Un écart est réessayé ESSAIS fois, ATTENTE secondes
 # d'intervalle (6 × 30 s par défaut), le temps que la périphérie se renouvelle.
 #
@@ -52,9 +53,9 @@ juger() {
 # un par ligne : « » (la racine), « en/ ». Leur adresse sert cet index.html.
 accueils() { git ls-tree -r --name-only "$1" -- site 2>/dev/null | sed -n 's|^site/\(\(.*/\)\{0,1\}\)index\.html$|\1|p' | LC_ALL=C sort; }
 
-# verifier <commit> — chaque accueil, et la feuille commune ; le pire des codes.
+# verifier <commit> — chaque accueil, la feuille commune et le retour des apps ; le pire des codes.
 verifier() {
-  local commit="$1" css code=0 r d n=0
+  local commit="$1" css code=0 r d n=0 a f adresses
   local accueil; accueil=$(git show "$commit:site/index.html" 2>/dev/null) || { echo "  INCONNU public (site/index.html illisible dans $commit)"; return 2; }
   css=$(grep -o 'commun\.css?v=[0-9a-f]*' <<<"$accueil" | head -1)
   [ -n "$css" ] || { echo "  INCONNU public (l'accueil n'appelle pas commun.css?v=)"; return 2; }
@@ -65,6 +66,13 @@ verifier() {
   done < <(accueils "$commit")
   [ "$n" -gt 0 ] || { echo "  INCONNU public (aucun index.html sous site/ dans $commit)"; return 2; }
   juger "$css" "$(git show "$commit:site/commun.css" | empreinte)"; r=$?; [ "$r" -gt "$code" ] && code=$r
+  adresses=$(python3 "$(dirname "${BASH_SOURCE[0]}")/verifier-association-apps.py" --adresses) && [ -n "$adresses" ] \
+    || { echo "  INCONNU public (adresses du retour des apps illisibles)"; return 2; }
+  while read -r a f; do
+    # Un commit d'avant ces fichiers n'a rien à comparer.
+    git cat-file -e "$commit:site/$f" 2>/dev/null || continue
+    juger "$a" "$(git show "$commit:site/$f" | empreinte)"; r=$?; [ "$r" -gt "$code" ] && code=$r
+  done <<<"$adresses"
   return "$code"
 }
 
@@ -98,7 +106,7 @@ selftest() {
   local c; c=$(git rev-parse HEAD 2>/dev/null)
   if [ -n "$c" ]; then
     # Le serveur simulé : une adresse de dossier sert son index.html, comme Caddy.
-    servir() { local f="${1#"$BASE"}"; f="${f%%\?*}"; case "$f" in ""|*/) f="${f}index.html" ;; esac; git show "$c:site/$f"; }
+    servir() { local f="${1#"$BASE"}"; f="${f%%\?*}"; case "$f" in ""|*/) f="${f}index.html" ;; app/retour) f="$f.html" ;; esac; git show "$c:site/$f"; }
     lire_url() { servir "$1"; }
     if verifier "$c" >/dev/null; then echo "  ok      commit $c servi tel quel → 0"
     else echo "  ÉCHEC   commit servi tel quel → non nul"; echecs=$((echecs + 1)); fi
@@ -111,6 +119,15 @@ selftest() {
     verifier "$c" >/dev/null; local obtenu=$?
     if [ "$obtenu" = 1 ]; then echo "  ok      /en/ en retard, le reste à jour → 1"
     else echo "  ÉCHEC   /en/ en retard → $obtenu, attendu 1"; echecs=$((echecs + 1)); fi
+    # Un fichier d'association altéré, ou une page de retour qui n'est plus la nôtre (coprofirst-site#315).
+    local altere
+    for altere in .well-known/assetlinks.json .well-known/apple-app-site-association app/retour; do
+      git cat-file -e "$c:site/app/retour.html" 2>/dev/null || break
+      lire_url() { case "$1" in "$BASE$altere") printf 'autre app' ;; *) servir "$1" ;; esac; }
+      verifier "$c" >/dev/null; obtenu=$?
+      if [ "$obtenu" = 1 ]; then echo "  ok      /$altere altéré → 1"
+      else echo "  ÉCHEC   /$altere altéré → $obtenu, attendu 1"; echecs=$((echecs + 1)); fi
+    done
     if verifier "0000000000000000000000000000000000000000" >/dev/null; then echo "  ÉCHEC   commit inconnu → 0, attendu INCONNU"; echecs=$((echecs + 1))
     else echo "  ok      commit inconnu → INCONNU, jamais OK"; fi
   fi

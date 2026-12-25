@@ -59,11 +59,14 @@ SUFFIXES='fr|com|org|net|eu|io|dev|app|info|ai|cloud|be|ch|de|uk|co|me|xyz'
 # Liste blanche : chaque domaine réel que le site cite ou charge. Rien d'autre n'y entre.
 DOMAINES_REELS='coprofirst\.fr|github\.com|githubusercontent\.com|apple\.com|schema\.org|sitemaps\.org|w3\.org|gnu\.org|fsf\.org|spdx\.org|sil\.org|cnil\.fr|cloudflare\.com|indexnow\.org|llmstxt\.org|contentsignals\.org|git-scm\.com|google\.com|gcr\.io'
 RESERVES='example\.(com|org|net)'
+# L'identifiant des apps (paquet Android, bundle iOS), que son dernier mot fait lire comme
+# un domaine : ce n'en est pas un. Mot pour mot, seul ou derrière l'équipe Apple.
+IDENTIFIANT_APP='([a-z0-9]{10}\.)?fr\.coprofirst\.app'
 
 # hotes_inconnus <chemin> — fonction PURE : un domaine hors liste blanche par ligne.
 hotes_inconnus() {
   grep -oiE "\b([a-z0-9-]+\.)+($SUFFIXES)\b" "$1" | tr 'A-Z' 'a-z' | sort -u \
-    | grep -vE "^([a-z0-9-]+\.)*($DOMAINES_REELS|$RESERVES)$"
+    | grep -vE "^(([a-z0-9-]+\.)*($DOMAINES_REELS|$RESERVES)|$IDENTIFIANT_APP)$"
 }
 
 # juger_dependances <racine> — fonction PURE : Dependabot couvre chaque écosystème, et
@@ -313,6 +316,10 @@ selftest() {
   attendre "HOTE " juger_fichier hote-majuscules.html 100644
   attendre "HOTE " juger_fichier hote-imite.py 100755
   attendre "" juger_fichier hote-admis.html 100644
+  printf '"ABCDE12345.fr.coprofirst.app" "fr.coprofirst.app"\n' > identifiant.json
+  printf 'https://coprofirst.%s/ https://www.%s/\n' app fr.coprofirst.app > hote-app.html
+  attendre "" juger_fichier identifiant.json 100644
+  attendre "HOTE HOTE " juger_fichier hote-app.html 100644
   printf 'docker image pru''ne -f\n' > purge-nue.sh; printf 'docker image pru''ne -f --filter label=x=y\n' > purge-filtree.sh
   attendre "PRUNE " juger_fichier purge-nue.sh 100755
   attendre "" juger_fichier purge-filtree.sh 100755
