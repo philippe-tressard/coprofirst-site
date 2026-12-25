@@ -113,6 +113,15 @@ FAITS = (
     Fait("jeton de TV : durée sans lecture", SERVEUR, "api/app/auth/jetons_appareil.py",
          r'"tv": Portee\((?:(?!Portee\()[\s\S])*?duree=timedelta\(days=(\d+)\),\s*glissante=True', CONFID,
          "t-application", "restée {} jours sans rien lire"),
+    Fait("jeton de TV : effacé sans lecture", SERVEUR, "api/app/auth/jetons_appareil.py",
+         r'"tv": Portee\((?:(?!Portee\()[\s\S])*?duree=timedelta\(days=(\d+)\),\s*glissante=True', CONFID,
+         "t-application", "après {} jours sans lecture"),
+    # La page a dit « sans rien envoyer d'autre » alors que la montre comptait ses pages
+    # vues depuis l'app 1.3 (coprofirst-site#330).
+    Fait("Apple Watch : pages vues comptées", IOS, "CoproFirstWatch/Audience/MesureDeLaMontre.swift",
+         r"MesureAudience\(service: service, appareil: \.(\w+)\)", CONFID, "t-application",
+         "montre se compte aux statistiques de la résidence comme un écran de l'iPhone, sous la classe « {} »",
+         (("appleWatch", "Apple Watch"),)),
     Fait("iOS : rubrique des TV du profil", IOS, IOS_TV, constante_swift("titre"), CONFID,
          "t-application", "rubrique « {} »"),
     Fait("iOS : retirer une TV", IOS, IOS_TV, constante_swift("retirer"), CONFID,
