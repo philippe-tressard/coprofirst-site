@@ -103,6 +103,9 @@ FAITS = (
     Fait("jeton de montre : durée", SERVEUR, "api/app/auth/jetons_appareil.py",
          r'"montre": Portee\((?:(?!Portee\()[\s\S])*?duree=timedelta\(days=(\d+)\)', CONFID,
          "t-application", "expire au bout de {} jours"),
+    Fait("jeton de montre : muet sans renouvellement", SERVEUR, "api/app/auth/jetons_appareil.py",
+         r'"montre": Portee\((?:(?!Portee\()[\s\S])*?duree=timedelta\(days=(\d+)\)', CONFID,
+         "t-application", "celui-ci cesse de servir au bout de {} jours"),
     # L'Apple TV, la TV d'un compte (coprofirst-site#189) : l'appairage et ses libellés.
     Fait("TV : longueur du code d'appairage", SERVEUR, APPAIRAGE_TV, r"^LONGUEUR_CODE = (\d+)$", CONFID,
          "t-application", "un code de {} lettres", (("8", "huit"),)),
