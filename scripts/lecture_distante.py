@@ -31,6 +31,7 @@ ATTENTES_PANNE = (*ATTENTES, 20, 45)
 # touche chaque fichier n'est plus attendue, et le verdict reste INCONNU.
 PLAFOND_ATTENTE = 150  # secondes
 _attendu = 0.0
+_plafond_atteint = False  # une attente a été refusée : les échecs suivants ne sont plus réessayés
 HOTE_AVEC_JETON = "api.github.com"  # le seul hôte à qui un jeton d'environnement est envoyé
 
 
@@ -78,8 +79,9 @@ def _en_panne(code: int) -> bool:
 
 def _attendre(secondes: float) -> bool:
     """Attend, si le plafond du passage le permet encore ; False sinon."""
-    global _attendu
+    global _attendu, _plafond_atteint
     if _attendu + secondes > PLAFOND_ATTENTE:
+        _plafond_atteint = True
         return False
     _attendu += secondes
     time.sleep(secondes)
@@ -140,7 +142,9 @@ def lire(origine: str) -> str:
         if origine.startswith("https://"):
             code, _, octets = _ouvrir(origine)
             if code != 200:
-                raise Illisible(f"{origine} : HTTP {code}")
+                # Sans le dire, un 503 rendu sans attente se lit comme un défaut de réessai.
+                plafond = f" (plafond de {PLAFOND_ATTENTE} s d'attente du passage atteint)" if _plafond_atteint and _en_panne(code) else ""
+                raise Illisible(f"{origine} : HTTP {code}{plafond}")
         else:
             octets = Path(origine).read_bytes()
         return octets.decode("utf-8")
@@ -148,6 +152,27 @@ def lire(origine: str) -> str:
         raise
     except (OSError, UnicodeDecodeError, ValueError) as e:
         raise Illisible(f"{origine} : {e}")
+
+
+def une_fois(lecteur):
+    """Le même lecteur, qui ne lit chaque origine qu'une fois par passage : la suite rend
+    le même texte, ou relève le même Illisible. Relire un fichier pour chaque fait qu'il
+    porte multipliait les 503 et vidait le plafond d'attente (58 faits pour 28 fichiers,
+    trois passages INCONNU de suite le 26/12/2026)."""
+    lus: dict[tuple, str | Illisible] = {}
+
+    def lire_une_fois(*origine: str) -> str:
+        if origine not in lus:
+            try:
+                lus[origine] = lecteur(*origine)
+            except Illisible as e:
+                lus[origine] = e
+        lu = lus[origine]
+        if isinstance(lu, Illisible):
+            raise Illisible(str(lu))
+        return lu
+
+    return lire_une_fois
 
 
 def selftest() -> int:
@@ -166,6 +191,11 @@ def selftest() -> int:
                 code = 502
             elif self.path == "/panne-longue" and n <= 4:
                 code = 503
+            elif self.path == "/debordee" and n == 1:
+                code = 429
+            elif self.path == "/coupure" and n == 1:
+                self.close_connection = True  # rien n'est répondu : la connexion tombe
+                return
             elif self.path == "/toujours-500":
                 code = 500
             elif self.path == "/limite" and n == 1:
@@ -188,7 +218,7 @@ def selftest() -> int:
     serveur = HTTPServer(("127.0.0.1", 0), Serveur)
     threading.Thread(target=serveur.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{serveur.server_port}"
-    global ATTENTES, ATTENTES_PANNE, PLAFOND_ATTENTE, _attendu
+    global ATTENTES, ATTENTES_PANNE, PLAFOND_ATTENTE, _attendu, _plafond_atteint
     avant = ATTENTES, ATTENTES_PANNE, PLAFOND_ATTENTE
     ATTENTES, ATTENTES_PANNE = (0, 0), (0, 0, 0, 0)
     echecs = 0
@@ -202,13 +232,34 @@ def selftest() -> int:
         verifie("200 d'emblée : un seul appel", statut(base + "/ok") == 200 and appels["/ok"] == 1)
         verifie("502 deux fois puis 200 → 200 au 3ᵉ essai", statut(base + "/panne-passagere") == 200 and appels["/panne-passagere"] == 3)
         verifie("503 quatre fois puis 200 → 200 au 5ᵉ essai", statut(base + "/panne-longue") == 200 and appels["/panne-longue"] == 5)
+        verifie("429 puis 200 → réessayé", statut(base + "/debordee") == 200 and appels["/debordee"] == 2)
+        verifie("connexion coupée puis 200 → réessayée", statut(base + "/coupure") == 200 and appels["/coupure"] == 2)
         verifie("les attentes d'une panne couvrent plus de 10 secondes", sum(avant[1]) > 10 and avant[1][:2] == avant[0])
         verifie("500 qui dure → 500 rendu après 5 essais", statut(base + "/toujours-500") == 500 and appels["/toujours-500"] == 5)
         # Le plafond du passage : une attente qui le dépasserait n'a pas lieu.
         ATTENTES_PANNE, PLAFOND_ATTENTE, _attendu = (0.01, 5), 1, 0.0
         appels.pop("/toujours-500")
         verifie("plafond du passage atteint → plus d'attente, l'erreur est rendue", statut(base + "/toujours-500") == 500 and appels["/toujours-500"] == 2)
-        ATTENTES_PANNE, PLAFOND_ATTENTE, _attendu = (0, 0, 0, 0), avant[2], 0.0
+        verifie("… et le plafond atteint est retenu pour le message", _plafond_atteint)
+        ATTENTES_PANNE, PLAFOND_ATTENTE, _attendu, _plafond_atteint = (0, 0, 0, 0), avant[2], 0.0, False
+        # Une source, une lecture : le texte comme l'échec se retiennent.
+        lectures: list[str] = []
+
+        def compte(origine: str) -> str:
+            lectures.append(origine)
+            if origine == "panne":
+                raise Illisible("panne : HTTP 503")
+            return f"texte de {origine}"
+
+        lecteur, rendus = une_fois(compte), []
+        for origine in ("a", "a", "b", "panne", "panne"):
+            try:
+                rendus.append(lecteur(origine))
+            except Illisible as e:
+                rendus.append(str(e))
+        verifie("une_fois : chaque origine lue une fois, échec compris", lectures == ["a", "b", "panne"])
+        verifie("une_fois : même texte et même Illisible à chaque demande",
+                rendus == ["texte de a", "texte de a", "texte de b", "panne : HTTP 503", "panne : HTTP 503"])
         verifie("403 limite de débit puis 200 → réessayé", statut(base + "/limite") == 200 and appels["/limite"] == 2)
         verifie("403 ordinaire → rendu sans réessai", statut(base + "/interdit") == 403 and appels["/interdit"] == 1)
         verifie("404 → rendu sans réessai", statut(base + "/absent") == 404 and appels["/absent"] == 1)
@@ -228,7 +279,7 @@ def selftest() -> int:
             verifie("serveur injoignable → Illisible, jamais un code", True)
     finally:
         ATTENTES, ATTENTES_PANNE, PLAFOND_ATTENTE = avant
-        _attendu = 0.0
+        _attendu, _plafond_atteint = 0.0, False
         serveur.shutdown()
     environ = os.environ.copy()
     try:
