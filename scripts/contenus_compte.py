@@ -73,6 +73,7 @@ GARDES = Liste("CONTENUS_GARDES", "t-garde", {
 
 EFFACES = Liste("CONTENUS_PERSONNELS", "t-efface", {
     ("user_lot", "user_id"): "les liens à vos lots",
+    ("arrivee_declaree", "utilisateur_id"): "vos réponses sur votre arrivée ou votre achat",
     ("refresh_token", "user_id"): "vos sessions",
     ("password_reset_token", "user_id"): "mot de passe oublié",
     ("email_verification_token", "user_id"): "vérification de votre adresse",
