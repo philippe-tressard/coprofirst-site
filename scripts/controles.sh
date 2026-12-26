@@ -51,14 +51,15 @@ SELFTESTS_SEULS=(
   "bash .claude/env-report.sh --selftest"
 )
 
-code=0
+code=0 echecs=() portee="sans les selftests, que la CI joue aussi : --selftest"
 lancer() { # <commande…>
   local r
   "$@"; r=$?
-  if [ "$r" -ne 0 ]; then echo "controles : ÉCHEC ($r) — $*" >&2; [ "$code" -eq 0 ] && code=$r; fi
+  if [ "$r" -ne 0 ]; then echo "controles : ÉCHEC ($r) — $*" >&2; echecs+=("($r) $*"); [ "$code" -eq 0 ] && code=$r; fi
 }
 
 if [ "${1:-}" = "--selftest" ]; then
+  portee="selftests compris"
   for c in "${CONTROLES[@]}"; do
     [[ "$c" == *"|"* ]] || continue
     commande=${c%%|*}; read -r -a mots <<< "${commande%% --*}"
@@ -67,5 +68,7 @@ if [ "${1:-}" = "--selftest" ]; then
   for c in "${SELFTESTS_SEULS[@]}"; do read -r -a mots <<< "$c"; lancer "${mots[@]}"; done
 fi
 for c in "${CONTROLES[@]}"; do read -r -a mots <<< "${c%%|*}"; lancer "${mots[@]}"; done
-[ "$code" -eq 0 ] && echo "controles : OK"
+# Le bilan ferme le journal : un échec du milieu se noie sous les OK qui le suivent (coprofirst-site#223).
+if [ "$code" -eq 0 ]; then echo "controles : OK ($portee)"
+else printf 'controles : %s échec(s) — à relancer :\n' "${#echecs[@]}" >&2; printf '  %s\n' "${echecs[@]}" >&2; fi
 exit "$code"

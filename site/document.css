@@ -9,6 +9,8 @@ lecture, des fiches pour les coordonnées. S'ajoute à commun.css.
 .document h1{font-size:clamp(2rem,5vw,2.8rem)}
 .document .chapo{color:var(--doux);margin:12px 0 0;font-size:1.08rem}
 .document .maj{display:inline-block;margin-top:16px;padding:4px 12px;border-radius:99px;background:var(--carte);border:1px solid var(--bord);font-size:.85rem;color:var(--doux)}
+/* En tête d'une page juridique traduite : le français fait foi (coprofirst-site#223) */
+.document .foi{margin-top:16px;padding:12px 16px;background:var(--carte);border:1px solid var(--bord);border-radius:14px;font-size:.95rem}
 .document section{padding:0;margin-top:44px}
 .document h2{font-size:1.45rem;margin-bottom:12px}
 .document h3{font-size:1.12rem;margin-top:24px}

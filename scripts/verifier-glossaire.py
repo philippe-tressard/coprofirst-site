@@ -10,7 +10,7 @@
 # (coprofirst#3344), les formes écartées : « council » seul (la collectivité locale
 # au Royaume-Uni), « lobby », « survey » (aussi un questionnaire), « fob » sans
 # « access », « GM »… Ce contrôle les cherche dans tout ce que le site écrit en
-# anglais : les traductions de traductions/en.json (dont site/en/ est généré), les
+# anglais : les traductions de traductions/en*.json (dont site/en/ est généré), les
 # textes de l'image de partage (generer-image-partage.mjs) et le contenu anglais de la
 # vitrine des apps (site/en/contenu.json, coprofirst-site#243) — absent, INCONNU.
 #
@@ -41,13 +41,14 @@ import tempfile
 from pathlib import Path
 
 from lecture_distante import Illisible, lire
+from pages_du_site import catalogues
 
 URL_SOURCE = (
     "https://raw.githubusercontent.com/philippe-tressard/coprofirst/main/"
     "api/app/contrat/glossaire.json"
 )
 RACINE = Path(__file__).resolve().parent.parent
-CATALOGUE = RACINE / "traductions" / "en.json"
+CATALOGUES = catalogues(RACINE / "traductions", "en")
 TEXTES_BRUTS = (RACINE / "scripts" / "generer-image-partage.mjs", RACINE / "site" / "en" / "contenu.json")
 FORMAT = 1
 OK, ECART, INCONNU = 0, 1, 2
@@ -101,19 +102,21 @@ def formes_retirees(anglais: str, liste: list[dict]) -> list[str]:
     return sorted(trouvees)
 
 
-def textes_anglais(catalogue: Path, bruts: tuple[Path, ...]) -> list[tuple[str, str]]:
-    """(où, texte) : chaque traduction et chaque unité identique du catalogue, puis chaque
+def textes_anglais(fichiers: list[Path], bruts: tuple[Path, ...]) -> list[tuple[str, str]]:
+    """(où, texte) : chaque traduction et chaque unité identique des catalogues, puis chaque
     fichier brut entier."""
-    try:
-        donnees = json.loads(lire(str(catalogue)))
-    except json.JSONDecodeError as e:
-        raise Illisible(f"{catalogue} : {e}")
-    traductions = donnees.get("textes") if isinstance(donnees, dict) else None
-    if not isinstance(traductions, dict) or not traductions:
-        raise Illisible(f"{catalogue} : aucune traduction lue")
-    textes = [(f"{catalogue.name} « {fr[:50]} »", en) for fr, en in traductions.items()]
-    # Les unités gardées telles quelles sont servies telles quelles sur site/en/.
-    textes += [(f"{catalogue.name} identique « {u[:50]} »", u) for u in donnees.get("identiques", [])]
+    textes = []
+    for catalogue in fichiers:
+        try:
+            donnees = json.loads(lire(str(catalogue)))
+        except json.JSONDecodeError as e:
+            raise Illisible(f"{catalogue} : {e}")
+        traductions = donnees.get("textes") if isinstance(donnees, dict) else None
+        if not isinstance(traductions, dict) or not traductions:
+            raise Illisible(f"{catalogue} : aucune traduction lue")
+        textes += [(f"{catalogue.name} « {fr[:50]} »", en) for fr, en in traductions.items()]
+        # Les unités gardées telles quelles sont servies telles quelles sur site/en/.
+        textes += [(f"{catalogue.name} identique « {u[:50]} »", u) for u in donnees.get("identiques", [])]
     return textes + [(f.relative_to(RACINE).as_posix() if f.is_relative_to(RACINE) else f.name, lire(str(f))) for f in bruts]
 
 
@@ -164,12 +167,13 @@ def selftest() -> int:
         cat.write_text(json.dumps({"identiques": ["Lobby"], "textes": {"Badge confié": "Fob handed over",
                                                                  "Conseil syndical": "Co-owners' council"}}), encoding="utf-8")
         brut.write_text("p: 'The council and the managing agent'", encoding="utf-8")
-        ecarts = juger(liste, textes_anglais(cat, (brut,)))
+        ecarts = juger(liste, textes_anglais([cat], (brut,)))
         verifie("écarts du catalogue et du fichier brut", len(ecarts) == 3 and "fob" in ecarts[0] and "lobby" in ecarts[1] and "image.mjs" in ecarts[2])
-        cat.write_text(json.dumps({"textes": {}}), encoding="utf-8")
+        vide = Path(d) / "en-juridique.json"
+        vide.write_text(json.dumps({"textes": {}}), encoding="utf-8")
         try:
-            textes_anglais(cat, ())
-            echecs.append("INCONNU attendu : catalogue vide")
+            textes_anglais([cat, vide], ())
+            echecs.append("INCONNU attendu : second catalogue vide")
         except Illisible:
             pass
     if echecs:
@@ -190,14 +194,14 @@ def main() -> int:
         return selftest()
     try:
         liste = termes(lire(options.source))
-        textes = textes_anglais(CATALOGUE, TEXTES_BRUTS)
+        textes = textes_anglais(CATALOGUES, TEXTES_BRUTS)
     except Illisible as e:
         print(f"INCONNU : {e} — rien n'a été comparé")
         return INCONNU
     ecarts = juger(liste, textes)
     if ecarts:
         print("\n".join(ecarts))
-        print(f"verifier-glossaire : {len(ecarts)} écart(s) — corriger traductions/en.json, "
+        print(f"verifier-glossaire : {len(ecarts)} écart(s) — corriger le catalogue cité de traductions/, "
               "puis python3 scripts/pages-anglaises.py --ecrire")
         return ECART
     print(f"verifier-glossaire : OK ({len(textes)} textes, {len(liste)} termes, source : {options.source})")

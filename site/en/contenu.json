@@ -512,12 +512,12 @@
      "adresse": "https://github.com/philippe-tressard/coprofirst"
     },
     {
-     "texte": "Legal notice (FR)",
-     "adresse": "https://coprofirst.fr/mentions-legales.html"
+     "texte": "Legal notice",
+     "adresse": "https://coprofirst.fr/en/mentions-legales.html"
     },
     {
-     "texte": "Privacy (FR)",
-     "adresse": "https://coprofirst.fr/confidentialite.html"
+     "texte": "Privacy",
+     "adresse": "https://coprofirst.fr/en/confidentialite.html"
     }
    ]
   }

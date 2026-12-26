@@ -16,7 +16,7 @@ y renvoie. Le détail de chaque contrôle est dans l'**en-tête de son script**.
 |---|---|
 | un CSS, un JS ou une capture | `python3 scripts/empreintes.py --ecrire` (cache de 4 h de Cloudflare) |
 | `site/index.html` (texte, empreinte, version) | `pages-anglaises.py --ecrire`, puis `python3 scripts/contenu-accueil.py --ecrire` |
-| un texte de l'accueil ou de la démo | sa traduction dans `traductions/en.json`, puis `python3 scripts/pages-anglaises.py --ecrire`, puis `contenu-accueil.py --ecrire`, et `llms.txt` si `verifier-llms.py` rougit |
+| un texte d'une page | sa traduction dans `traductions/`, puis `python3 scripts/pages-anglaises.py --ecrire`, puis `contenu-accueil.py --ecrire`, et `llms.txt` si `verifier-llms.py` rougit |
 | une page | avancer son `lastmod` dans `site/sitemap.xml` |
 | ajouté une page | sauf `noindex` : `sitemap.xml` et `llms.txt` ; balises de tête d'une voisine |
 | les clés ou l'identifiant des apps, dans coprofirst | `verifier-association-apps.py --ecrire`, jamais à la main |
@@ -61,8 +61,8 @@ refuse le dièse nu ; `--en-ligne` rend rouge un renvoi à un ticket supprimé).
   `theme.js`, `accueil.js`, `demo.js`. Aucun script en ligne : la CSP n'admet que
   `'self'`. L'en-tête et le pied se recopient dans chaque page (`verifier-depot.sh`
   les compare, navigation exceptée).
-- **Anglais** (coprofirst-site#198) : `site/en/` (accueil, démo, 404 servie
-  sous `/en/`) est **généré**, jamais retouché ; les avis n'y sont pas. Pas d'autre langue
+- **Anglais** (coprofirst-site#198) : `site/en/` est **généré**, jamais retouché ; les avis
+  n'y sont pas ; en juridique, le français fait foi (avis en tête). Pas d'autre langue
   que celles de l'app (`PERIME`, coprofirst-site#221).
 - **Thème sombre par défaut**, clair au choix du visiteur, jamais celui du système
   (21/10/2026) : `theme.js`, chargé dans `<head>`, mémorisé dans `localStorage`

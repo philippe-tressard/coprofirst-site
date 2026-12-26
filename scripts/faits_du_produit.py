@@ -194,7 +194,7 @@ FAITS = (
          "Sur Android {} et suivants", API_ANDROID),
     Fait("Android : version minimale", ANDROID, "build.gradle.kts",
          r"^\s*defaultConfig\.minSdk = (\d+)$", CONFID, "t-application", "Sur Android {} à 10", API_ANDROID),
-    # L'avis de foi dit « the authoritative version » comme l'app ; sa phrase s'en écarte (pages_du_site.AVIS_FRANCAIS).
-    Fait("avis de foi", SERVEUR, "api/app/utils/textes_legaux/publication.py", r'_AVIS_FRANCAIS: \{\s*"en": "[^",]+, ([^":]+):',
-         ACCUEIL_EN, "", "Legal texts are in French, {}."),
+    # L'avis en tête des pages juridiques traduites finit comme celui de l'app (pages_du_site.AVIS_DE_TRADUCTION).
+    Fait("avis de foi", SERVEUR, "api/app/utils/textes_legaux/publication.py", r'_AVIS_TRADUCTION: \{\s*"en": "[^"]*French version is "\s*"([^"]+)\."',
+         "en/confidentialite.html", "", "is provided for information only: the French version is {}."),
 )

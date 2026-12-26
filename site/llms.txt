@@ -2,7 +2,7 @@
 
 > CoproFirst est une application web libre (AGPL-3.0-or-later) de gestion de copropriété, du côté des résidents et du conseil syndical : signalements suivis jusqu'à leur résolution, documents classés par profil, carnet d'entretien, badges d'accès, communauté entre voisins, et un assistant IA facultatif. Le logiciel est gratuit ; une résidence l'installe sur le serveur de son choix, ou se fait héberger avec d'autres sur une installation commune.
 
-Ce site (coprofirst.fr) présente le logiciel ; son code, sa documentation et ses versions sont sur GitHub. Le site est en français ; son accueil et sa page de démonstration existent aussi en anglais, sous https://coprofirst.fr/en/. L'application et sa démonstration s'affichent en français ou en anglais, au choix de chaque utilisateur ; son guide d'installation est en français.
+Ce site (coprofirst.fr) présente le logiciel ; son code, sa documentation et ses versions sont sur GitHub. Le site est en français ; ses pages existent aussi en anglais, sous https://coprofirst.fr/en/ ; pour ses pages juridiques, la version française fait foi. L'application et sa démonstration s'affichent en français ou en anglais, au choix de chaque utilisateur ; son guide d'installation est en français.
 
 Faits utiles :
 
@@ -29,6 +29,9 @@ Faits utiles :
 - [Mentions légales](https://coprofirst.fr/mentions-legales.html) : éditeur, hébergeur, droits
 - [Confidentialité](https://coprofirst.fr/confidentialite.html) : ce que le site et les applications pour iPhone et Android (et leurs montres, Wear OS et Apple Watch) et pour l'Apple TV (la TV d'un compte) font — et ne font pas — des données, les notifications sur le téléphone (Apple, Google), et comment les avis sont choisis, publiés et retirés
 - [Supprimer votre compte](https://coprofirst.fr/supprimer-compte.html) : comment un résident fait supprimer son compte (application, site de la résidence, courriel), ce qui est effacé, ce qui est gardé sans nom, combien de temps et pourquoi
+- [Mentions légales en anglais](https://coprofirst.fr/en/mentions-legales.html) : traduction de courtoisie, la version française fait foi
+- [Confidentialité en anglais](https://coprofirst.fr/en/confidentialite.html) : traduction de courtoisie, la version française fait foi
+- [Supprimer votre compte en anglais](https://coprofirst.fr/en/supprimer-compte.html) : traduction de courtoisie, la version française fait foi
 
 ## Logiciel
 
