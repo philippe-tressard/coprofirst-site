@@ -94,6 +94,16 @@ FAITS = (
          r'^CORPS = "([^"]+)"$', CONFID, "t-notifications", "« {} »"),
     Fait("abandon de l'identifiant d'un appareil", SERVEUR, "api/app/utils/push/appareils.py",
          r"^ABANDON_JOURS = (\d+)$", CONFID, "t-notifications", "après {} jours"),
+    # L'accès de lecture d'une alerte détaillée (coprofirst-site#329) : sa durée est celle
+    # de l'appareil, dont le fait précédent tient le nombre ; et la page dit tout ce que la
+    # table garde, donc une colonne ajoutée après `expire_le` ne rend plus rien : INCONNU.
+    Fait("accès à la dernière alerte : durée", SERVEUR, "api/app/auth/jetons_appareil.py",
+         r'"avertissement": Portee\((?:(?!Portee\()[\s\S])*?duree=timedelta\(days=(\w+)\)', CONFID,
+         "t-notifications", "au plus tard {} jours après sa création", (("ABANDON_JOURS", "60"),)),
+    Fait("accès à la dernière alerte : dates gardées", SERVEUR, "api/app/models/jetons.py",
+         r"^class JetonAvertissement\((?:(?!^class )[\s\S])*?^    cree_le: NaiveDatetime\n"
+         r"    (expire_le): NaiveDatetime\n(?=\s*(?:\Z|^\S))", CONFID, "t-notifications",
+         "et {}. Cet accès est effacé", (("expire_le", "les dates de sa création et de sa fin"),)),
     # Les applications (coprofirst-site#110) : la section est commune, une durée d'Android
     # qui s'écarterait de celle de l'iPhone (verifier-app-ios.py) devrait y être dite.
     Fait("Android : durée de la lecture gardée hors ligne", ANDROID,
@@ -103,6 +113,9 @@ FAITS = (
     Fait("jeton de montre : durée", SERVEUR, "api/app/auth/jetons_appareil.py",
          r'"montre": Portee\((?:(?!Portee\()[\s\S])*?duree=timedelta\(days=(\d+)\)', CONFID,
          "t-application", "expire au bout de {} jours"),
+    Fait("jeton de montre : muet sans renouvellement", SERVEUR, "api/app/auth/jetons_appareil.py",
+         r'"montre": Portee\((?:(?!Portee\()[\s\S])*?duree=timedelta\(days=(\d+)\)', CONFID,
+         "t-application", "celui-ci cesse de servir au bout de {} jours"),
     # L'Apple TV, la TV d'un compte (coprofirst-site#189) : l'appairage et ses libellés.
     Fait("TV : longueur du code d'appairage", SERVEUR, APPAIRAGE_TV, r"^LONGUEUR_CODE = (\d+)$", CONFID,
          "t-application", "un code de {} lettres", (("8", "huit"),)),
