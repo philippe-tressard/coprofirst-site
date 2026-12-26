@@ -93,8 +93,8 @@ PAGES_SANS_SCRIPT='site/app/retour.html'
 juger_page() {
   local f="$1"
   grep -q 'href="#"' "$f" && echo "LIEN     $f (href=\"#\" : lien qui ne mène nulle part)"
-  grep -q 'href="/\?mentions-legales.html"' "$f" || echo "MENTIONS $f (pas de lien vers mentions-legales.html)"
-  grep -q 'href="/\?confidentialite.html"' "$f" || echo "CONFID   $f (pas de lien vers confidentialite.html)"
+  grep -q 'href="/\?\(en/\)\?mentions-legales.html"' "$f" || echo "MENTIONS $f (pas de lien vers mentions-legales.html)"
+  grep -q 'href="/\?\(en/\)\?confidentialite.html"' "$f" || echo "CONFID   $f (pas de lien vers confidentialite.html)"
   # Le thème sombre par défaut vit dans theme.js (chargé avant la feuille de style, sans
   # quoi la page clignote) et dans l'interrupteur de l'en-tête : sans l'un ou l'autre,
   # un visiteur reste coincé dans un thème qu'il n'a pas choisi.

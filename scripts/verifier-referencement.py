@@ -268,9 +268,11 @@ def jour_visible(span: str):
 
 
 def texte_du_main(html: str):
-    """Le <main> d'une page, sans sa date visible, espaces ramenés à un ; None sans <main>."""
+    """Le <main> d'une page, sans sa date visible ni ce qu'elle cache (data-traduction : montré
+    dans la seule page traduite), espaces ramenés à un ; None sans <main>."""
     bloc = re.search(r"<main\b.*?</main>", html, re.S)
-    return re.sub(r"\s+", " ", MAJ.sub("", bloc.group(0))) if bloc else None
+    cache = re.compile(r"<(\w+)\b(?=[^>]*\sdata-traduction\b)(?=[^>]*\shidden\b)[^>]*>.*?</\1>", re.S)
+    return re.sub(r"\s+", " ", cache.sub("", MAJ.sub("", bloc.group(0)))) if bloc else None
 
 
 def ecart_de_date_visible(nom: str, avant: str, apres: str, jour: str | None = None):
@@ -304,7 +306,7 @@ def dates_visibles(site: Path, jours: dict):
         def git(*a):
             return subprocess.run(["git", *a], cwd=page.parent, env=env, capture_output=True, text=True)
         actuel = page.read_text(encoding="utf-8")
-        if not MAJ.search(actuel):
+        if not MAJ.search(actuel) or pages_du_site.page_source(nom) != nom:  # traduite : la date est celle du français
             continue
         if git("status", "--porcelain", "--", page.name).stdout.strip():
             avant = git("show", f"HEAD:./{page.name}").stdout
@@ -327,6 +329,7 @@ def selftest() -> int:
         ("texte changé, date avancée", page.format(v=1, d="1er mai", t="a"), page.format(v=1, d="2 mai", t="b"), False),
         ("texte changé, date oubliée", page.format(v=1, d="1er mai", t="a"), page.format(v=1, d="1er mai", t="b"), True),
         ("empreinte seule, date intacte", page.format(v=1, d="1er mai", t="a"), page.format(v=2, d="1er mai", t="a"), False),
+        ("avis caché ajouté, date intacte", page.format(v=1, d="1er mai", t="a"), page.format(v=1, d="1er mai", t='a</p><p class="x" data-traduction hidden>b'), False),
         ("page sans date visible", "<main><p>a</p></main>", "<main><p>b</p></main>", False),
     ]:
         obtenu = ecart_de_date_visible("p.html", avant, apres) is not None

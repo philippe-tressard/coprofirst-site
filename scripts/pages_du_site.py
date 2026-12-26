@@ -6,12 +6,13 @@
 # Module de verifier-referencement.py (qui lance son selftest), de pages-anglaises.py
 # et de version-produit.py : aucun des trois ne la réécrit (coprofirst-site#198).
 #
-# Le site est en français ; l'accueil, la démo et la 404 existent aussi en anglais, sous
-# site/en/, GÉNÉRÉS des pages françaises par scripts/pages-anglaises.py. Une page se
+# Le site est en français ; chacune de ses pages existe aussi en anglais, sous
+# site/en/, GÉNÉRÉE de la page française par scripts/pages-anglaises.py. Une page se
 # désigne par son nom : son chemin sous site/ (« demo.html », « en/demo.html »).
 # Ajouter une langue = une entrée de TRADUCTIONS, son dossier, son catalogue, et sa 404
 # dans deploiement/Caddyfile (scripts/verifier-service.sh le vérifie).
 import re
+import tempfile
 from pathlib import Path
 
 from lecture_distante import Illisible
@@ -20,9 +21,11 @@ ORIGINE = "https://coprofirst.fr/"
 LANGUE_SOURCE, LOCALE_SOURCE = "fr", "fr_FR"
 # Dossier sous site/ (c'est aussi le code de langue) → og:locale.
 TRADUCTIONS = {"en": "en_GB"}
-# Les pages qui existent dans chaque langue. Les autres (mentions légales,
-# confidentialité, suppression de compte) ne sont qu'en français.
-PAGES_TRADUITES = ("index.html", "demo.html")
+# Les pages juridiques : traduites pour information, le français fait foi. Chacune montre
+# AVIS_DE_TRADUCTION en tête de sa version traduite (coprofirst-site#223).
+PAGES_JURIDIQUES = ("confidentialite.html", "mentions-legales.html", "supprimer-compte.html")
+# Les pages qui existent dans chaque langue : toutes celles de site/ (sans_traduction).
+PAGES_TRADUITES = ("index.html", "demo.html", *PAGES_JURIDIQUES)
 # Les pages servies sur une erreur (deploiement/Caddyfile, handle_errors) : jamais
 # indexées, hors du sitemap, sans hreflang. Elles sont traduites aussi : une adresse
 # /en/… inconnue reçoit site/en/404.html (coprofirst-site#215).
@@ -31,12 +34,15 @@ PAGES_D_ERREUR = ("404.html",)
 IMAGES_DE_PARTAGE = {"fr": "partage.png", "en": "partage-en.png"}
 # Les langues du site, qui sont celles de l'application (CLAUDE.md, coprofirst-site#221).
 LANGUES_DU_SITE = {LANGUE_SOURCE, *TRADUCTIONS}
-# L'avis d'une page traduite qui renvoie à une page en français seulement (coprofirst-site#223).
-# Divergence DÉCLARÉE de la phrase de l'application (coprofirst publication._AVIS_FRANCAIS,
-# coprofirst#3303), décidée le 19/12/2026 : l'app la montre au-dessus d'UN texte légal (« This
-# text… »), le site sous des liens, où « This text » ne désigne rien. L'esprit reste — le français
-# fait foi — et verifier-faits-produit.py rougit si l'app cesse de dire « the authoritative version ».
-AVIS_FRANCAIS = "Les textes légaux sont en français, la version qui fait foi."
+# L'avis en tête d'une page juridique traduite : la phrase de l'application (coprofirst
+# publication._AVIS_TRADUCTION, coprofirst#3303), où « de courtoisie » s'ajoute. Une traduction
+# n'est jamais dite relue par un juriste. verifier-faits-produit.py compare « the French
+# version is the authoritative one » à celle du produit.
+AVIS_DE_TRADUCTION = "Cette traduction de courtoisie est donnée pour information&nbsp;: la version française fait foi."
+# Les politiques que citent les pages juridiques, à leur adresse dans la langue. Celle des
+# plaintes de la CNIL n'y est pas : cnil.fr la sert en français dans toutes les langues.
+ADRESSES_TRADUITES = {"en": {"www.cloudflare.com/fr-fr/": "www.cloudflare.com/", "www.apple.com/fr/": "www.apple.com/uk/",
+                             "policies.google.com/privacy?hl=fr": "policies.google.com/privacy?hl=en"}}
 
 
 def sans_toutes_les_langues(x) -> list[str]:
@@ -54,11 +60,12 @@ def sans_toutes_les_langues(x) -> list[str]:
 
 def propres_a_la_langue(langue_cible: str) -> dict:
     """{ce qui, dans une adresse, est propre à la source : ce qui le remplace dans une page
-    traduite} — l'image de partage, et la vitrine de l'App Store du pays de la locale
-    (fr_FR → /fr/, en_GB → /gb/). Une page traduite n'en garde aucun (coprofirst-site#215)."""
+    traduite} — l'image de partage, la vitrine de l'App Store du pays de la locale
+    (fr_FR → /fr/, en_GB → /gb/) et ADRESSES_TRADUITES. Une page traduite n'en garde aucun (coprofirst-site#215)."""
     pays = lambda locale: locale.split("_")[1].lower()  # noqa: E731
     return {"/" + IMAGES_DE_PARTAGE[LANGUE_SOURCE]: "/" + IMAGES_DE_PARTAGE[langue_cible],
-            f"apps.apple.com/{pays(LOCALE_SOURCE)}/": f"apps.apple.com/{pays(TRADUCTIONS[langue_cible])}/"}
+            f"apps.apple.com/{pays(LOCALE_SOURCE)}/": f"apps.apple.com/{pays(TRADUCTIONS[langue_cible])}/",
+            **ADRESSES_TRADUITES[langue_cible]}
 
 
 def dans_la_langue(valeur: str, langue_cible: str) -> str:
@@ -136,14 +143,25 @@ def fichier_du_site(site: Path, url: str):
     return site / (chemin + "index.html" if chemin == "" or chemin.endswith("/") else chemin)
 
 
-def sans_avis_de_foi(rendu: str, avis: str) -> list[str]:
-    """Fonction PURE : les pages en français seulement auxquelles une page traduite renvoie
-    sans montrer l'avis — aucun élément sans `hidden` qui commence par lui ; [] sinon. Ne voit
-    ni une feuille de style ni un ancêtre qui le cacherait (standards/04 §12)."""
-    seules = {p for p in re.findall(r'href=["\'](?:\.?/)?([\w-]+\.html)', rendu) if p not in (*PAGES_TRADUITES, *PAGES_D_ERREUR)}
+def sans_avis_de_foi(nom_de_page: str, rendu: str, avis: str) -> bool:
+    """Fonction PURE : une page juridique traduite qui ne montre pas l'avis que le français fait
+    foi — aucun <p> sans `hidden` dont il est le premier élément. Ne voit ni une feuille de style
+    ni un ancêtre qui le cacherait (standards/04 §12)."""
     visible = any(not re.search(r"\shidden[\s=>]", re.sub(r'"[^"]*"', '""', o[0]))  # « hidden » dans une valeur ne cache rien
-                  for o in re.finditer(r"<\w+[^>]*>(?=\s*" + re.escape(avis) + ")", rendu))
-    return [] if visible else sorted(seules)
+                  for o in re.finditer(r"<p\b[^>]*>(?=\s*<span>\s*" + re.escape(avis) + ")", rendu))
+    return page_source(nom_de_page) in PAGES_JURIDIQUES and not visible
+
+
+def catalogues(dossier: Path, langue: str) -> list[Path]:
+    """Les catalogues d'une langue : <langue>.json, puis ses parties <langue>-<nom>.json (les
+    pages juridiques). Un seul endroit le dit : le générateur et verifier-glossaire.py."""
+    return [dossier / f"{langue}.json", *sorted(dossier.glob(f"{langue}-*.json"))]
+
+
+def sans_traduction(site: Path) -> list[str]:
+    """Les pages de site/ que ni PAGES_TRADUITES ni PAGES_D_ERREUR ne nomment : un visiteur
+    anglais y arriverait en français sans que rien ne l'ait dit (coprofirst-site#223)."""
+    return sorted(p.name for p in site.glob("*.html") if p.name not in (*PAGES_TRADUITES, *PAGES_D_ERREUR))
 
 
 DESSIN = '[hreflang="{0}"]::before{{background-image:url("drapeau-{0}.svg")}}'  # la règle de commun.css
@@ -185,26 +203,31 @@ def selftest() -> int:
     cas("un dossier inconnu n'est pas une langue", langue("xx/demo.html"), "fr")
     cas("versions d'une page traduite", versions("en/demo.html"), {"fr": "demo.html", "en": "en/demo.html"})
     cas("versions depuis le français", versions("index.html"), {"fr": "index.html", "en": "en/index.html"})
-    cas("page en français seulement", versions("mentions-legales.html"), {})
+    cas("versions d'une page juridique", versions("mentions-legales.html"), {"fr": "mentions-legales.html", "en": "en/mentions-legales.html"})
+    cas("page que rien ne déclare", versions("inconnue.html"), {})
     cas("pages d'erreur, la traduite comprise", [page_d_erreur(n) for n in ("404.html", "en/404.html", "en/demo.html")], [True, True, False])
     cas("une page d'erreur n'a pas de versions (hreflang)", versions("en/404.html"), {})
     cas("liens d'une page traduite : relatifs, absolus vers une page traduite ou non",
-        [lien(v, "en") for v in ("demo.html", "captures/a.jpg", "/", "/demo.html#cs", "/mentions-legales.html", "//x.example/", "#a")],
-        ["demo.html", "/captures/a.jpg", "/en/", "/en/demo.html#cs", "/mentions-legales.html", "//x.example/", "#a"])
+        [lien(v, "en") for v in ("demo.html", "captures/a.jpg", "/", "/demo.html#cs", "/mentions-legales.html", "/autre.html", "//x.example/", "#a")],
+        ["demo.html", "/captures/a.jpg", "/en/", "/en/demo.html#cs", "/en/mentions-legales.html", "/autre.html", "//x.example/", "#a"])
     cas("ce qui est propre au français cède la place (#215)",
         [lien(v, "en") for v in (ORIGINE + "partage.png", "partage.png", "https://apps.apple.com/fr/app/x/id1", "https://apps.apple.com/frx/")],
         [ORIGINE + "partage-en.png", "/partage-en.png", "https://apps.apple.com/gb/app/x/id1", "https://apps.apple.com/frx/"])
+    cas("les politiques citées suivent la langue (#223) ; l'adresse de la CNIL reste",
+        [lien(v, "en") for v in ("https://www.cloudflare.com/fr-fr/privacypolicy/", "https://www.apple.com/fr/legal/privacy/", "https://policies.google.com/privacy?hl=fr", "https://www.cnil.fr/fr/plaintes")],
+        ["https://www.cloudflare.com/privacypolicy/", "https://www.apple.com/uk/legal/privacy/", "https://policies.google.com/privacy?hl=en", "https://www.cnil.fr/fr/plaintes"])
     cas("fichier de l'accueil", fichier_du_site(site, ORIGINE), site / "index.html")
     cas("fichier de l'accueil anglais", fichier_du_site(site, ORIGINE + "en/"), site / "en" / "index.html")
     cas("fichier d'une page, ancre et requête ôtées", fichier_du_site(site, ORIGINE + "en/demo.html?x=1#cs"), site / "en" / "demo.html")
     cas("adresse hors du site", fichier_du_site(site, "https://example.com/"), None)
-    liens = '<a href="/mentions-legales.html">M</a><a href="/demo.html">D</a><a href="https://x.example/c.html">X</a>'
-    cas("avis de foi : lien vers une page en français seulement, sans avis", sans_avis_de_foi(liens + "<a href='./confidentialite.html#t'>C</a>", "Avis."),
-        ["confidentialite.html", "mentions-legales.html"])
-    cas("avis de foi : avis caché, ou seulement cité dans une phrase", [sans_avis_de_foi(liens + a, "Avis.") for a in (
-        '<p data-traduction hidden>Avis.</p>', '<p class="x" hidden="">Avis.</p>', "<p>Voir : Avis.</p>")], [["mentions-legales.html"]] * 3)
-    cas("avis de foi : avis visible, ou aucun lien en français seulement", [sans_avis_de_foi(liens + '<p data-traduction class="pied-foi hidden-x hidden y">\n Avis.</p>', "Avis."),
-        sans_avis_de_foi('<a href="demo.html">D</a><a href="/404.html">E</a>', "Avis.")], [[], []])
+    cas("avis de foi : absent, caché, ou cité ailleurs qu'en tête d'un <p>", [sans_avis_de_foi("en/confidentialite.html", x, "Avis.") for x in (
+        "<p>Texte</p>", '<p data-traduction hidden><span>Avis.</span></p>', '<p class="x" hidden=""><span>Avis.</span></p>', "<p>Voir : <span>Avis.</span></p>")], [True] * 4)
+    cas("avis de foi : visible, ou page qui n'est pas juridique", [sans_avis_de_foi("en/mentions-legales.html",
+        '<p data-traduction class="foi hidden-x hidden y">\n <span>Avis.</span> <a href="x">F</a></p>', "Avis."), sans_avis_de_foi("en/demo.html", "<p>D</p>", "Avis.")], [False, False])
+    with tempfile.TemporaryDirectory() as d:
+        for n in ("index.html", "404.html", "nouvelle.html"):
+            Path(d, n).write_text("", encoding="utf-8")
+        cas("page de site/ que rien ne déclare", sans_traduction(Path(d)), ["nouvelle.html"])
     carte = f"<url><loc>{ORIGINE}</loc><lastmod>2026-01-01</lastmod></url><url><loc>{ORIGINE}en/</loc><lastmod>2026-01-05</lastmod></url>"
     cas("lastmod avancé, l'autre intact", avancer_lastmod(carte, ORIGINE, "2026-01-03"), carte.replace("2026-01-01", "2026-01-03"))
     cas("lastmod jamais reculé", avancer_lastmod(carte, ORIGINE + "en/", "2026-01-03"), carte)

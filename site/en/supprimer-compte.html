@@ -1,0 +1,172 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 Philippe TRESSARD
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<!--
+Supprimer votre compte (coprofirst-site#104) — l'adresse que Google Play exige, utilisable
+sans l'application. Chaque phrase se lit dans le code de CoproFirst (dépôt coprofirst,
+branche main) ou de ses apps ; quand la source change, la page suit :
+- ce qui est effacé et gardé : api/app/utils/demande_suppression.py (CONSEQUENCES) et
+  api/app/utils/suppression_compte.py (CONTENUS_PERSONNELS, CONTENUS_GARDES) ;
+- les étapes : front/src/lib/components/SuppressionCompte.svelte (site de la résidence),
+  SectionSuppressionCompte.swift (coprofirst-ios), SectionSuppressionCompte.kt et
+  strings_profil.xml (coprofirst-android) ;
+- le délai, l'inactivité, les journaux : api/app/utils/delais_rgpd.py,
+  api/app/utils/purge_comptes/regles.py, api/app/seed/contenus_legaux.py
+  (JOURNAL_SECURITE, CONSERVATION_COURRIELS, ANONYMISATION_CONTENUS).
+Les chiffres, les libellés d'écran et les listes de ce qui est effacé (#t-efface, face à
+CONTENUS_PERSONNELS) et gardé (#t-garde, face à CONTENUS_GARDES) — scripts/contenus_compte.py —
+sont relus chaque jour par scripts/verifier-faits-produit.py ; CONSEQUENCES, à la main.
+-->
+<!-- Générée par scripts/pages-anglaises.py depuis site/supprimer-compte.html et traductions/en.json : ne pas la modifier à la main. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delete your account — CoproFirst</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<script src="/theme.js?v=3716aa49"></script>
+<link rel="stylesheet" href="/commun.css?v=c65c44c7">
+<link rel="preload" href="/polices/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/document.css?v=dfdf1c46">
+<meta name="description" content="How to delete your CoproFirst account, from the app, your residence's website or by email — and what is erased, what is kept, for how long and why.">
+<link rel="canonical" href="https://coprofirst.fr/en/supprimer-compte.html">
+<link rel="alternate" hreflang="fr" href="https://coprofirst.fr/supprimer-compte.html">
+<link rel="alternate" hreflang="en" href="https://coprofirst.fr/en/supprimer-compte.html">
+<link rel="alternate" hreflang="x-default" href="https://coprofirst.fr/supprimer-compte.html">
+<link rel="icon" href="/apple-touch-icon.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CoproFirst">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://coprofirst.fr/en/supprimer-compte.html">
+<meta property="og:title" content="Delete your account — CoproFirst">
+<meta property="og:description" content="How to delete your CoproFirst account, from the app, your residence's website or by email — and what is erased, what is kept, for how long and why.">
+<meta property="og:image" content="https://coprofirst.fr/partage-en.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="CoproFirst — Your building, finally in order. Open-source software for co-owned buildings.">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "BreadcrumbList",
+ "itemListElement": [
+  {
+   "@type": "ListItem",
+   "position": 1,
+   "name": "Home",
+   "item": "https://coprofirst.fr/en/"
+  },
+  {
+   "@type": "ListItem",
+   "position": 2,
+   "name": "Delete your account",
+   "item": "https://coprofirst.fr/en/supprimer-compte.html"
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="evitement" href="#contenu">Skip to content</a>
+<header>
+  <div class="c">
+    <a class="marque" href="./" aria-label="CoproFirst, home">
+      <img src="/logo.svg" alt="" width="38" height="38">
+      CoproFirst
+    </a>
+    <nav aria-label="Main navigation"><a data-autre-langue href="/supprimer-compte.html" lang="fr" hreflang="fr">Français</a><button class="btn-theme" type="button" data-bascule-theme aria-pressed="true" aria-label="Dark theme" title="Dark theme"><svg class="i-soleil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i-lune" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button><a class="btn btn-contour" href="./">← Home</a></nav>
+  </div>
+</header>
+
+<main id="contenu" class="document">
+  <h1>Delete your account</h1>
+  <p class="foi" data-traduction><span>This courtesy translation is provided for information only: the French version is the authoritative one.</span> <a href="https://coprofirst.fr/supprimer-compte.html" hreflang="fr">Read the French version</a></p>
+  <p class="chapo">Your account in the CoproFirst app (publisher: Philippe Tressard) is opened by your residence, on its own website: it is the residence that deletes it, at your request. You can make that request from the app, from the residence's website in a browser, without installing the app, or by email.</p>
+  <span class="maj">Updated on 26 December 2026</span>
+
+  <section aria-labelledby="t-demander">
+    <h2 id="t-demander">Requesting the deletion</h2>
+    <h3 id="t-application">In the app, on iPhone or Android</h3>
+    <ol>
+      <li>Open the CoproFirst app and sign in to your residence.</li>
+      <li>Tap “More”, then “Profile” (on iPad: “Profile”, in the sidebar).</li>
+      <li>Under “Your rights (GDPR)”, in the “Delete my account” section, tap “Request the deletion of my account”.</li>
+      <li>Read what will be erased and what will be kept, enter your password and, if you wish, a reason, then confirm.</li>
+    </ol>
+    <h3 id="t-site-residence">On your residence's website, without the app</h3>
+    <ol>
+      <li>In a browser, sign in to your residence's website: the address where you open CoproFirst, the same one that the app asks for.</li>
+      <li>Open your “Profile”, then the “Your rights (GDPR)” block.</li>
+      <li>Under “Delete my account”, choose “Request the deletion of my account”, read what will be erased, enter your password and, if you wish, a reason, then “Confirm the request”.</li>
+    </ol>
+    <h3 id="t-sans-mot-de-passe">If your account has no password</h3>
+    <p>An account created with Google or Apple has no password: choose one before requesting the deletion. On your residence's website, the deletion form offers “Receive the link” instead of the password; the link arrives by email, at your account's email address, and remains valid for one hour. You can also use “Forgot your password?”, on the sign-in page. Then sign in again with this password, and follow the steps above.</p>
+    <h3 id="t-courriel">By email, if you can no longer sign in</h3>
+    <p>Write to your residence's data controller: their address is given in point&nbsp;1 of the privacy policy on its website. If you cannot find it, or if your account is on an installation run by the publisher of CoproFirst, write to <a href="mailto:contact@coprofirst.fr">contact@coprofirst.fr</a>.</p>
+    <p>On the public demo (demo.coprofirst.fr), the request is accepted but the account is never erased: its accounts are shared by all visitors.</p>
+  </section>
+
+  <section aria-labelledby="t-ensuite">
+    <h2 id="t-ensuite">What happens next</h2>
+    <ul>
+      <li>An <strong>acknowledgement of receipt</strong> is sent to you by email. The password is required so that no one can request the deletion in your place with a stolen session; if this email surprises you, withdraw the request and change your password.</li>
+      <li>The residence's administration handles the request <strong>within 30&nbsp;days at most</strong>, and may handle it the same day.</li>
+      <li>Until then, “Withdraw my request”, in the same place, cancels it: your account is kept.</li>
+      <li>Once handled, the deletion is <strong>permanent</strong>, and a final email confirms it to you.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="t-efface">
+    <h2 id="t-efface">What is erased</h2>
+    <p>Your account and your personal data:</p>
+    <ul>
+      <li>your profile and the links to your units (<span lang="fr">lots</span>);</li>
+      <li>the link between you and your access fobs, which stay with their unit, and your requests (for an access fob, for a change to your profile);</li>
+      <li>your notifications, your sessions, the passkeys added to the account, the single-use code that signs the app in from the browser, the link with your Google or Apple account, the links sent by email to verify your address or for a forgotten password, the phones and watches registered to alert you, and the TVs paired from your profile;</li>
+      <li>your classified ads and your reviews of the application; a review published on this website is removed at the website's next update;</li>
+      <li>your delegations, given or received, your management mandates, and the leases of the units you rent out, with the list of items handed over to the tenant;</li>
+      <li>your reports to the moderators (who keep their decision), the list of authors you have hidden, and the record of others having hidden you;</li>
+      <li>your browsing history in the application (the residence's audience measurement);</li>
+      <li>your deletion request itself, once handled: the security log keeps a record of it (see below).</li>
+    </ul>
+    <p>What the app keeps about your residences on the phone does not depend on the residence: “Forget all residences”, at the bottom of the app's Profile, erases it.</p>
+    <p>If you signed in with Google or Apple, the authorisation given to the residence's website remains in your account with them: the deletion does not remove it. You remove it in that account's settings.</p>
+  </section>
+
+  <section aria-labelledby="t-garde">
+    <h2 id="t-garde">What is kept, for how long, and why</h2>
+    <h3>What you wrote for the co-owned building, without your name</h3>
+    <p>The cases, their follow-up and their messages, the documents published and the property reports, the residence's rules and the notices displayed in the hall, the polls and the votes, the ideas and the support they received, the questions about the co-ownership rules (<span lang="fr">règlement de copropriété</span>), the replies in discussions and the contractor ratings stay with the co-owned building (<span lang="fr">copropriété</span>), as does, on a delegation that you created between two other people, the mention of who created it; your name is replaced there by “Previous resident”. <strong>Why</strong>: this is the memory of the co-owned building, including its maintenance log (<span lang="fr">carnet d'entretien</span>), and removing a vote or a show of support would change a result that others have seen. The texts are not rewritten: to have a passage that identifies you removed, write to the residence's data controller.</p>
+    <p><strong>For how long</strong>: for as long as the co-owned building keeps them. If the residence has turned on the “Case retention” setting, a closed case loses its attachments and its authors' names after 2, 5 or 10&nbsp;financial years depending on its category.</p>
+    <h3>The logs and the backups</h3>
+    <ul>
+      <li>The server's <strong>security log</strong> keeps a record of the request and of its handling, with the account number, never your address or a password. It is used to trace the origin of suspicious access, and is renewed by size and at each update of the application.</li>
+      <li>The <strong>history of emails sent</strong>, which contains your email address, is kept for 90&nbsp;days, then deleted automatically.</li>
+      <li>The residence's <strong>backups</strong> contain your account until they are replaced by more recent ones, at the rate set by its configuration (point&nbsp;5 of its privacy policy).</li>
+      <li>A <strong>bug reported to the publisher</strong>, if the residence has turned on these reports (off by default): the text of your “Bug” case, without your name or your address, is deleted from the publisher's records 12&nbsp;months after it was sent, or sooner at your request to the residence. It is used to fix the defect.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="t-inactif">
+    <h2 id="t-inactif">Without a request: an inactive account</h2>
+    <p>An account that goes <strong>2&nbsp;years without signing in</strong> receives a warning by email, then is deleted <strong>30&nbsp;days later</strong>, in the same way, unless you have signed in again in the meantime.</p>
+  </section>
+
+  <section aria-labelledby="t-qui">
+    <h2 id="t-qui">Who is responsible for your data</h2>
+    <p>Your account lives on your residence's website, not with the publisher of the app: the residence's privacy policy, which the app opens from your profile, is authoritative. What this website and the app do with your data is described on the <a href="confidentialite.html">Privacy</a> page. If you believe that your rights are not being respected, you may lodge a complaint with the <abbr title="Commission nationale de l'informatique et des libertés">CNIL</abbr> (the French data protection authority): <a href="https://www.cnil.fr/fr/plaintes">cnil.fr/fr/plaintes</a>.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="c">
+    <p class="pied-marque"><img src="/logo.svg" alt="" width="32" height="32"><span><b>CoproFirst</b><span class="sr"> — </span><small>Trademark application no. 5307183 · <span>AGPL-3.0-or-later licence</span></small></span></p>
+    <nav aria-label="Footer links"><a href="mailto:contact@coprofirst.fr">contact@coprofirst.fr</a><a href="https://github.com/philippe-tressard/coprofirst">Source code</a><a href="/en/mentions-legales.html">Legal notice</a><a href="/en/confidentialite.html">Privacy</a><a data-autre-langue data-contenu-hors href="/" lang="fr" hreflang="fr">Français</a></nav>
+  </div>
+</footer>
+</body>
+</html>

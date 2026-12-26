@@ -215,11 +215,14 @@ selftest() {
     printf '</section>\n</body></html>\n'
   } > "$t/clone/site/index.html"
   # Les pages anglaises du dépôt jetable : une démo, une 404 (pages_du_site.py,
-  # PAGES_D_ERREUR), un sitemap qui liste les deux premières, et un catalogue qui
+  # PAGES_D_ERREUR), les pages juridiques, un sitemap qui les liste, et un catalogue qui
   # garde chaque texte tel quel (la traduction n'est pas le sujet ici).
   printf '<html lang="fr"><body><p>Démo</p></body></html>\n' > "$t/clone/site/demo.html"
   printf '<html lang="fr"><body><p>Introuvable</p></body></html>\n' > "$t/clone/site/404.html"
-  printf '<urlset>%s</urlset>\n' "$(for u in "" en/ en/demo.html; do printf '<url><loc>https://coprofirst.fr/%s</loc><lastmod>2026-01-01</lastmod></url>' "$u"; done)" > "$t/clone/site/sitemap.xml"
+  local juridiques="confidentialite.html mentions-legales.html supprimer-compte.html" avis # avis de foi exigé
+  avis=$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); from pages_du_site import AVIS_DE_TRADUCTION; print(AVIS_DE_TRADUCTION)' "$RACINE/scripts")
+  for u in $juridiques; do printf '<html lang="fr"><body><p data-traduction hidden><span>%s</span></p></body></html>\n' "$avis" > "$t/clone/site/$u"; done
+  printf '<urlset>%s</urlset>\n' "$(for u in "" en/ en/demo.html $(printf 'en/%s ' $juridiques); do printf '<url><loc>https://coprofirst.fr/%s</loc><lastmod>2026-01-01</lastmod></url>' "$u"; done)" > "$t/clone/site/sitemap.xml"
   printf '{"identiques": [], "textes": {}}\n' > "$t/clone/traductions/en.json"
   # pages-anglaises.py exige le drapeau de chaque langue : la feuille et les dessins du dépôt.
   cp "$RACINE/site/commun.css" "$RACINE"/site/drapeau-*.svg "$t/clone/site/"
