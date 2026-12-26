@@ -60,7 +60,7 @@ from pathlib import Path
 import contenus_compte
 from faits_du_produit import FAITS, Fait, cas_de_swift, constante_swift
 from lieux_pages import normaliser, section
-from lecture_distante import Illisible, lire
+from lecture_distante import Illisible, lire, une_fois
 
 RACINE = Path(__file__).resolve().parent.parent
 BRUT = "https://raw.githubusercontent.com/philippe-tressard/{depot}/main/"
@@ -318,6 +318,7 @@ def main() -> int:
     if args.selftest:
         return selftest()
 
+    @une_fois  # plusieurs faits, et les listes du compte, partagent une source
     def lire_source(depot: str, chemin: str) -> str:
         if args.racine:
             return lire(str(Path(args.racine) / depot / chemin))
