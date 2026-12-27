@@ -60,7 +60,7 @@ from pathlib import Path
 import contenus_compte
 from faits_du_produit import FAITS, Fait, cas_de_swift, constante_swift
 from lieux_pages import normaliser, section
-from lecture_distante import Illisible, lire, une_fois
+from lecture_distante import Illisible, lire, noter_ci, une_fois
 
 RACINE = Path(__file__).resolve().parent.parent
 BRUT = "https://raw.githubusercontent.com/philippe-tressard/{depot}/main/"
@@ -336,6 +336,8 @@ def main() -> int:
         print("INCONNU : " + m)
     for m in ecarts:
         print("ÉCART : " + m)
+    if ecarts:
+        noter_ci("ecart")
     print("verifier-faits-produit : " + {OK: f"conforme ({len(FAITS)} faits, et les listes du compte supprimé)",
                                          ECART: f"{len(ecarts)} écart(s)", INCONNU: "INCONNU"}[verdict])
     return verdict

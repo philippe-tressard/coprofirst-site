@@ -33,7 +33,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from lecture_distante import Illisible, statut
+from lecture_distante import Illisible, noter_ci, statut
 
 RACINE = Path(__file__).resolve().parent.parent
 DEPOT = "philippe-tressard/coprofirst-site"
@@ -107,6 +107,7 @@ def en_ligne(numeros: set[int]) -> int:
             continue
         verdict = juger_statut(code)
         if verdict == ECART:
+            noter_ci("ecart")
             print(f"ÉCART : coprofirst-site#{n} ne mène nulle part (HTTP {code}) — "
                   "réécrire le renvoi sans lui, ou citer ce qui le remplace")
         elif verdict == INCONNU:

@@ -12,6 +12,7 @@
 # (standards/04 §1), jamais un vert faute d'avoir pu lire.
 import os
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -72,6 +73,15 @@ def _requete(url: str, jeton: str | None = None) -> urllib.request.Request:
     return urllib.request.Request(url, headers=entetes)
 
 
+def noter_ci(cle: str) -> None:
+    """Pose `cle=oui` dans les sorties de l'étape de CI, que lit signaler-echec-ci.py.
+    Hors de la CI, rien. `panne` : un serveur distant n'a pas répondu, malgré les essais.
+    `ecart` : le contrôle a, lui, trouvé un écart — la panne ne doit pas le taire."""
+    if sortie := os.environ.get("GITHUB_OUTPUT"):
+        with open(sortie, "a", encoding="utf-8") as f:
+            f.write(f"{cle}=oui\n")
+
+
 def _en_panne(code: int) -> bool:
     """Le serveur est en panne ou débordé : il mérite les attentes longues."""
     return code >= 500 or code == 429
@@ -119,6 +129,7 @@ def _ouvrir(url: str, jeton: str | None = None, ouvreur=_OUVREUR) -> tuple[int, 
             resultat, erreur = None, str(e)
         if essais > len(attentes) or not _attendre(attentes[essais - 1]):
             break
+    noter_ci("panne")
     if resultat is not None:
         return resultat
     raise Illisible(f"{url} : {erreur} (après {essais} essais)")
@@ -222,6 +233,16 @@ def selftest() -> int:
     avant = ATTENTES, ATTENTES_PANNE, PLAFOND_ATTENTE
     ATTENTES, ATTENTES_PANNE = (0, 0), (0, 0, 0, 0)
     echecs = 0
+    environ = os.environ.copy()
+    dossier = tempfile.TemporaryDirectory()
+    sortie = Path(dossier.name) / "sorties"
+    os.environ["GITHUB_OUTPUT"] = str(sortie)  # jamais celles de la vraie étape
+
+    def notee() -> bool:
+        """Une panne a-t-elle été notée depuis la dernière question ?"""
+        lu = sortie.read_text(encoding="utf-8") if sortie.exists() else ""
+        sortie.unlink(missing_ok=True)
+        return "panne=oui\n" in lu
 
     def verifie(nom, ok):
         nonlocal echecs
@@ -235,7 +256,9 @@ def selftest() -> int:
         verifie("429 puis 200 → réessayé", statut(base + "/debordee") == 200 and appels["/debordee"] == 2)
         verifie("connexion coupée puis 200 → réessayée", statut(base + "/coupure") == 200 and appels["/coupure"] == 2)
         verifie("les attentes d'une panne couvrent plus de 10 secondes", sum(avant[1]) > 10 and avant[1][:2] == avant[0])
+        verifie("pannes surmontées → aucune panne notée pour l'alerte", not notee())
         verifie("500 qui dure → 500 rendu après 5 essais", statut(base + "/toujours-500") == 500 and appels["/toujours-500"] == 5)
+        verifie("… et la panne notée pour l'alerte", notee())
         # Le plafond du passage : une attente qui le dépasserait n'a pas lieu.
         ATTENTES_PANNE, PLAFOND_ATTENTE, _attendu = (0.01, 5), 1, 0.0
         appels.pop("/toujours-500")
@@ -262,7 +285,9 @@ def selftest() -> int:
                 rendus == ["texte de a", "texte de a", "texte de b", "panne : HTTP 503", "panne : HTTP 503"])
         verifie("403 limite de débit puis 200 → réessayé", statut(base + "/limite") == 200 and appels["/limite"] == 2)
         verifie("403 ordinaire → rendu sans réessai", statut(base + "/interdit") == 403 and appels["/interdit"] == 1)
+        notee()
         verifie("404 → rendu sans réessai", statut(base + "/absent") == 404 and appels["/absent"] == 1)
+        verifie("… ce n'est pas une panne", not notee())
         verifie("redirection vers un autre hôte suivie sans jeton", statut(base + "/ailleurs") == 200)
         verifie("… jamais avec un jeton", statut(base + "/ailleurs", "secret") == 302 and entetes_vus.get("/arrivee") is None)
         code, entetes, _ = reponse_directe(base + "/ailleurs")
@@ -277,11 +302,11 @@ def selftest() -> int:
             verifie("serveur injoignable → Illisible", False)
         except Illisible:
             verifie("serveur injoignable → Illisible, jamais un code", True)
+            verifie("… et c'est une panne", notee())
     finally:
         ATTENTES, ATTENTES_PANNE, PLAFOND_ATTENTE = avant
         _attendu, _plafond_atteint = 0.0, False
         serveur.shutdown()
-    environ = os.environ.copy()
     try:
         os.environ["GH_TOKEN"] = "jeton-ci"
         verifie("jeton d'environnement envoyé à api.github.com", _requete("https://api.github.com/x").get_header("Authorization") == "Bearer jeton-ci")
@@ -291,6 +316,7 @@ def selftest() -> int:
     finally:
         os.environ.clear()
         os.environ.update(environ)
+        dossier.cleanup()
     print("selftest : OK" if echecs == 0 else f"selftest : {echecs} ÉCHEC(S)")
     return 1 if echecs else 0
 
