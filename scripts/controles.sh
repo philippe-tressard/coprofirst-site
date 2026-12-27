@@ -51,6 +51,10 @@ SELFTESTS_SEULS=(
   "bash .claude/env-report.sh --selftest"
 )
 
+# Les sorties de l'étape de CI n'appartiennent qu'à ce lanceur : il y nomme les contrôles
+# tombés, que signaler-echec-ci.py lit pour savoir si la cause est neuve.
+sortie_ci=${GITHUB_OUTPUT:-}; unset GITHUB_OUTPUT
+
 code=0 echecs=() portee="sans les selftests, que la CI joue aussi : --selftest"
 lancer() { # <commande…>
   local r
@@ -70,5 +74,6 @@ fi
 for c in "${CONTROLES[@]}"; do read -r -a mots <<< "${c%%|*}"; lancer "${mots[@]}"; done
 # Le bilan ferme le journal : un échec du milieu se noie sous les OK qui le suivent (coprofirst-site#223).
 if [ "$code" -eq 0 ]; then echo "controles : OK ($portee)"
-else printf 'controles : %s échec(s) — à relancer :\n' "${#echecs[@]}" >&2; printf '  %s\n' "${echecs[@]}" >&2; fi
+else printf 'controles : %s échec(s) — à relancer :\n' "${#echecs[@]}" >&2; printf '  %s\n' "${echecs[@]}" >&2
+  [ -z "$sortie_ci" ] || printf 'cause=%s\n' "$(IFS=,; echo "${echecs[*]}")" >> "$sortie_ci"; fi
 exit "$code"

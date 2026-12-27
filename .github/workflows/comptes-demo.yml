@@ -31,21 +31,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        id: depot
       - name: Le contrôle lui-même (selftest)
+        id: comptes-selftest
         run: python3 scripts/verifier-comptes-demo.py --selftest
       - name: demo.html contre api/app/demo/personnages.py (coprofirst, main)
+        id: comptes
         run: python3 scripts/verifier-comptes-demo.py
       # La version affichée elle-même ne se compare plus ici : une release (dix par
       # jour) rendait chaque PR rouge. La PR « version » la suit (coprofirst-site#51).
       - name: La version affichée (selftest)
+        id: version-selftest
         run: python3 scripts/version-produit.py --selftest
       # La page de confidentialité est celle de la fiche App Store : une bibliothèque
       # ou une permission ajoutée à l'app la rend fausse sans commit ici (coprofirst-site#43).
       - name: L'app iOS (selftest)
+        id: ios-selftest
         run: python3 scripts/verifier-app-ios.py --selftest
       # À la dernière étiquette publiée de l'app, pas à main (coprofirst-site#296) : le jeton
       # sert à l'API des étiquettes, que l'IP partagée du runner épuise sans lui (coprofirst-site#69).
       - name: confidentialite.html contre coprofirst-ios (dernière étiquette)
+        id: ios
         run: python3 scripts/verifier-app-ios.py
         env:
           GH_TOKEN: ${{ github.token }}
@@ -53,8 +59,10 @@ jobs:
       # permission, un composant tiers ou la liaison de la montre allumée la rendent fausse
       # sans commit ici (coprofirst-site#110).
       - name: L'app Android (selftest)
+        id: android-selftest
         run: python3 scripts/verifier-app-android.py --selftest
       - name: confidentialite.html contre coprofirst-android (dernière étiquette)
+        id: android
         run: python3 scripts/verifier-app-android.py
         env:
           GH_TOKEN: ${{ github.token }}
@@ -62,44 +70,56 @@ jobs:
       # coprofirst-site#104) et les notifications de confidentialite.html (coprofirst-site#108)
       # recopient du serveur et des apps.
       - name: Les faits recopiés du produit (selftest)
+        id: faits-selftest
         run: python3 scripts/verifier-faits-produit.py --selftest
       - name: Les pages contre coprofirst, coprofirst-ios et coprofirst-android (main)
+        id: faits
         run: python3 scripts/verifier-faits-produit.py
       # Le glossaire de CoproFirst retire une traduction (« council » seul, « lobby »,
       # « survey ») sans commit ici : l'anglais du site ne doit plus l'employer
       # (coprofirst-site#234).
       - name: Le glossaire (selftest)
+        id: glossaire-selftest
         run: python3 scripts/verifier-glossaire.py --selftest
       - name: L'anglais du site contre api/app/contrat/glossaire.json (coprofirst, main)
+        id: glossaire
         run: python3 scripts/verifier-glossaire.py
       # contenu.json est lu par les deux apps : CONTRAT_APP protège exactement les id
       # qu'elles exigent (coprofirst-site#126).
       - name: Le contrat de contenu.json (selftest)
+        id: contrat-selftest
         run: python3 scripts/verifier-contrat-apps.py --selftest
       - name: CONTRAT_APP contre coprofirst-ios et coprofirst-android (main)
+        id: contrat
         run: python3 scripts/verifier-contrat-apps.py
       # Un identifiant SPDX, un texte : la licence du logo est celle de coprofirst, au
       # paragraphe des fichiers couverts près (coprofirst-site#125).
       - name: La licence du logo (selftest)
+        id: licence-logo-selftest
         run: python3 scripts/verifier-licence-logo.py --selftest
       - name: LicenseRef-CoproFirst-Logo contre coprofirst (main)
+        id: licence-logo
         run: python3 scripts/verifier-licence-logo.py
       # Qui reçoit le retour de la connexion des apps : les identifiants de coprofirst, et
       # eux seuls (selftest : controles.sh, coprofirst-site#315).
       - name: Les fichiers d'association des apps contre coprofirst (main)
+        id: association
         run: python3 scripts/verifier-association-apps.py --produit
       # Le site SERVI : à la demande et chaque jour seulement — une PR ou une fusion
       # précède son déploiement ; elles jugent l'image (verifier-service.sh, ci.yml).
       # Même après l'échec d'une autre concordance : il garde qui reçoit les codes.
       - name: Le retour des apps servi par coprofirst.fr comme au dépôt
+        id: association-servie
         if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
         run: python3 scripts/verifier-association-apps.py --servi
       # Pas une concordance : une date qui passe. Sa place est dans le passage quotidien.
       - name: L'échéance de security.txt (un mois de préavis)
+        id: security-txt
         run: python3 scripts/verifier-security-txt.py
       # Un ticket supprimé sur GitHub ne laisse aucun commit : le passage quotidien
       # attrape le renvoi qui ne mène plus nulle part. Jeton : la limite de débit.
       - name: Chaque ticket cité existe encore (coprofirst-site#N)
+        id: renvois
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 scripts/verifier-renvois.py --en-ligne
@@ -109,4 +129,5 @@ jobs:
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
+          ETAPES: ${{ toJSON(steps) }}
         run: python3 scripts/signaler-echec-ci.py --signaler

@@ -39,13 +39,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        id: depot
         with:
           ref: main
           # L'ascendance de la branche du robot se juge sur l'historique entier.
           fetch-depth: 0
       - name: Le script lui-même (selftest)
+        id: robot-selftest
         run: bash scripts/proposer-version.sh --selftest
       - name: La PR « version », ouverte ou mise à jour
+        id: robot
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -53,9 +56,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           bash scripts/proposer-version.sh
       # Le DERNIER pas : un passage en échec ouvre un ticket (une PR qui ne s'ouvre
-      # plus ne se voit pas). Au plus un message toutes les 12 h, pas un par heure.
+      # plus ne se voit pas). Au plus un message par cause toutes les 12 h.
       - name: Alerte d'échec — un ticket ouvert, ou commenté s'il l'est déjà
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
+          ETAPES: ${{ toJSON(steps) }}
         run: python3 scripts/signaler-echec-ci.py --signaler
