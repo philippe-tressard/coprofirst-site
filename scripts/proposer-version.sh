@@ -196,7 +196,7 @@ selftest() {
   git init -q --bare "$t/origin.git"
   git clone -q "$t/origin.git" "$t/clone" 2>/dev/null
   mkdir -p "$t/clone/scripts" "$t/clone/site" "$t/clone/traductions" "$t/bin"
-  cp "$RACINE/scripts/version-produit.py" "$RACINE/scripts/lecture_distante.py" "$RACINE/scripts/proposer-version.sh" \
+  cp "$RACINE/scripts/version-produit.py" "$RACINE/scripts/lecture_distante.py" "$RACINE/scripts/copie_depots.py" "$RACINE/scripts/proposer-version.sh" \
     "$RACINE/scripts/contenu-accueil.py" "$RACINE/scripts/pages_du_site.py" "$RACINE/scripts/pages-anglaises.py" "$RACINE/scripts/traduction_page.py" "$RACINE/scripts/arbre_html.py" \
     "$t/clone/scripts/"
   # Une page qui tient le contrat de l'app iOS (CONTRAT_APP de contenu-accueil.py,

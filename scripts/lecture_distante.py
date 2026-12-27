@@ -8,6 +8,11 @@
 # HTTP d'une adresse (verifier-renvois.py) ou sa réponse sans suivre de redirection
 # (verifier-association-apps.py). Module, pas commande.
 #
+# Un fichier d'un dépôt de GitHub, demandé par son adresse brute, ne se lit pas là :
+# lire() récupère le dépôt en une fois (copie_depots.py) et rend le fichier depuis le
+# disque, sans que le contrôle le sache. Son dépôt en panne : INCONNU, jamais l'adresse
+# brute en secours.
+#
 # Tout échec de lecture lève Illisible : le contrôle qui l'appelle rend INCONNU
 # (standards/04 §1), jamais un vert faute d'avoir pu lire.
 import os
@@ -21,6 +26,8 @@ import urllib.request
 from email.message import Message
 from pathlib import Path
 
+import copie_depots
+
 # Une erreur passagère de GitHub (500, 502, 504, push refusé, limite de débit) ne doit
 # pas ouvrir un ticket « CI rouge » : des essais espacés (coprofirst-site#63 : trois
 # tickets en 36 h, chaque fois verts à la relance).
@@ -33,6 +40,7 @@ ATTENTES_PANNE = (*ATTENTES, 20, 45)
 PLAFOND_ATTENTE = 150  # secondes
 _attendu = 0.0
 _plafond_atteint = False  # une attente a été refusée : les échecs suivants ne sont plus réessayés
+_echecs_copie: dict[tuple[str, str], str] = {}  # (dépôt, version) → pourquoi sa copie a échoué
 HOTE_AVEC_JETON = "api.github.com"  # le seul hôte à qui un jeton d'environnement est envoyé
 
 
@@ -98,6 +106,11 @@ def _attendre(secondes: float) -> bool:
     return True
 
 
+def _reessayer(essais: int, attentes: tuple) -> bool:
+    """Attend avant l'essai suivant ; False s'il n'y en a plus, ou si le plafond l'interdit."""
+    return essais <= len(attentes) and _attendre(attentes[essais - 1])
+
+
 def _passagere(code: int, entetes) -> bool:
     """Un code qui vaut la peine d'un nouvel essai : serveur en panne, trop de requêtes,
     limite de débit (403 avec un quota épuisé). 404, 410, 403 ordinaire : non."""
@@ -127,7 +140,7 @@ def _ouvrir(url: str, jeton: str | None = None, ouvreur=_OUVREUR) -> tuple[int, 
             raise Illisible(f"{url} : {e}")
         except OSError as e:  # URLError, délai dépassé, connexion coupée
             resultat, erreur = None, str(e)
-        if essais > len(attentes) or not _attendre(attentes[essais - 1]):
+        if not _reessayer(essais, attentes):
             break
     noter_ci("panne")
     if resultat is not None:
@@ -147,15 +160,61 @@ def reponse_directe(url: str) -> tuple[int, Message, bytes]:
     return _ouvrir(url, ouvreur=_OUVREUR_DIRECT)
 
 
+def _plafond_dit() -> str:
+    """Sans le dire, une panne rendue sans attente se lit comme un défaut de réessai."""
+    return f" (plafond de {PLAFOND_ATTENTE} s d'attente du passage atteint)" if _plafond_atteint else ""
+
+
+def oublier() -> None:
+    """Comme un passage neuf : ni attente comptée, ni échec de copie retenu."""
+    global _attendu, _plafond_atteint
+    _attendu, _plafond_atteint = 0.0, False
+    _echecs_copie.clear()
+
+
+def copier(depot: str, versions: list[str]) -> None:
+    """Récupère ces versions d'un dépôt de GitHub, en une fois, avec les attentes d'une
+    panne. Illisible sinon, et l'échec se retient : le fichier suivant ne rappelle pas."""
+    essais = 0
+    while True:
+        essais += 1
+        try:
+            return copie_depots.copier(depot, versions)
+        except copie_depots.Echec as e:
+            if e.passager and _reessayer(essais, ATTENTES_PANNE):
+                continue
+            if e.passager:
+                noter_ci("panne")
+            message = f"{depot} : {e} (après {essais} essai{'s' * (essais > 1)}){_plafond_dit() if e.passager else ''}"
+            _echecs_copie.update({(depot, v): message for v in versions})
+            raise Illisible(message)
+
+
+def _lire_copie(origine: str, depot: str, version: str, chemin: str) -> bytes:
+    """Un fichier d'un dépôt de GitHub, copié d'abord s'il ne l'est pas encore. Absent de
+    cette version : Illisible, noté comme un écart — un fichier déplacé n'est pas une panne."""
+    if (depot, version) in _echecs_copie:
+        raise Illisible(f"{origine} : {_echecs_copie[depot, version]}")
+    try:
+        if not copie_depots.commit(depot, version):
+            copier(depot, [version])
+        return copie_depots.contenu(depot, version, chemin)
+    except copie_depots.Absent as e:
+        noter_ci("ecart")
+        raise Illisible(f"{origine} : {e}")
+    except copie_depots.Echec as e:
+        raise Illisible(f"{origine} : copie locale illisible ({e})")
+
+
 def lire(origine: str) -> str:
     """Le texte d'un fichier local ou d'une URL https. Illisible sinon."""
     try:
-        if origine.startswith("https://"):
+        if brute := copie_depots.adresse_brute(origine):
+            octets = _lire_copie(origine, *brute)
+        elif origine.startswith("https://"):
             code, _, octets = _ouvrir(origine)
             if code != 200:
-                # Sans le dire, un 503 rendu sans attente se lit comme un défaut de réessai.
-                plafond = f" (plafond de {PLAFOND_ATTENTE} s d'attente du passage atteint)" if _plafond_atteint and _en_panne(code) else ""
-                raise Illisible(f"{origine} : HTTP {code}{plafond}")
+                raise Illisible(f"{origine} : HTTP {code}{_plafond_dit() if _en_panne(code) else ''}")
         else:
             octets = Path(origine).read_bytes()
         return octets.decode("utf-8")
