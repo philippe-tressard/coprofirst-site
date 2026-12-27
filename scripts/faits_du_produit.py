@@ -7,6 +7,8 @@
 # l'en-tête de verifier-faits-produit.py, seul appelant.
 from dataclasses import dataclass
 
+from lieux_pages import AVIS
+
 
 @dataclass(frozen=True)
 class Fait:
@@ -15,8 +17,8 @@ class Fait:
     source: str  # chemin dans ce dépôt
     motif: str  # une expression régulière à UN groupe : la valeur
     page: str  # sous site/
-    section: str  # aria-labelledby de la <section>, « contenu:<id> », ou « » : la page
-    phrase: str  # ce que le lieu doit dire, « {} » étant la valeur
+    section: str  # aria-labelledby de la <section>, « contenu:<id> », AVIS, ou « » : la page
+    phrase: str  # ce que le lieu doit dire, « {} » étant la valeur ; « {} » seul : le lieu est la valeur
     traduction: tuple = ()  # paires (valeur du code, valeur écrite), facultatives
 
 
@@ -55,6 +57,14 @@ def cas_de_swift(propriete: str, cas: str) -> str:
     compte pas ; un cas après une accolade, ou calculé autrement, ne rend rien : INCONNU."""
     return (rf'var {propriete}\s*:\s*String\s*\{{\s*switch self\s*\{{[^}}]*?'
             rf'case \.{cas}\s*:\s*Langue\.texte\(\s*"([^"\\]+)"\s*\)')
+
+
+def chaine_python(avant: str) -> str:
+    """Le motif d'une chaîne Python écrite après AVANT, en un ou plusieurs littéraux
+    accolés, entre parenthèses ou non : le groupe les prend tous, et `recoller`
+    (verifier-faits-produit.py) les joint, où que la ligne soit coupée. Un morceau calculé
+    (f"…", variable, « + »), échappé ou commenté ne rend aucune valeur : INCONNU."""
+    return avant + r'\s*\(?\s*("[^"\\\n]*"(?:\s*"[^"\\\n]*")*)(?=\s*[,)}])'
 
 
 FAITS = (
@@ -194,7 +204,7 @@ FAITS = (
          "Sur Android {} et suivants", API_ANDROID),
     Fait("Android : version minimale", ANDROID, "build.gradle.kts",
          r"^\s*defaultConfig\.minSdk = (\d+)$", CONFID, "t-application", "Sur Android {} à 10", API_ANDROID),
-    # L'avis en tête des pages juridiques traduites finit comme celui de l'app (pages_du_site.AVIS_DE_TRADUCTION).
-    Fait("avis de foi", SERVEUR, "api/app/utils/textes_legaux/publication.py", r'_AVIS_TRADUCTION: \{\s*"en": "[^"]*French version is "\s*"([^"]+)\."',
-         "en/confidentialite.html", "", "is provided for information only: the French version is {}."),
+    # L'avis en tête des pages juridiques traduites est celui de l'app, au mot près (pages_du_site.AVIS_DE_TRADUCTION).
+    Fait("avis de foi", SERVEUR, "api/app/utils/textes_legaux/publication.py",
+         chaine_python(r'_AVIS_TRADUCTION: \{\s*"en":'), "en/confidentialite.html", AVIS, "{}"),
 )
