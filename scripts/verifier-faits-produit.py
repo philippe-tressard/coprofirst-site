@@ -15,17 +15,19 @@
 # main, lu sans jeton), le motif qui en extrait la valeur — il doit trouver UNE
 # valeur, ni zéro ni deux —, la page, le lieu et la phrase qui doit y figurer, valeur
 # comprise. Le lieu est une section (son aria-labelledby), un élément de l'accueil
-# (« contenu:<id> », son data-contenu) ou, vide, la page entière (llms.txt, le JSON-LD
-# de l'accueil). Une traduction facultative passe de la valeur du code à celle du texte
-# (un niveau d'API Android à son numéro de version). La valeur se lit dans le code, elle
-# n'est jamais recopiée ici : seule la phrase autour l'est. L'accueil et llms.txt y
-# sont depuis le 23/11/2026 (coprofirst-site#126, coprofirst-site#122).
+# (« contenu:<id> », son data-contenu), l'avis d'une page traduite (AVIS) ou, vide, la page
+# entière (llms.txt, le JSON-LD de l'accueil). Une phrase réduite à « {} » exige l'égalité :
+# le lieu dit la valeur, et rien d'autre. Une traduction facultative passe de la valeur du
+# code à celle du texte (un niveau d'API Android à son numéro de version). La valeur se lit
+# dans le code, elle n'est jamais recopiée ici : seule la phrase autour l'est. L'accueil et
+# llms.txt y sont depuis le 23/11/2026 (coprofirst-site#126, coprofirst-site#122).
 #
 # Un libellé du front passé par le catalogue de traduction, `{$t('Libellé')}`, se lit par
 # sa clé, qui est le libellé français : cle_traduite, pour tous les faits, sans motif
 # retouché (coprofirst-site#228). Une constante de texte iOS passée par le catalogue de
 # l'app, `Langue.texte("…")`, se lit de même par constante_swift (coprofirst-site#230), et
 # le cas d'une énumération dans une propriété calculée par cas_de_swift (coprofirst-site#281) ;
+# une chaîne Python coupée en plusieurs littéraux, par chaine_python, morceaux recollés ;
 # SwiftUI traduit Text, Label et Button sans changer leur écriture. Android lit
 # res/values, le français, que values-en ne touche pas.
 #
@@ -58,8 +60,8 @@ import tempfile
 from pathlib import Path
 
 import contenus_compte
-from faits_du_produit import FAITS, Fait, cas_de_swift, constante_swift
-from lieux_pages import normaliser, section
+from faits_du_produit import FAITS, Fait, cas_de_swift, chaine_python, constante_swift
+from lieux_pages import AVIS, normaliser, section
 from lecture_distante import Illisible, lire, noter_ci, une_fois
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -88,11 +90,17 @@ def cle_traduite(v: str, fait: Fait) -> str:
     return re.sub(r"\\(.)", r"\1", cle)
 
 
+def recoller(v: str) -> str:
+    """Les littéraux accolés que rend chaine_python, joints comme Python les joint ; toute
+    autre valeur reste telle quelle."""
+    return "".join(re.findall(r'"([^"]*)"', v)) if re.fullmatch(r'"[^"]*"(?:\s*"[^"]*")*', v) else v
+
+
 def valeur(fait: Fait, source: str) -> str:
     trouvees = re.findall(fait.motif, source, re.M)
     if len(trouvees) != 1:
         raise Illisible(f"{fait.depot}/{fait.source} : {len(trouvees)} valeur(s) pour « {fait.nom} » (une attendue)")
-    v = cle_traduite(normaliser(trouvees[0]).strip(), fait)
+    v = cle_traduite(normaliser(recoller(trouvees[0])).strip(), fait)
     if not fait.traduction:
         return v
     table = dict(fait.traduction)
@@ -109,6 +117,8 @@ def valeur(fait: Fait, source: str) -> str:
 # attrape tous les libellés cités du lieu.
 def valeurs_lues(fait: Fait, texte: str) -> list[str]:
     """Les valeurs que le lieu donne au fait, sans doublon, dans l'ordre de la page."""
+    if fait.phrase == "{}":
+        return [texte.strip()]
     avant, apres = (re.escape(morceau) for morceau in fait.phrase.split("{}"))
     return list(dict.fromkeys(re.findall(avant + r"([^«»]{1,60}?)" + apres, texte)))
 
@@ -165,7 +175,8 @@ def verifier(faits, lire_source, lire_page) -> tuple[int, list[str], list[str]]:
             inconnus.append(f"{e} ; {cote_du_motif(fait, source, lues)}")
             continue
         attendu = fait.phrase.format(v)
-        if attendu not in texte:
+        dit = attendu == texte.strip() if fait.phrase == "{}" else attendu in texte
+        if not dit:
             ecarts.append(f"{fait.page}#{fait.section or 'page'} ne dit pas « {attendu} » ({fait.nom}, "
                           f"lu dans {fait.depot}/{fait.source}) ; {cote_de_l_ecart(fait, v, lues)}")
     verdict = INCONNU if inconnus else ECART if ecarts else OK
@@ -259,6 +270,30 @@ def selftest() -> int:
         ("cas calculé autrement", enum.format('"Oublier " + quoi'), INCONNU),
         ("cas absent de la propriété", enum.replace("case .oublierTout: {}\n", "").format(), INCONNU),
     ]
+    # Une phrase Python coupée n'importe où, comparée entière à l'avis d'une page traduite
+    # (4.57.0 de CoproFirst : la coupure déplacée rendait le contrôle INCONNU, et la fin
+    # seule de la phrase était comparée).
+    python = (Fait("avis", "d", "p.py", chaine_python(r'_AVIS: \{\s*"en":'), "p.html", AVIS, "{}"),)
+    dite = "This courtesy text is for information only: the French version is the authoritative one."
+    page_a = '<p>Before.</p><p class="foi" data-traduction><span>{}</span> <a href="x">Read it</a></p>'
+    dico = '_AVIS = (\n    "Avis."\n)\nC = {{\n    _AVIS: {{\n        "en": {}\n    }},\n    _AUTRE: {{"en": "Other."}},\n}}\n'
+    avant_is = dite.replace("version is", 'version "\n        "is')
+    apres_is = dite.replace("is the", 'is "\n        "the')
+    cas_python = [
+        ("coupure avant « is »", dico.format(f'"{avant_is}"'), dite, OK),
+        ("coupure après « is »", dico.format(f'"{apres_is}"'), dite, OK),
+        ("une seule ligne", dico.format(f'"{dite}"'), dite, OK),
+        ("trois morceaux entre parenthèses", dico.format('(\n"' + avant_is.replace("only: ", 'only: "\n"') + '"\n),'), dite, OK),
+        ("seconde langue après la phrase", dico.format(f'"{avant_is}",\n        "de": "Hinweis."'), dite, OK),
+        ("mot retiré dans le code", dico.format(f'"{avant_is}"').replace("courtesy ", ""), dite, ECART),
+        ("mot retiré de la page", dico.format(f'"{avant_is}"'), dite.replace("courtesy ", ""), ECART),
+        ("mot ajouté à la page", dico.format(f'"{avant_is}"'), "Note. " + dite, ECART),
+        ("début retiré dans le code", dico.format(f'"{avant_is}"').replace("This courtesy ", ""), dite, ECART),
+        ("espace perdue à la coupure", dico.format(f'"{avant_is}"').replace('version "', 'version"'), dite, ECART),
+        ("morceau calculé", dico.format(f'"{avant_is}"').replace('"is the', 'f"is the'), dite, INCONNU),
+        ("chaîne remplacée par une variable", dico.format("AVIS_EN"), dite, INCONNU),
+        ("source vide", "", dite, INCONNU),
+    ]
 
     def lecteur(srcs):
         def lire_source(_depot, chemin):
@@ -271,9 +306,12 @@ def selftest() -> int:
     cas_t = [(nom, {"t.svelte": src}, page_t, attendu) for nom, src, attendu in cas_traduits]
     cas_s = [(nom, {"T.swift": src}, page_s, attendu) for nom, src, attendu in cas_swift]
     cas_e = [(nom, {"T.swift": src}, page_c, attendu) for nom, src, attendu in cas_enum]
+    cas_p = [(nom, {"p.py": src}, page_a.format(avis), attendu) for nom, src, avis, attendu in cas_python]
+    cas_p += [("source illisible", {}, page_a.format(dite), INCONNU),
+              ("page sans avis", cas_p[0][1], "<p>Before.</p>", INCONNU)]
     for table, (nom, srcs, pg, attendu) in ([(exemple, c) for c in cas] + [(lieux, c) for c in cas_lieux]
                                             + [(traduit, c) for c in cas_t] + [(swift, c) for c in cas_s]
-                                            + [(swift_cas, c) for c in cas_e]):
+                                            + [(swift_cas, c) for c in cas_e] + [(python, c) for c in cas_p]):
         obtenu, _, _ = verifier(table, lecteur(srcs), lambda _nom, pg=pg: pg)
         if obtenu != attendu:
             echecs += 1
@@ -305,7 +343,7 @@ def selftest() -> int:
             echecs += 1
             print(f"selftest ÉCHEC : {liste.dictionnaire} « {phrase} » absent de "
                   f"{contenus_compte.PAGE}#{liste.lieu}")
-    total = len(cas) + len(cas_lieux) + len(cas_t) + len(cas_s) + len(cas_e) + len(diagnostics) + len(FAITS) + n_listes
+    total = len(cas) + len(cas_lieux) + len(cas_t) + len(cas_s) + len(cas_e) + len(cas_p) + len(diagnostics) + len(FAITS) + n_listes
     print(f"verifier-faits-produit --selftest : {total - echecs}/{total} cas")
     return 1 if echecs else 0
 
