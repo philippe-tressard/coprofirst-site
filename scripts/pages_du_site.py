@@ -35,9 +35,9 @@ IMAGES_DE_PARTAGE = {"fr": "partage.png", "en": "partage-en.png"}
 # Les langues du site, qui sont celles de l'application (CLAUDE.md, coprofirst-site#221).
 LANGUES_DU_SITE = {LANGUE_SOURCE, *TRADUCTIONS}
 # L'avis en tête d'une page juridique traduite : la phrase de l'application (coprofirst
-# publication._AVIS_TRADUCTION, coprofirst#3303), où « de courtoisie » s'ajoute. Une traduction
-# n'est jamais dite relue par un juriste. verifier-faits-produit.py compare « the French
-# version is the authoritative one » à celle du produit.
+# publication._AVIS_TRADUCTION, coprofirst#3303), « de courtoisie » compris depuis la 4.57.0.
+# Une traduction n'est jamais dite relue par un juriste. verifier-faits-produit.py compare
+# la phrase anglaise entière à celle du produit.
 AVIS_DE_TRADUCTION = "Cette traduction de courtoisie est donnée pour information&nbsp;: la version française fait foi."
 # Les politiques que citent les pages juridiques, à leur adresse dans la langue. Celle des
 # plaintes de la CNIL n'y est pas : cnil.fr la sert en français dans toutes les langues.
