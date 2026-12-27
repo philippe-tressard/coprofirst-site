@@ -144,8 +144,8 @@ FAITS = (
     # Un compte créé par Google ou Apple naît sans mot de passe (coprofirst-site#335).
     Fait("sans mot de passe : recevoir le lien", SERVEUR, "front/src/lib/components/MotDePasseActuel.svelte",
          r"\$t\('(Recevoir le lien)'\)", SUPPR, "t-demander", "propose « {} » à la place du mot de passe"),
-    Fait("mot de passe oublié : durée du lien", SERVEUR, "api/app/routers/auth_mot_de_passe.py",
-         r"expires_at=horloge\.maintenant\(\) \+ timedelta\(hours=(\d+)\)", SUPPR, "t-demander",
+    Fait("mot de passe oublié : durée du lien", SERVEUR, "api/app/utils/mots_de_passe.py",
+         r"^VALIDITE_LIEN_MOT_DE_PASSE = timedelta\(hours=(\d+)\)$", SUPPR, "t-demander",
          "reste valable {} heure", (("1", "une"),)),
     Fait("mot de passe oublié : libellé", SERVEUR, "front/src/routes/auth/connexion/+page.svelte",
          r"\$t\('(Mot de passe oublié \?)'\)", SUPPR, "t-demander", "passer par « {} », sur la page de connexion"),
