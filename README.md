@@ -66,6 +66,8 @@ page dans un navigateur pour s'assurer qu'aucune ne défile horizontalement). Le
 site avec CoproFirst et ses apps, la version affichée — tournent à chaque poussée et
 chaque jour (`comptes-demo.yml`, `version-produit.yml`) : ils sortent en
 **2 (INCONNU)** si la source est injoignable, jamais en vert faute d'avoir comparé.
+La concordance commence par copier les trois dépôts en une fois (`recuperer-sources.py`),
+et ses contrôles lisent cette copie ; au poste, chacun se lance seul et copie ce qu'il lit.
 `verifier-depot.sh` refuse un `scripts/verifier-*` que rien ne lance.
 
 ## Licences

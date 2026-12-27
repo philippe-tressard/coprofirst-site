@@ -39,6 +39,8 @@ SELFTESTS_SEULS=(
   "python3 scripts/verifier-avis.py --selftest"
   "python3 scripts/recuperer-avis.py --selftest"
   "python3 scripts/lecture_distante.py --selftest"
+  # La copie des dépôts du produit, devant un serveur git en panne (coprofirst-site#321).
+  "python3 scripts/copie_depots.py --selftest"
   # La dernière étiquette publiée des apps, que lisent verifier-app-* (coprofirst-site#296).
   "python3 scripts/section_apps.py --selftest"
   "bash scripts/verifier-public.sh --selftest"

@@ -32,6 +32,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         id: depot
+      # Une récupération git par dépôt, réessayée ; les contrôles lisent ensuite cette copie
+      # (lecture_distante.py), tous au même commit. Un par un, une trentaine de fichiers
+      # laissaient un seul 503 rendre le passage INCONNU (coprofirst-site#321). Le jeton ne
+      # sert qu'à l'API des étiquettes.
+      - name: Les sources de coprofirst et des apps, copiées en une fois
+        id: sources
+        run: python3 scripts/recuperer-sources.py
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Le contrôle lui-même (selftest)
         id: comptes-selftest
         run: python3 scripts/verifier-comptes-demo.py --selftest

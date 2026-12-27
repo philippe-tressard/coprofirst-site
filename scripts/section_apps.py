@@ -173,10 +173,14 @@ def derniere_etiquette(reponse: str) -> str:
     return max(versions)[1]
 
 
+def etiquette_publiee(depot: str, lecture=lire) -> str:
+    """La dernière étiquette publiée de `depot` (propriétaire/nom), demandée à l'API."""
+    return derniere_etiquette(lecture(f"https://api.github.com/repos/{depot}/git/matching-refs/tags/v"))
+
+
 def source_publiee(depot: str, lecture=lire) -> str:
-    """L'adresse brute de `depot` (propriétaire/nom) à sa dernière étiquette publiée."""
-    etiquette = derniere_etiquette(lecture(f"https://api.github.com/repos/{depot}/git/matching-refs/tags/v"))
-    return f"https://raw.githubusercontent.com/{depot}/{etiquette}/"
+    """L'adresse brute de `depot` à sa dernière étiquette publiée."""
+    return f"https://raw.githubusercontent.com/{depot}/{etiquette_publiee(depot, lecture)}/"
 
 
 def completer(args, depot: str, chemins: dict[str, str]) -> None:
