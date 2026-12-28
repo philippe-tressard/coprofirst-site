@@ -306,6 +306,8 @@
   "Copier le mot de passe du compte Copropriétaire": "Copy the password of the Co-owner account",
   "Mot de passe du compte Copropriétaire": "Password of the Co-owner account",
   "Résident locataire": "Resident tenant",
+    "Comptes, accès, patrimoine, réglages": "Accounts, access, layout, settings",
+    "Administrateur": "Administrator",
     "Administrateur <span class=\"complet\">menus Admin</span>": "Administrator <span class=\"complet\">Admin menus</span>",
     "Administrateur de la copropriété": "Building administrator",
     "Les menus d'administration&nbsp;: comptes, accès, patrimoine et réglages, dont une partie est verrouillée en démonstration. Ce compte n'habite pas la résidence.": "The administration menus: accounts, access, building layout and settings, some of which are locked in the demo. This account does not live in the building.",

@@ -355,6 +355,14 @@
    ],
    "elements": [
     {
+     "id": "administrateur",
+     "titre": "Administrator",
+     "adresse": "https://coprofirst.fr/en/demo.html#administrateur",
+     "textes": [
+      "Accounts, access, layout, settings"
+     ]
+    },
+    {
      "id": "conseil-syndical",
      "titre": "Co-owners' council",
      "adresse": "https://coprofirst.fr/en/demo.html#conseil-syndical",
