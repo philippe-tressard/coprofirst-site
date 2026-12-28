@@ -10,7 +10,7 @@ l'application libre de gestion de copropriétés : ce qu'elle fait, pour qui, so
 assistant IA facultatif, une démonstration en ligne et le lien vers son code.
 
 Servie sur **coprofirst.fr** ; la démonstration est sur **demo.coprofirst.fr**, et la
-page `demo.html` en publie les trois comptes publics.
+page `demo.html` en publie les quatre comptes publics.
 
 ## Contenu
 

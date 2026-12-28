@@ -12,6 +12,11 @@
 # comptes, que l'accueil, llms.txt et les pages anglaises écrivent en lettres
 # (« trois comptes publics », coprofirst-site#258) : LIEUX_NOMBRE.
 #
+# Le quatrième compte, l'administrateur (ADMINISTRATEUR), n'est pas dans ce
+# fichier : il est créé par le seed et son mot de passe fixé par le `.env` du
+# serveur de démo. Le contrôle tient la page à la valeur écrite ci-dessous ;
+# il ne sait PAS si le serveur la porte.
+#
 # Pourquoi en CI et pas en pre-commit : la source vit dans un AUTRE dépôt, et la
 # dérive naît là-bas. Un pre-commit ne la verrait qu'au prochain commit du site, et
 # dépendrait du réseau à chaque commit. La CI le lance à chaque poussée ET chaque
@@ -46,6 +51,10 @@ URL_SOURCE = (
 RACINE = Path(__file__).resolve().parent.parent
 PAGE = RACINE / "site" / "demo.html"
 OK, ECART, INCONNU = 0, 1, 2
+
+# Publié depuis le 28/12/2026 : `admin@localhost` du seed, mot de passe posé par
+# DEMO_ADMIN_MOT_DE_PASSE dans le .env du serveur de démo.
+ADMINISTRATEUR = {"admin@localhost": "PSWD-user-admin1"}
 
 # Les libellés des <dt> de la page, et ce qu'ils annoncent.
 LIBELLES = {"Identifiant": "adresse", "Mot de passe": "mot_de_passe"}
@@ -338,6 +347,7 @@ def main() -> int:
     except Illisible as e:
         print(f"INCONNU : {e} — le nombre de comptes n'a pas été comparé")
         return INCONNU
+    source |= ADMINISTRATEUR
     ecarts = comparer(source, page) + ecarts_nombre(len(source), textes)
     if ecarts:
         print("\n".join(ecarts))

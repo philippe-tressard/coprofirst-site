@@ -122,10 +122,9 @@ refuse le dièse nu ; `--en-ligne` rend rouge un renvoi à un ticket supprimé).
   `generer-captures.mjs`), *Labyrinthe IA*, *Turnstile* (aucun formulaire), HSTS de
   Cloudflare (Caddy et la démo envoient le leur). DKIM s'active chez OVH avant de
   passer DMARC en `quarantine`.
-- **La démo** (ouverte le 14/10/2026) : trois comptes publics (CS, copropriétaire,
-  locataire) publiés par `site/demo.html`, repris de `api/app/demo/personnages.py` de
-  CoproFirst ; l'administrateur n'en est pas un. `verifier-comptes-demo.py` les
-  compare chaque jour.
+- **La démo** (ouverte le 14/10/2026) : quatre comptes publics sur `site/demo.html`.
+  CS, copropriétaire et locataire viennent de CoproFirst ; l'administrateur tient son
+  mot de passe du `.env` de la démo (`verifier-comptes-demo.py`).
 - **Retour de connexion des apps** (coprofirst-site#315) : `/app/retour`, sans aucun
   script, et les deux fichiers d'association de `site/.well-known/`, jamais la clé de
   débogage Android. Adresse figée tant qu'une app la porte.
