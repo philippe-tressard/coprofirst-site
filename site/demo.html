@@ -13,7 +13,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 <link rel="stylesheet" href="commun.css?v=c65c44c7">
 <link rel="preload" href="polices/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="document.css?v=dfdf1c46">
-<meta name="description" content="Essayez CoproFirst en ligne sur une résidence fictive : trois comptes publics, sans inscription.">
+<meta name="description" content="Essayez CoproFirst en ligne sur une résidence fictive : quatre comptes publics, sans inscription.">
 <link rel="canonical" href="https://coprofirst.fr/demo.html">
 <link rel="alternate" hreflang="fr" href="https://coprofirst.fr/demo.html">
 <link rel="alternate" hreflang="en" href="https://coprofirst.fr/en/demo.html">
@@ -25,7 +25,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 <meta property="og:locale" content="fr_FR">
 <meta property="og:url" content="https://coprofirst.fr/demo.html">
 <meta property="og:title" content="Démonstration — CoproFirst">
-<meta property="og:description" content="Essayez CoproFirst en ligne sur une résidence fictive : trois comptes publics, sans inscription.">
+<meta property="og:description" content="Essayez CoproFirst en ligne sur une résidence fictive : quatre comptes publics, sans inscription.">
 <meta property="og:image" content="https://coprofirst.fr/partage.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
@@ -56,36 +56,33 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 <style>
 /* Les comptes de la démonstration (identifiants repris de app/demo/personnages.py
    de CoproFirst — jamais inventés ici). */
-.comptes{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:14px}
-.compte{background:var(--carte);border:1px solid var(--bord);border-radius:24px;padding:22px;scroll-margin-top:24px;transition:border-color 200ms ease,box-shadow 200ms ease}
+.document .comptes{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:12px}
+.compte{background:var(--carte);border:1px solid var(--bord);border-radius:20px;padding:16px;display:flex;flex-direction:column;scroll-margin-top:24px;transition:border-color 200ms ease,box-shadow 200ms ease}
 .compte:target{border-color:var(--or);box-shadow:0 0 0 3px rgba(201,152,58,.25)}
 .document .compte+.compte{margin-top:0}
-.compte-tete{display:flex;gap:14px;align-items:center}
-.compte-ico{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:1.4rem;line-height:1}
-.compte h3{font-size:1.3rem}
-.document .compte .qui{margin:2px 0 0;font-size:.92rem;color:var(--doux)}
+.compte-tete{display:flex;gap:12px;align-items:center}
+.compte-ico{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:1.2rem;line-height:1}
+.document .compte h3{margin:0;font-size:1.15rem}
+.document .compte .qui{margin:0;font-size:.82rem;line-height:1.35;color:var(--doux)}
 .complet{display:inline-block;margin-left:6px;padding:1px 9px;border-radius:99px;background:var(--sable);color:var(--or-texte);font:600 .74rem var(--sans);vertical-align:3px}
-.document .compte>p{margin-top:14px}
-.identifiants{margin:16px 0 0;display:grid;gap:8px}
-.identifiants div{display:grid;grid-template-columns:7.5em 1fr;align-items:center;gap:4px 12px;padding:6px 6px 6px 16px;background:var(--creme);border-radius:16px}
-.identifiants dt{color:var(--doux);font-size:.9rem}
-.identifiants dd{margin:0;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;min-width:0}
-.document .identifiants code{background:none;border:0;padding:0;font-size:.95rem;color:var(--encre);overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
-.copier{flex:none;min-height:44px;min-width:5.5em;padding:0 16px;border-radius:99px;border:1px solid var(--bord);background:var(--carte);color:var(--lien);font:600 .88rem var(--sans);cursor:pointer;
+.document .compte>p{margin:10px 0 0;font-size:.9rem;line-height:1.45}
+/* margin-top:auto : les identifiants s'alignent d'une carte à sa voisine */
+.identifiants{margin:auto 0 0;padding-top:12px;display:grid;gap:6px}
+.identifiants div{display:grid;padding:6px 6px 6px 12px;background:var(--creme);border-radius:14px}
+.identifiants dt{color:var(--doux);font-size:.78rem;line-height:1.2}
+.identifiants dd{margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.document .identifiants code{background:none;border:0;padding:0;font-size:.82rem;color:var(--encre);overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.copier{flex:none;min-height:44px;margin-top:-10px;padding:0 12px;border-radius:99px;border:1px solid var(--bord);background:var(--carte);color:var(--lien);font:600 .82rem var(--sans);cursor:pointer;
   transition:transform 160ms var(--ease-out),background-color 200ms ease,border-color 200ms ease,color 200ms ease}
 .copier:active{transform:scale(0.97)}
 .copier.fait{background:var(--menthe);border-color:var(--vert-bord);color:var(--vert)}
 @media (hover:hover) and (pointer:fine){.copier:not(.fait):hover{background:var(--ciel);border-color:var(--ciel)}}
-/* Téléphone : l'identifiant prend toute la largeur, le bouton monte à côté du libellé */
-@media (max-width:560px){
-  .identifiants div{position:relative;grid-template-columns:1fr;gap:10px;padding:16px 6px 12px 14px}
-  .identifiants dt{min-height:32px;display:flex;align-items:center}
-  .identifiants dd{min-height:0}
-  .document .identifiants code{font-size:.9rem;white-space:nowrap}
-  .copier{position:absolute;top:6px;right:6px}
+/* Dès qu'il y a la place : deux colonnes, les quatre comptes sur un écran. La page
+   de lecture reste à 46rem, seule la grille la déborde */
+@media (min-width:700px){
+  .document .comptes{grid-template-columns:1fr 1fr;width:min(60rem,100vw - 48px);margin-left:50%;transform:translateX(-50%)}
 }
-@media (max-width:359px){.document .identifiants code{white-space:normal}}
-.ouvrir{margin:32px 0 0;text-align:center}
+.ouvrir{margin:24px 0 0;text-align:center}
 .document .ouvrir+p{margin-top:12px;text-align:center;font-size:.92rem}
 @media (prefers-reduced-motion:reduce){.copier:active{transform:none}}
 </style>
@@ -113,14 +110,25 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   </ul>
 
   <section aria-labelledby="t-comptes">
-    <h2 id="t-comptes">Trois comptes, trois regards sur la résidence</h2>
+    <h2 id="t-comptes">Quatre comptes, quatre regards sur la résidence</h2>
     <ul class="comptes">
+      <li class="compte" id="administrateur">
+        <div class="compte-tete">
+          <span class="compte-ico" style="background:var(--sable)" aria-hidden="true">⚙️</span>
+          <div><h3>Administrateur <span class="complet">menus Admin</span></h3><p class="qui">Administrateur de la copropriété</p></div>
+        </div>
+        <p>Les menus d'administration&nbsp;: comptes, accès, patrimoine et réglages, dont une partie est verrouillée en démonstration. Ce compte n'habite pas la résidence.</p>
+        <dl class="identifiants">
+          <div><dt>Identifiant</dt><dd><code>admin@localhost</code><button class="copier" type="button" hidden data-quoi="Identifiant du compte Administrateur" aria-label="Copier l'identifiant du compte Administrateur"><span>Copier</span></button></dd></div>
+          <div><dt>Mot de passe</dt><dd><code>PSWD-user-admin1</code><button class="copier" type="button" hidden data-quoi="Mot de passe du compte Administrateur" aria-label="Copier le mot de passe du compte Administrateur"><span>Copier</span></button></dd></div>
+        </dl>
+      </li>
       <li class="compte" id="conseil-syndical">
         <div class="compte-tete">
           <span class="compte-ico" style="background:var(--menthe)" aria-hidden="true">🗂️</span>
-          <div><h3>Conseil syndical <span class="complet">le plus complet</span></h3><p class="qui">Copropriétaire résident, membre du conseil syndical</p></div>
+          <div><h3>Conseil syndical <span class="complet">menus CS</span></h3><p class="qui">Copropriétaire résident, membre du conseil syndical</p></div>
         </div>
-        <p>Tout ce que voit un copropriétaire, plus le bilan chiffré de l'exercice, les prestataires et leurs contrats, et les affiches de hall en PDF.</p>
+        <p>Tout ce que voit un copropriétaire, plus les menus du conseil syndical&nbsp;: bilan chiffré de l'exercice, prestataires et leurs contrats, affiches de hall en PDF.</p>
         <dl class="identifiants">
           <div><dt>Identifiant</dt><dd><code>user-cs@demo.coprofirst.fr</code><button class="copier" type="button" hidden data-quoi="Identifiant du compte Conseil syndical" aria-label="Copier l'identifiant du compte Conseil syndical"><span>Copier</span></button></dd></div>
           <div><dt>Mot de passe</dt><dd><code>PSWD-user-cs1</code><button class="copier" type="button" hidden data-quoi="Mot de passe du compte Conseil syndical" aria-label="Copier le mot de passe du compte Conseil syndical"><span>Copier</span></button></dd></div>
@@ -157,7 +165,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   <section aria-labelledby="t-limites">
     <h2 id="t-limites">Ce que la démonstration ne montre pas</h2>
     <ul>
-      <li>L'administration du site (paramétrage, services, maintenance)&nbsp;: elle n'a pas de compte public.</li>
+      <li>La modification du paramétrage, des services et des sauvegardes&nbsp;: l'administrateur ne peut pas les changer.</li>
       <li>Le changement de mot de passe ou d'adresse, et l'ajout d'une passkey&nbsp;: un visiteur ne peut pas fermer un compte aux autres.</li>
       <li>L'assistant IA&nbsp;: aucun appel ne part, ses propositions ✨ n'apparaissent donc pas.</li>
       <li>Le dépôt de photos et de documents&nbsp;: un site public ne reçoit pas les fichiers de ses visiteurs.</li>

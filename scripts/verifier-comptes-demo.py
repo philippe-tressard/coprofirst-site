@@ -12,6 +12,11 @@
 # comptes, que l'accueil, llms.txt et les pages anglaises écrivent en lettres
 # (« trois comptes publics », coprofirst-site#258) : LIEUX_NOMBRE.
 #
+# Le quatrième compte, l'administrateur (ADMINISTRATEUR), n'est pas dans ce
+# fichier : il est créé par le seed et son mot de passe fixé par le `.env` du
+# serveur de démo. Le contrôle tient la page à la valeur écrite ci-dessous ;
+# il ne sait PAS si le serveur la porte.
+#
 # Pourquoi en CI et pas en pre-commit : la source vit dans un AUTRE dépôt, et la
 # dérive naît là-bas. Un pre-commit ne la verrait qu'au prochain commit du site, et
 # dépendrait du réseau à chaque commit. La CI le lance à chaque poussée ET chaque
@@ -46,6 +51,10 @@ URL_SOURCE = (
 RACINE = Path(__file__).resolve().parent.parent
 PAGE = RACINE / "site" / "demo.html"
 OK, ECART, INCONNU = 0, 1, 2
+
+# Publié depuis le 28/12/2026 : `admin@localhost` du seed, mot de passe posé par
+# DEMO_ADMIN_MOT_DE_PASSE dans le .env du serveur de démo.
+ADMINISTRATEUR = {"admin@localhost": "PSWD-user-admin1"}
 
 # Les libellés des <dt> de la page, et ce qu'ils annoncent.
 LIBELLES = {"Identifiant": "adresse", "Mot de passe": "mot_de_passe"}
@@ -239,10 +248,10 @@ def _page_type(comptes: dict[str, str]) -> str:
     )
 
 
-def _verdict(source: str, page: str) -> str:
+def _verdict(source: str, page: str, hors_source: dict[str, str] | None = None) -> str:
     """Les étiquettes du verdict, comme le contrôle les produirait."""
     try:
-        ecarts = comparer(comptes_source(source), comptes_page(page))
+        ecarts = comparer(comptes_source(source) | (hors_source or {}), comptes_page(page))
     except Illisible:
         return "INCONNU"
     return " ".join(e.split("  ")[0].strip() for e in ecarts)
@@ -275,7 +284,8 @@ def selftest() -> int:
     # s'y voit. La source est fabriquée à partir de la page même, pour ne pas
     # recopier les comptes une troisième fois.
     reelle = PAGE.read_text(encoding="utf-8")
-    publies = comptes_page(reelle)
+    #  L'administrateur n'est pas un Personnage : il s'ajoute à la source, comme dans main()
+    publies = {a: m for a, m in comptes_page(reelle).items() if a not in ADMINISTRATEUR}
     adresse, mdp = next(iter(publies.items()))
     source_reelle = _source_type(publies)
     cas += [
@@ -285,6 +295,9 @@ def selftest() -> int:
         ("demo.html, compte retiré", source_reelle,
          reelle.replace(f"<code>{adresse}</code>", "<code>autre@demo.coprofirst.fr</code>", 1), "EN TROP MANQUE"),
     ]
+    admin, secret = next(iter(ADMINISTRATEUR.items()))
+    cas.append(("demo.html, mot de passe de l'administrateur altéré", source_reelle,
+                reelle.replace(f"<code>{secret}</code>", f"<code>{secret}0</code>", 1), "MDP"))
     echecs = 0
     textes = {"index.html": "sous trois comptes publics", "en/demo.html": "three public accounts"}
     for nom, n, t, attendu in (
@@ -298,7 +311,7 @@ def selftest() -> int:
         print(f"  {'ok   ' if obtenu == attendu else 'ÉCHEC'}   {nom} : «{obtenu}»"
               + ("" if obtenu == attendu else f", attendu «{attendu}»"))
     for nom, src, page, attendu in cas:
-        obtenu = _verdict(src, page)
+        obtenu = _verdict(src, page, ADMINISTRATEUR if src == source_reelle else None)
         echecs += obtenu != attendu
         print(f"  {'ok   ' if obtenu == attendu else 'ÉCHEC'}   {nom} : «{obtenu}»"
               + ("" if obtenu == attendu else f", attendu «{attendu}»"))
@@ -338,6 +351,7 @@ def main() -> int:
     except Illisible as e:
         print(f"INCONNU : {e} — le nombre de comptes n'a pas été comparé")
         return INCONNU
+    source |= ADMINISTRATEUR
     ecarts = comparer(source, page) + ecarts_nombre(len(source), textes)
     if ecarts:
         print("\n".join(ecarts))
