@@ -12,7 +12,7 @@
 # confidentialite.html, coprofirst-site#108).
 #
 # FAITS (faits_du_produit.py) est la table : pour chaque fait, le fichier source (dépôt public, branche
-# main, lu sans jeton), le motif qui en extrait la valeur — il doit trouver UNE
+# main ou étiquette publiée d'une app, lu sans jeton), le motif qui en extrait la valeur — il doit trouver UNE
 # valeur, ni zéro ni deux —, la page, le lieu et la phrase qui doit y figurer, valeur
 # comprise. Le lieu est une section (son aria-labelledby), un élément de l'accueil
 # (« contenu:<id> », son data-contenu), l'avis d'une page traduite (AVIS) ou, vide, la page
@@ -60,12 +60,13 @@ import tempfile
 from pathlib import Path
 
 import contenus_compte
+import copie_depots
 from faits_du_produit import FAITS, Fait, cas_de_swift, chaine_python, constante_swift
 from lieux_pages import AVIS, normaliser, section
 from lecture_distante import Illisible, lire, noter_ci, une_fois
 
 RACINE = Path(__file__).resolve().parent.parent
-BRUT = "https://raw.githubusercontent.com/philippe-tressard/{depot}/main/"
+BRUT = "https://raw.githubusercontent.com/philippe-tressard/{depot}/{version}/"
 OK, ECART, INCONNU = 0, 1, 2
 
 
@@ -163,7 +164,7 @@ def verifier(faits, lire_source, lire_page) -> tuple[int, list[str], list[str]]:
     for fait in faits:
         try:
             # Une source en CRLF (maintenance.py, 24/11/2026) ferait taire tout motif en « $ ».
-            source = lire_source(fait.depot, fait.source).replace("\r\n", "\n")
+            source = lire_source(fait.depot, fait.source, fait.version).replace("\r\n", "\n")
             texte = section(lire_page(fait.page), fait.section, fait.page)
         except Illisible as e:
             inconnus.append(str(e))
@@ -181,6 +182,34 @@ def verifier(faits, lire_source, lire_page) -> tuple[int, list[str], list[str]]:
                           f"lu dans {fait.depot}/{fait.source}) ; {cote_de_l_ecart(fait, v, lues)}")
     verdict = INCONNU if inconnus else ECART if ecarts else OK
     return verdict, inconnus, ecarts
+
+
+def perimees(faits, etiquettes) -> tuple[list[str], list[str]]:
+    """(inconnus, écarts) : un fait lu dans une version publiée ne vaut que tant qu'elle est la
+    dernière étiquetée. etiquettes(depot) rend des noms, ou lève Illisible."""
+    inconnus, ecarts = [], []
+    for depot, version in sorted({(f.depot, f.version) for f in faits if f.version != "main"}):
+        try:
+            numeros = [tuple(map(int, e[1:].split("."))) for e in etiquettes(depot) if re.fullmatch(r"v\d+(\.\d+)+", e)]
+        except Illisible as e:
+            inconnus.append(str(e))
+            continue
+        ici = tuple(map(int, version[1:].split(".")))
+        if ici not in numeros:
+            inconnus.append(f"{depot} : l'étiquette {version} n'y est pas")
+        elif (derniere := max(numeros)) != ici:
+            ecarts.append(f"{depot} : v{'.'.join(map(str, derniere))} est étiquetée, et des faits se lisent encore dans "
+                          f"{version} — relire leurs pages, puis monter PUBLIEE (faits_du_produit.py)")
+    return inconnus, ecarts
+
+
+def etiquettes_publiees(depot: str) -> list[str]:
+    try:
+        return copie_depots.etiquettes(f"philippe-tressard/{depot}")
+    except copie_depots.Echec as e:
+        if e.passager:
+            noter_ci("panne")
+        raise Illisible(f"{depot} : étiquettes illisibles ({e})")
 
 
 def selftest() -> int:
@@ -296,7 +325,7 @@ def selftest() -> int:
     ]
 
     def lecteur(srcs):
-        def lire_source(_depot, chemin):
+        def lire_source(_depot, chemin, _version="main"):
             if chemin not in srcs:
                 raise Illisible(f"{chemin} : introuvable")
             return srcs[chemin]
@@ -321,6 +350,25 @@ def selftest() -> int:
         if extrait not in " ".join(inconnus + ecarts):
             echecs += 1
             print(f"selftest ÉCHEC : {nom} — « {extrait} » absent de {inconnus + ecarts}")
+    # Une version publiée : lue à son étiquette, et périmée dès qu'une plus récente existe.
+    publie = (Fait("bouton", "d", "t.txt", r"^B = (.+)$", "p.html", "t-a", "« {} »", version="v1.5.0"),)
+    lue = verifier(publie, lambda _d, _c, version: "B = " + {"v1.5.0": "Ancien", "main": "Neuf"}[version],
+                   lambda _nom: '<section aria-labelledby="t-a">« Ancien »</section>')[0]
+
+    def sans_reseau(_depot):
+        raise Illisible("GitHub muet")
+    cas_versions = [
+        ("libellé lu dans la version publiée, pas dans main", lue, OK),
+        ("dernière étiquetée", perimees(publie, lambda _d: ["v1.4.0", "v1.5.0", "archive/v9"]), ([], [])),
+        ("aucun fait hors de main : rien à lister", perimees(exemple, sans_reseau), ([], [])),
+    ]
+    for nom, inc, ec, liste in (("plus récente, et 1.10 dépasse 1.5", 0, 1, lambda _d: ["v1.5.0", "v1.10.0"]),
+                                ("étiquette absente", 1, 0, lambda _d: ["v1.4.0"]), ("GitHub muet", 1, 0, sans_reseau)):
+        cas_versions.append((nom, tuple(map(len, perimees(publie, liste))), (inc, ec)))
+    for nom, obtenu, attendu in cas_versions:
+        if obtenu != attendu:
+            echecs += 1
+            print(f"selftest ÉCHEC : {nom} — attendu {attendu}, obtenu {obtenu}")
     # La table réelle : chaque motif a un groupe, chaque phrase une place pour la valeur,
     # chaque page et chaque section existent dans le dépôt (sans réseau).
     for fait in FAITS:
@@ -343,7 +391,7 @@ def selftest() -> int:
             echecs += 1
             print(f"selftest ÉCHEC : {liste.dictionnaire} « {phrase} » absent de "
                   f"{contenus_compte.PAGE}#{liste.lieu}")
-    total = len(cas) + len(cas_lieux) + len(cas_t) + len(cas_s) + len(cas_e) + len(cas_p) + len(diagnostics) + len(FAITS) + n_listes
+    total = len(cas) + len(cas_lieux) + len(cas_t) + len(cas_s) + len(cas_e) + len(cas_p) + len(cas_versions) + len(diagnostics) + len(FAITS) + n_listes
     print(f"verifier-faits-produit --selftest : {total - echecs}/{total} cas")
     return 1 if echecs else 0
 
@@ -357,10 +405,10 @@ def main() -> int:
         return selftest()
 
     @une_fois  # plusieurs faits, et les listes du compte, partagent une source
-    def lire_source(depot: str, chemin: str) -> str:
-        if args.racine:
+    def lire_source(depot: str, chemin: str, version: str = "main") -> str:
+        if args.racine and version == "main":  # une version publiée ne change plus : GitHub la sert
             return lire(str(Path(args.racine) / depot / chemin))
-        return lire(BRUT.format(depot=depot) + chemin)
+        return lire(BRUT.format(depot=depot, version=version) + chemin)
 
     def lire_page(nom: str) -> str:
         return lire(str(RACINE / "site" / nom))
@@ -368,7 +416,8 @@ def main() -> int:
     verdict, inconnus, ecarts = verifier(FAITS, lire_source, lire_page)
     inc_listes, ec_listes = contenus_compte.verifier(
         lire_source, lambda page, lieu: section(lire_page(page), lieu, page))
-    inconnus, ecarts = inconnus + inc_listes, ecarts + ec_listes
+    inc_versions, ec_versions = perimees(FAITS, etiquettes_publiees)
+    inconnus, ecarts = inconnus + inc_listes + inc_versions, ecarts + ec_listes + ec_versions
     verdict = INCONNU if inconnus else ECART if ecarts else OK
     for m in inconnus:
         print("INCONNU : " + m)
