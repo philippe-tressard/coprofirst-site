@@ -98,6 +98,14 @@ def copier(depot: str, versions: list[str]) -> None:
         raise Echec(" ; ".join(erreurs.splitlines()) or f"git fetch : code {code}", passager=not DEFINITIF.search(erreurs))
 
 
+def etiquettes(depot: str) -> list[str]:
+    """Les étiquettes du dépôt distant, sans rien copier. UN essai."""
+    code, sortie, erreurs = _git("ls-remote", "--tags", "--refs", f"{GITHUB}/{depot}")
+    if code:
+        raise Echec(" ; ".join(erreurs.splitlines()) or f"git ls-remote : code {code}", passager=not DEFINITIF.search(erreurs))
+    return [ligne.split("refs/tags/", 1)[1] for ligne in sortie.decode().splitlines() if "refs/tags/" in ligne]
+
+
 def commit(depot: str, version: str) -> str | None:
     """Le commit copié pour cette version, abrégé ; None si elle n'est pas là."""
     local = _depot_local(depot)
@@ -227,6 +235,7 @@ def selftest() -> int:
             r = lu("parti.txt")
             verifie("fichier absent du dépôt → Illisible, dit absent, sans requête", r.startswith("Illisible") and "absent du dépôt" in r and len(requetes) == parties)
             verifie("… noté comme un écart, pas comme une panne", notes() == {"ecart=oui"})
+            verifie("les étiquettes du dépôt se listent", moi.etiquettes("p/d") == ["v1.2.3"])
             jouer("version-absente")
             r = lu("f1.txt", "v9.9.9")
             verifie("version absente → Illisible sans réessai ni panne", r.startswith("Illisible") and len(requetes) <= 2 and "panne=oui" not in notes())

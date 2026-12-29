@@ -20,9 +20,15 @@ class Fait:
     section: str  # aria-labelledby de la <section>, « contenu:<id> », AVIS, ou « » : la page
     phrase: str  # ce que le lieu doit dire, « {} » étant la valeur ; « {} » seul : le lieu est la valeur
     traduction: tuple = ()  # paires (valeur du code, valeur écrite), facultatives
+    version: str = "main"  # ou l'étiquette publiée que la page décrit (PUBLIEE)
 
 
 SERVEUR, IOS, ANDROID = "coprofirst", "coprofirst-ios", "coprofirst-android"
+# La version des apps que servent les magasins, pour un libellé que `main` a déjà changé : la
+# page parle à qui a cette version-là. Une étiquette plus récente rend un écart (perimees) :
+# relire la page, puis monter l'étiquette ici, ou revenir à `main`. La suppression du compte
+# sera immédiate depuis les apps à leur prochaine version (coprofirst-android#704).
+PUBLIEE = {IOS: "v1.5.0", ANDROID: "v0.8.400"}
 SUPPR, CONFID = "supprimer-compte.html", "confidentialite.html"
 FRONT_SUPPR = "front/src/lib/components/SuppressionCompte.svelte"
 IOS_SUPPR = "CoproFirst/Fonctions/Profil/SuppressionCompte/SectionSuppressionCompte.swift"
@@ -92,13 +98,14 @@ FAITS = (
     # L'en-tête de la rubrique du Profil, que la page nomme (la feuille qu'elle ouvre porte
     # le même titre, en FeuilleDeSaisie depuis coprofirst-ios#382).
     Fait("iOS : titre de la rubrique", IOS, IOS_SUPPR,
-         r'\} header: \{\s*Text\("([^"]+)"\)', SUPPR, "t-demander", "« {} »"),
+         r'\} header: \{\s*Text\("([^"]+)"\)', SUPPR, "t-demander", "« {} »", version=PUBLIEE[IOS]),
     Fait("iOS : bouton qui ouvre la demande", IOS, IOS_SUPPR,
-         r'Label\("([^"]+)", systemImage: "person\.crop\.circle\.badge\.xmark"\)', SUPPR, "t-demander", "« {} »"),
+         r'Label\("([^"]+)", systemImage: "person\.crop\.circle\.badge\.xmark"\)', SUPPR, "t-demander", "« {} »",
+         version=PUBLIEE[IOS]),
     Fait("Android : titre de la rubrique", ANDROID, ANDROID_CHAINES,
-         r'name="profil_supprimer_compte">([^<]+)<', SUPPR, "t-demander", "« {} »"),
+         r'name="profil_supprimer_compte">([^<]+)<', SUPPR, "t-demander", "« {} »", version=PUBLIEE[ANDROID]),
     Fait("Android : bouton qui ouvre la demande", ANDROID, ANDROID_CHAINES,
-         r'name="profil_demander_suppression">([^<]+)<', SUPPR, "t-demander", "« {} »"),
+         r'name="profil_demander_suppression">([^<]+)<', SUPPR, "t-demander", "« {} »", version=PUBLIEE[ANDROID]),
     # Les notifications sur le téléphone (coprofirst-site#108)
     Fait("texte fixe de la notification", SERVEUR, "api/app/utils/push/envoi.py",
          r'^CORPS = "([^"]+)"$', CONFID, "t-notifications", "« {} »"),
