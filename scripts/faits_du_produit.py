@@ -93,6 +93,15 @@ FAITS = (
     Fait("clés et matériel : dernier détenteur", SERVEUR, "api/app/utils/materiel/conservation.py",
          r"^CONSERVATION_DERNIERE_DETENTION_JOURS = (\d+) \* 365$", SUPPR, "t-garde",
          "et {} ans si vous êtes la dernière personne à l'avoir eu"),
+    # Les demandes de badge (coprofirst#4370) : le nom tapé à la main du remettant, puis les textes libres.
+    Fait("demandes de badge : nom du remettant", SERVEUR, "api/app/utils/demandes_acces/conservation.py",
+         r"^CONSERVATION_TEXTES_JOURS = (\d+)$", SUPPR, "t-garde", "il est effacé {} mois après la remise", (("365", "12"),)),
+    Fait("demandes de badge : commentaire et motif", SERVEUR, "api/app/utils/demandes_acces/conservation.py",
+         r"^CONSERVATION_TEXTES_JOURS = (\d+)$", SUPPR, "t-garde", "sont effacés de la demande {} mois après sa fin",
+         (("365", "12"),)),
+    # Une notification reçue par un autre peut citer le nom : la purge des notifications lues.
+    Fait("notifications lues : durée", SERVEUR, "api/app/utils/purge_notifications.py",
+         r"^CONSERVATION_JOURS = (\d+)$", SUPPR, "t-garde", "est supprimée {} mois après son envoi", (("365", "12"),)),
     Fait("site : titre du bloc", SERVEUR, FRONT_SUPPR,
          r'<h3 class="titre-suppression">([^<]+)</h3>', SUPPR, "t-demander", "« {} »"),
     Fait("site : bouton qui ouvre la demande", SERVEUR, FRONT_SUPPR,

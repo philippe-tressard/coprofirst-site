@@ -75,6 +75,10 @@ GARDES = Liste("CONTENUS_GARDES", "t-garde", {
     ("detention_objet", "saisi_par_id"): "Les sorties, les retours et les pertes que vous avez enregistrés",
     ("detention_objet", "rendu_par_id"): "Les sorties, les retours et les pertes que vous avez enregistrés",
     ("objet_commun", "vu_par_id"): "la date à laquelle vous avez vu un objet",
+    # Les demandes de badge des autres résidents (coprofirst#4370) : qui a fait une étape, qui a remis
+    # le badge — l'identifiant passe à vide, la ligne reste sur la demande du résident.
+    ("etape_demande_acces", "fait_par_id"): "Si vous avez traité la demande de badge ou de télécommande d'un autre résident",
+    ("commande_acces", "remis_par_id"): "si vous lui avez remis son badge",
 })
 
 EFFACES = Liste("CONTENUS_PERSONNELS", "t-efface", {
