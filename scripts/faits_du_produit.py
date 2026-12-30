@@ -87,6 +87,12 @@ FAITS = (
          r"^CONSERVATION_COURRIELS_JOURS = (\d+)$", SUPPR, "t-garde", "gardé {} jours"),
     Fait("bug remonté : durée chez l'éditeur", SERVEUR, "api/app/utils/remontees_bug/contrat.py",
          r"^CONSERVATION_JOURS = (\d+)$", SUPPR, "t-garde", "chez l'éditeur {} mois après", (("365", "12"),)),
+    # Les clés et le matériel (coprofirst#4362) : l'historique d'un détenteur, puis le dernier de l'objet.
+    Fait("clés et matériel : historique gardé", SERVEUR, "api/app/utils/materiel/conservation.py",
+         r"^CONSERVATION_DETENTIONS_JOURS = (\d+)$", SUPPR, "t-garde", "puis gardé {} mois", (("365", "12"),)),
+    Fait("clés et matériel : dernier détenteur", SERVEUR, "api/app/utils/materiel/conservation.py",
+         r"^CONSERVATION_DERNIERE_DETENTION_JOURS = (\d+) \* 365$", SUPPR, "t-garde",
+         "et {} ans si vous êtes la dernière personne à l'avoir eu"),
     Fait("site : titre du bloc", SERVEUR, FRONT_SUPPR,
          r'<h3 class="titre-suppression">([^<]+)</h3>', SUPPR, "t-demander", "« {} »"),
     Fait("site : bouton qui ouvre la demande", SERVEUR, FRONT_SUPPR,

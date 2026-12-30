@@ -69,6 +69,12 @@ GARDES = Liste("CONTENUS_GARDES", "t-garde", {
     ("reponse_communaute", "auteur_id"): "les réponses dans les échanges",
     ("notation_prestataire", "auteur_id"): "l'évaluation des prestataires",
     ("delegation", "cree_par_id"): "la mention de qui l'a créée",
+    # Les clés et le matériel de la copropriété (coprofirst#4362, version 4.79.0) : le détenteur
+    # devient « Ancien résident », les trois autres mentions s'effacent, la ligne reste.
+    ("detention_objet", "detenteur_id"): "que vous avez eu en main reste noté",
+    ("detention_objet", "saisi_par_id"): "Les sorties, les retours et les pertes que vous avez enregistrés",
+    ("detention_objet", "rendu_par_id"): "Les sorties, les retours et les pertes que vous avez enregistrés",
+    ("objet_commun", "vu_par_id"): "la date à laquelle vous avez vu un objet",
 })
 
 EFFACES = Liste("CONTENUS_PERSONNELS", "t-efface", {
